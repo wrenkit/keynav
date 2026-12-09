@@ -21,7 +21,8 @@
       "@entities/*": ["./src/*"],
       "@stores/*": ["./src/*"],
       "@core/*": ["./src/core/*"],
-      "@keys/*": ["./src/keys/*"]
+      "@keys/*": ["./src/keys/*"],
+      "@test/*": ["./src/test/*"]
     }
   },
   "include": ["src"]
