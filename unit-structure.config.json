@@ -115,7 +115,8 @@
         "types",
         "core",
         "keys",
-        "react"
+        "react",
+        "test"
       ],
       "extraScan": []
     }
