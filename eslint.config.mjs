@@ -1,4 +1,5 @@
 import { defineConfig } from 'eslint/config';
+import tseslint from 'typescript-eslint';
 import architectureKit from './eslint-plugin-architecture-kit/index.js';
 
 // v1 keeps this Vite template intentionally small. Add typescript-eslint,
@@ -44,6 +45,12 @@ const designSystemRestrictedImportPatterns = [
 ];
 
 export default defineConfig([
+  {
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: {
+      parser: tseslint.parser,
+    },
+  },
   {
     files: ['**/*.{js,jsx,ts,tsx,mjs,cjs}'],
     plugins: {
