@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest';
+import { KeynavLayout, KeynavSelection } from '../enums';
+import { KEYNAV_DEFAULTS } from './constants';
+import {
+  findNearestEnabledId,
+  getTabStopId,
+  reconcileFocusedId,
+  resolveOptions,
+  resolveTypeahead,
+} from './utils';
+
+const none = new Set<string>();
+
+describe('resolveTypeahead', () => {
+  it('uses the defaults for undefined and true', () => {
+    expect(resolveTypeahead(undefined)).toEqual({ enabled: true, timeoutMs: 500 });
+    expect(resolveTypeahead(true)).toEqual({ enabled: true, timeoutMs: 500 });
+  });
+
+  it('turns typeahead off for false', () => {
+    expect(resolveTypeahead(false).enabled).toBe(false);
+  });
+
+  it('turns typeahead on with a custom or default timeout for an object', () => {
+    expect(resolveTypeahead({ timeoutMs: 800 })).toEqual({
+      enabled: true,
+      timeoutMs: 800,
+    });
+    expect(resolveTypeahead({})).toEqual({ enabled: true, timeoutMs: 500 });
+  });
+
+  it('does not share the defaults object', () => {
+    resolveTypeahead(undefined).timeoutMs = 1;
+    expect(KEYNAV_DEFAULTS.typeahead.timeoutMs).toBe(500);
+  });
+});
+
+describe('resolveOptions', () => {
+  it('applies the documented defaults', () => {
+    const resolved = resolveOptions({ ids: ['a'] });
+    expect(resolved.layout).toBe(KeynavLayout.Vertical);
+    expect(resolved.wrap).toBe(false);
+    expect(resolved.selection).toBe(KeynavSelection.None);
+    expect(resolved.typeahead).toEqual({ enabled: true, timeoutMs: 500 });
+  });
+
+  it('keeps values the caller passed', () => {
+    const resolved = resolveOptions({
+      ids: ['a'],
+      layout: KeynavLayout.Grid,
+      wrap: true,
+      selection: KeynavSelection.Multiple,
+      typeahead: false,
+      columns: 3,
+    });
+    expect(resolved.layout).toBe(KeynavLayout.Grid);
+    expect(resolved.wrap).toBe(true);
+    expect(resolved.selection).toBe(KeynavSelection.Multiple);
+    expect(resolved.typeahead.enabled).toBe(false);
+    expect(resolved.columns).toBe(3);
+  });
+});
+
+describe('findNearestEnabledId', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e'];
+
+  it('returns the id at the index when it is enabled', () => {
+    expect(findNearestEnabledId(ids, 2, none)).toBe('c');
+  });
+
+  it('prefers the next id over the previous one at equal distance', () => {
+    expect(findNearestEnabledId(ids, 2, new Set(['c']))).toBe('d');
+  });
+
+  it('falls back to the previous side when the next side is disabled', () => {
+    expect(findNearestEnabledId(ids, 2, new Set(['c', 'd', 'e']))).toBe('b');
+  });
+
+  it('returns null when every id is disabled or the list is empty', () => {
+    expect(findNearestEnabledId(ids, 2, new Set(ids))).toBeNull();
+    expect(findNearestEnabledId([], 0, none)).toBeNull();
+  });
+});
+
+describe('reconcileFocusedId', () => {
+  it('keeps a focused id that is still present and enabled', () => {
+    expect(reconcileFocusedId('b', ['a', 'b'], ['b', 'c'], none)).toBe('b');
+  });
+
+  it('keeps null when nothing was focused', () => {
+    expect(reconcileFocusedId(null, ['a'], ['b'], none)).toBeNull();
+  });
+
+  it('moves to the item that took the removed position', () => {
+    expect(reconcileFocusedId('b', ['a', 'b', 'c'], ['a', 'c'], none)).toBe('c');
+  });
+
+  it('moves to the new last item when the removed item was last', () => {
+    expect(reconcileFocusedId('c', ['a', 'b', 'c'], ['a', 'b'], none)).toBe('b');
+  });
+
+  it('moves away from a focused id that became disabled', () => {
+    expect(
+      reconcileFocusedId('b', ['a', 'b', 'c'], ['a', 'b', 'c'], new Set(['b'])),
+    ).toBe('c');
+  });
+
+  it('returns null for an empty or all-disabled list', () => {
+    expect(reconcileFocusedId('a', ['a'], [], none)).toBeNull();
+    expect(reconcileFocusedId('a', ['a', 'b'], ['b'], new Set(['b']))).toBeNull();
+  });
+});
+
+describe('getTabStopId', () => {
+  it('is the focused id when it is present and enabled', () => {
+    expect(getTabStopId('b', ['a', 'b'], none)).toBe('b');
+  });
+
+  it('is the first enabled id when the focused id is missing or disabled', () => {
+    expect(getTabStopId(null, ['a', 'b'], new Set(['a']))).toBe('b');
+    expect(getTabStopId('x', ['a', 'b'], none)).toBe('a');
+    expect(getTabStopId('a', ['a', 'b'], new Set(['a']))).toBe('b');
+  });
+
+  it('is null when no id is enabled', () => {
+    expect(getTabStopId(null, [], none)).toBeNull();
+    expect(getTabStopId(null, ['a'], new Set(['a']))).toBeNull();
+  });
+});

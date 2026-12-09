@@ -1,0 +1,167 @@
+import type { KeynavLayout, KeynavSelection, SelectionModel } from '../enums';
+import type { KeynavUnregister } from '../registry';
+
+/**
+ * Typeahead settings. Pass `true` or an object to turn typeahead on, `false` to turn it off.
+ */
+export interface KeynavTypeaheadOptions {
+  /** How long a pause, in milliseconds, clears the typed prefix. Defaults to 500. */
+  timeoutMs?: number;
+}
+
+/**
+ * Options for {@link createKeynav}. Only `ids` is required.
+ */
+export interface CreateKeynavOptions {
+  /** Every item id, in document order. */
+  ids: readonly string[];
+  /** How items are arranged. Defaults to {@link KeynavLayout.Vertical}. */
+  layout?: KeynavLayout;
+  /** Number of columns for {@link KeynavLayout.Grid}. */
+  columns?: number;
+  /** Whether moving past the last item goes to the first, and the reverse. Defaults to `false`. */
+  wrap?: boolean;
+  /** Whether the collection reads right to left, which swaps the horizontal arrows. */
+  rtl?: boolean;
+  /** How many items can be selected. Defaults to {@link KeynavSelection.None}. */
+  selection?: KeynavSelection;
+  /** Whether moving focus also selects the focused item. */
+  selectionFollowsFocus?: boolean;
+  /** How plain and modified key presses change a multiple selection. */
+  selectionModel?: SelectionModel;
+  /** Typeahead settings. Defaults to on, with a 500 ms timeout. */
+  typeahead?: boolean | KeynavTypeaheadOptions;
+  /** Returns the text typeahead matches for an item. */
+  getItemText?: (id: string) => string;
+  /** Ids that keep their place but never receive focus. */
+  disabledIds?: readonly string[];
+  /** For {@link KeynavLayout.Spatial}: how far apart, in pixels, two items can sit and still share a row. */
+  rowTolerance?: number;
+  /** Called with the new focused id when focus moves. */
+  onFocusedIdChange?: (id: string | null) => void;
+  /** Called with the new selection when it changes. */
+  onSelectedIdsChange?: (ids: readonly string[]) => void;
+  /** Called when the focused item is activated. */
+  onActivate?: (id: string) => void;
+  /** Called when the focused item asks to be renamed. */
+  onRename?: (id: string) => void;
+  /** Called when the focused item asks for its context menu. */
+  onMenu?: (id: string) => void;
+}
+
+/**
+ * Typeahead settings after defaults are applied.
+ */
+export interface KeynavTypeahead {
+  /** Whether typeahead is on. */
+  enabled: boolean;
+  /** How long a pause, in milliseconds, clears the typed prefix. */
+  timeoutMs: number;
+}
+
+/**
+ * The values used for options the caller leaves out.
+ */
+export interface KeynavDefaults {
+  /** Default layout. */
+  layout: KeynavLayout;
+  /** Default wrap behavior. */
+  wrap: boolean;
+  /** Default selection mode. */
+  selection: KeynavSelection;
+  /** Default typeahead settings. */
+  typeahead: KeynavTypeahead;
+}
+
+/**
+ * Options with every default applied.
+ */
+export type ResolvedKeynavOptions = Omit<CreateKeynavOptions, keyof KeynavDefaults> &
+  KeynavDefaults;
+
+/**
+ * The tab index an item should render: 0 for the one item in the tab order, -1 for every other item.
+ */
+export type KeynavTabIndex = 0 | -1;
+
+/**
+ * Called after the controller state changes.
+ */
+export type KeynavListener = () => void;
+
+/**
+ * Stops a listener added with {@link Keynav.subscribe}.
+ */
+export type KeynavUnsubscribe = () => void;
+
+/**
+ * A keyboard navigation controller for one collection, created by {@link createKeynav}.
+ */
+export interface Keynav {
+  /**
+   * Connects an item element to its id. Returns a function that removes this registration.
+   * Registering the same id and element again keeps one entry, so React Strict Mode's
+   * register, unregister, register sequence is safe and keeps the focused id.
+   */
+  register(id: string, element: HTMLElement): KeynavUnregister;
+  /**
+   * Replaces the item ids. When the focused id is removed, focus state moves to the nearest
+   * remaining enabled item, without moving DOM focus.
+   */
+  setIds(ids: readonly string[]): void;
+  /**
+   * Updates some options; the rest keep their current values. Passing `ids` works like
+   * {@link Keynav.setIds}.
+   */
+  setOptions(options: Partial<CreateKeynavOptions>): void;
+  /** Sets the element that contains the items, or `null` to clear it. */
+  setContainer(element: HTMLElement | null): void;
+  /**
+   * Calls `listener` whenever `focusedId` changes. Returns a function that removes it.
+   * Shaped for React's `useSyncExternalStore`.
+   */
+  subscribe(listener: KeynavListener): KeynavUnsubscribe;
+  /**
+   * Handles a key press on the collection. Returns `true` when the key was handled, so the
+   * host can call `preventDefault`, and `false` otherwise.
+   */
+  handleKeyDown(event: KeyboardEvent): boolean;
+  /**
+   * The tab index for an item. Exactly one enabled item gets 0: the focused item, or the
+   * first enabled item when nothing is focused. Every other item, and every disabled item, gets -1.
+   */
+  getTabIndex(id: string): KeynavTabIndex;
+  /** The focused item id, or `null` when no item is focused. */
+  readonly focusedId: string | null;
+  /**
+   * Focuses an item: updates `focusedId`, notifies subscribers when it changed, then calls
+   * `focus()` on the item's registered element. Pass `null` to clear focus state. Ids that are
+   * unknown or disabled are ignored.
+   */
+  setFocusedId(id: string | null): void;
+  /**
+   * Removes every listener, registration and the container. Methods called afterwards do not
+   * throw; they do nothing, and reads return the last state.
+   */
+  destroy(): void;
+}
+
+/**
+ * The mutable state behind one controller.
+ */
+export interface KeynavState {
+  /** The raw options as last passed in. */
+  options: CreateKeynavOptions;
+  /** `options` with defaults applied. */
+  resolved: ResolvedKeynavOptions;
+  /** `resolved.disabledIds` as a set, for constant-time lookups. */
+  disabled: ReadonlySet<string>;
+  /** The focused item id. */
+  focusedId: string | null;
+  /** The one id whose tab index is 0, or `null` when no item is enabled. */
+  tabStopId: string | null;
+  /** The element that contains the items. */
+  container: HTMLElement | null;
+  /** Whether {@link Keynav.destroy} was called. */
+  destroyed: boolean;
+}
