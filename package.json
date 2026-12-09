@@ -72,12 +72,13 @@
     "format:check": "prettier --check .",
     "test": "node --test",
     "build": "tsup",
-    "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run test && npm run build",
+    "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run test && npm run build && npm run smoke:dist",
     "lint:units": "node ./scripts/check-unit-structure.mjs",
     "new:unit": "node ./scripts/new-unit.mjs",
     "prepare": "husky",
     "commit": "cz",
-    "check:exports": "publint --strict --pack npm && attw --pack ."
+    "check:exports": "publint --strict --pack npm && attw --pack .",
+    "smoke:dist": "node --test scripts/dist-smoke.mjs"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
