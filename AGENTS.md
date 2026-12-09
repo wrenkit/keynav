@@ -34,4 +34,4 @@ Every UI unit (design-system, widgets, features, etc.) includes a `*.fallback.ts
 
 ## Machine gate
 
- is the authoritative unit-structure check (also part of ). Prefer  over inventing flat files.
+is the authoritative unit-structure check (also part of ). Prefer over inventing flat files.

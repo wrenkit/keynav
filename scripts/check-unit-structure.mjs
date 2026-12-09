@@ -90,7 +90,8 @@ function readKitMetadata(root) {
 }
 
 function resolveLayerRoots(root, config, templateId) {
-  const templateRoots = config.templateRoots?.[templateId] ?? config.templateRoots?.['next-app-ts'];
+  const templateRoots =
+    config.templateRoots?.[templateId] ?? config.templateRoots?.['next-app-ts'];
   if (!templateRoots) return [root];
 
   const roots = [];
@@ -153,7 +154,11 @@ function hasExactFile(dir, fileName) {
 }
 
 function isAppShellFile(relPosix, fileName) {
-  if (!['App.tsx', 'App.ts', 'main.tsx', 'main.ts', 'index.tsx', 'index.ts'].includes(fileName)) {
+  if (
+    !['App.tsx', 'App.ts', 'main.tsx', 'main.ts', 'index.tsx', 'index.ts'].includes(
+      fileName,
+    )
+  ) {
     return false;
   }
   return (
@@ -175,8 +180,10 @@ function baseNameWithoutStyle(fileName) {
   if (fileName.endsWith('.css.ts')) return fileName.slice(0, -'.css.ts'.length);
   if (fileName.endsWith('.module.css')) return fileName.slice(0, -'.module.css'.length);
   if (fileName.endsWith('.styles.ts')) return fileName.slice(0, -'.styles.ts'.length);
-  if (fileName.endsWith('.fallback.tsx')) return fileName.slice(0, -'.fallback.tsx'.length);
-  if (fileName.endsWith('.fallback.ts')) return fileName.slice(0, -'.fallback.ts'.length);
+  if (fileName.endsWith('.fallback.tsx'))
+    return fileName.slice(0, -'.fallback.tsx'.length);
+  if (fileName.endsWith('.fallback.ts'))
+    return fileName.slice(0, -'.fallback.ts'.length);
   return path.parse(fileName).name;
 }
 
@@ -221,7 +228,10 @@ function hasJsxComponentHeuristic(source) {
   if (/return\s*\([\s\S]*?</u.test(source)) return true;
   if (/return\s+</u.test(source)) return true;
   if (/:\s*React\.(FC|ReactNode|JSX\.Element)/u.test(source)) return true;
-  if (/from ['"]react-native['"]/u.test(source) && /export\s+(function|const)\s+[A-Z]/u.test(source)) {
+  if (
+    /from ['"]react-native['"]/u.test(source) &&
+    /export\s+(function|const)\s+[A-Z]/u.test(source)
+  ) {
     return true;
   }
   return /export\s+(default\s+)?function\s+[A-Z][A-Za-z0-9]*\s*\([^)]*\)\s*\{[\s\S]*?</u.test(
@@ -230,10 +240,14 @@ function hasJsxComponentHeuristic(source) {
 }
 
 function collectChangedPaths(root) {
-  const result = spawnSync('git', ['diff', '--name-only', '--diff-filter=ACMR', 'HEAD'], {
-    cwd: root,
-    encoding: 'utf8',
-  });
+  const result = spawnSync(
+    'git',
+    ['diff', '--name-only', '--diff-filter=ACMR', 'HEAD'],
+    {
+      cwd: root,
+      encoding: 'utf8',
+    },
+  );
   if (result.status !== 0) return [];
   return result.stdout
     .split('\n')
@@ -402,9 +416,14 @@ function checkStructure(root, config, scanRoots, focusPaths, violations) {
       ) {
         for (const fileName of files) {
           if (fileName === 'index.ts' || fileName === 'index.tsx') continue;
-          if (fileName.endsWith('.css.ts') || fileName.endsWith('.ts') || fileName.endsWith('.tsx')) {
+          if (
+            fileName.endsWith('.css.ts') ||
+            fileName.endsWith('.ts') ||
+            fileName.endsWith('.tsx')
+          ) {
             const full = path.join(dir, fileName);
-            if (focusSet && ![...focusSet].some((f) => isUnder(f, dir) || f === full)) continue;
+            if (focusSet && ![...focusSet].some((f) => isUnder(f, dir) || f === full))
+              continue;
             violations.push(
               createViolation(
                 'recipes-as-units',
@@ -448,7 +467,11 @@ function checkStructure(root, config, scanRoots, focusPaths, violations) {
           const full = path.join(dir, fileName);
           const relFile = toPosix(path.relative(root, full));
           if (isAppShellFile(relFile, fileName)) continue;
-          if (focusSet && !focusSet.has(full) && ![...focusSet].some((f) => isUnder(f, dir))) {
+          if (
+            focusSet &&
+            !focusSet.has(full) &&
+            ![...focusSet].some((f) => isUnder(f, dir))
+          ) {
             if (focusSet) continue;
           }
           violations.push(
@@ -474,9 +497,8 @@ function checkStructure(root, config, scanRoots, focusPaths, violations) {
             const candidateTs = path.join(dir, sub, `${sub}.ts`);
             return existsSync(candidate) || existsSync(candidateTs);
           });
-          const isEntityOrFeatureCategory = /\/(entities|features|widgets|screens)\//u.test(
-            `/${relDir}/`,
-          );
+          const isEntityOrFeatureCategory =
+            /\/(entities|features|widgets|screens)\//u.test(`/${relDir}/`);
           if (hasUnitSibling || isEntityOrFeatureCategory || subdirs.includes('data')) {
             violations.push(
               createViolation(
@@ -498,7 +520,8 @@ function checkStructure(root, config, scanRoots, focusPaths, violations) {
       const isUnit = hasImpl || Boolean(unitMeta(dir));
 
       if (isUnit && config.rules['missing-index']) {
-        const hasIndex = hasExactFile(dir, 'index.ts') || hasExactFile(dir, 'index.tsx');
+        const hasIndex =
+          hasExactFile(dir, 'index.ts') || hasExactFile(dir, 'index.tsx');
         if (!hasIndex) {
           if (!focusSet || [...focusSet].some((f) => isUnder(f, dir))) {
             violations.push(
@@ -513,7 +536,11 @@ function checkStructure(root, config, scanRoots, focusPaths, violations) {
         }
       }
 
-      if (isUnit && config.rules['missing-fallback'] && hasExactFile(dir, implTsxName)) {
+      if (
+        isUnit &&
+        config.rules['missing-fallback'] &&
+        hasExactFile(dir, implTsxName)
+      ) {
         const meta = unitMeta(dir);
         const nonUi =
           meta?.ui === false ||
@@ -551,7 +578,8 @@ function checkStructure(root, config, scanRoots, focusPaths, violations) {
         });
         if (looksLikeCategory) {
           const hasIndex =
-            existsSync(path.join(dir, 'index.ts')) || existsSync(path.join(dir, 'index.tsx'));
+            existsSync(path.join(dir, 'index.ts')) ||
+            existsSync(path.join(dir, 'index.tsx'));
           if (!hasIndex) {
             if (!focusSet || [...focusSet].some((f) => isUnder(f, dir))) {
               violations.push(
@@ -572,7 +600,8 @@ function checkStructure(root, config, scanRoots, focusPaths, violations) {
     for (const file of walkFiles(scanRoot)) {
       if (focusSet && !focusSet.has(file)) continue;
       const ext = path.extname(file);
-      if (!['.ts', '.tsx', '.js', '.jsx'].includes(ext) && !file.endsWith('.css.ts')) continue;
+      if (!['.ts', '.tsx', '.js', '.jsx'].includes(ext) && !file.endsWith('.css.ts'))
+        continue;
       checkFileAst(file, root, config, violations);
     }
   }
@@ -588,7 +617,9 @@ function printText(violations) {
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log(`Usage: node scripts/check-unit-structure.mjs [--root <dir>] [--config <path>] [--format text|json] [--changed] [paths...]`);
+    console.log(
+      `Usage: node scripts/check-unit-structure.mjs [--root <dir>] [--config <path>] [--format text|json] [--changed] [paths...]`,
+    );
     return 0;
   }
 
@@ -618,7 +649,9 @@ function main() {
   }
 
   if (args.format === 'json') {
-    console.log(JSON.stringify({ ok: unique.length === 0, violations: unique }, null, 2));
+    console.log(
+      JSON.stringify({ ok: unique.length === 0, violations: unique }, null, 2),
+    );
   } else {
     printText(unique);
     if (unique.length === 0) {

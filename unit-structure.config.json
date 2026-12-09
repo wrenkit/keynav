@@ -47,12 +47,7 @@
     "styles.ts",
     "unit.meta.json"
   ],
-  "styleFileSuffixes": [
-    ".css.ts",
-    ".module.css",
-    ".styles.ts",
-    ".styles.js"
-  ],
+  "styleFileSuffixes": [".css.ts", ".module.css", ".styles.ts", ".styles.js"],
   "nonUiPathGlobs": [
     "**/context/**",
     "**/providers/**",
@@ -111,14 +106,7 @@
     },
     "react-library-ts": {
       "prefix": "src",
-      "layers": [
-        "components",
-        "utils",
-        "tokens",
-        "themes",
-        "enums",
-        "types"
-      ],
+      "layers": ["components", "utils", "tokens", "themes", "enums", "types"],
       "extraScan": []
     }
   },

@@ -88,7 +88,9 @@ async function ensureCategoryIndex(categoryDir, unitName, force) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log(`Usage: npm run new:unit -- --layer <layer> --category <category> --name <Name> [--ui|--non-ui] [--style <mode>]`);
+    console.log(
+      `Usage: npm run new:unit -- --layer <layer> --category <category> --name <Name> [--ui|--non-ui] [--style <mode>]`,
+    );
     return 0;
   }
 
@@ -119,7 +121,10 @@ async function main() {
       path.join(unitDir, styleName),
       `export const ${args.name.replace(/-([a-z])/gu, (_, c) => c.toUpperCase())}Recipe = {};\n`,
     ]);
-    files.push([path.join(unitDir, 'index.ts'), `export * from './${styleName.replace(/\.ts$/u, '')}';\n`]);
+    files.push([
+      path.join(unitDir, 'index.ts'),
+      `export * from './${styleName.replace(/\.ts$/u, '')}';\n`,
+    ]);
   } else if (isUi) {
     files.push([
       path.join(unitDir, `${args.name}.tsx`),
