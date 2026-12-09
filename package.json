@@ -70,6 +70,7 @@
     "lint": "eslint src",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
     "test": "node --test",
     "build": "tsup",
     "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run test && npm run build && npm run smoke:dist",
