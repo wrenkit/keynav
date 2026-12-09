@@ -1,0 +1,56 @@
+---
+description: Component props are the content/shape itself — spread JSON at call sites; never wrap in data/labels/chrome bags.
+alwaysApply: true
+---
+
+# Spread content props (no wrapper bags)
+
+When a unit renders typed content (page JSON, chrome JSON, section payloads, label maps), **the content type IS the props type**. Call sites spread the object. Do not invent `{ data }`, `{ labels }`, `{ chrome }`, or similar single-field wrappers.
+
+## Forbidden
+
+```ts
+// types.ts — FORBIDDEN
+type DestinationsSectionProps = { data: HomeDestinations };
+type ThemeToggleProps = { labels: SiteChrome['themeToggle']; compact?: boolean };
+type SiteHeaderProps = { chrome: SiteChrome };
+
+// call site — FORBIDDEN
+<DestinationsSection data={landing.destinations} />
+<ThemeToggle labels={chrome.themeToggle} compact />
+<SiteHeader chrome={chrome} />
+```
+
+## Required
+
+```ts
+// types.ts
+import type { HomeDestinations } from '@/shared/content';
+import type { SiteChrome } from '@/shared/content';
+
+export type DestinationsSectionProps = HomeDestinations;
+export type ThemeToggleProps = SiteChrome['themeToggle'] & { compact?: boolean };
+export type SiteHeaderProps = SiteChrome;
+export type SiteFooterProps = SiteChrome['footer'];
+
+// component — destructure the content fields
+export function DestinationsSection({ id, eyebrow, title, items }: DestinationsSectionProps) { ... }
+
+// call site — spread JSON / loader results
+<DestinationsSection {...landing.destinations} />
+<ThemeToggle {...chrome.themeToggle} compact />
+<SiteHeader {...chrome} />
+<SiteFooter {...chrome.footer} />
+```
+
+## Extra UI-only flags
+
+Optional UI flags (`compact`, `className`, `onClose`, etc.) may extend the content type with an intersection (`Content & { compact?: boolean }`). They must not force a nested `data` / `labels` bag.
+
+## Children / composition
+
+Providers and layout shells that take `children` still put that in `types.ts` as an explicit props type — not as an excuse to wrap content payloads.
+
+## Why
+
+Wrappers force `props.data.x` / `props.labels.y` noise, hide the real contract, and block spreading loader JSON. Architecture Kit units consume content shapes directly.

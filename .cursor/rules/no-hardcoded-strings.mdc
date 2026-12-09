@@ -1,0 +1,20 @@
+---
+description: No hardcoded user-facing strings; page content from JSON; UI labels from constants/content modules
+alwaysApply: true
+---
+
+# No hardcoded user-facing strings
+
+This is a **project architecture rule for every FSD layer** (`app/`, `widgets/`, `features/`, `entities/`, `shared/`, `design-system/` stories/demos, `processes/`), not only a single page.
+
+## Requirements
+
+1. **No hardcoded user-facing strings** in components, pages, widgets, features, or other UI files (TSX/TS that render copy).
+2. **UI / shared labels** (buttons reused across pages, a11y names for chrome controls, theme toggle labels, error/empty defaults used outside a single page) live in **constants or content modules** under `shared/` (e.g. `shared/content/` or `shared/constants/`), never inline in the component.
+3. **Page / section contents** (headlines, leads, card lists, form field defs, image src/alt, nav for that surface) are **JSON-based** under `shared/content/` with typed loaders — components receive data via props.
+4. Applies to **all FSD architectures** seeded from this kit going forward: new pages and features follow the same pattern (JSON for page bodies; constants/content modules for cross-cutting labels).
+5. **Allowed exceptions**: non-user-facing technical strings (test ids if required, enum keys, CSS-only), and third-party API keys/config that are not copy.
+
+## Chrome and marketing surfaces
+
+Site chrome and marketing UI must not embed user-facing copy as string literals in TSX. All visible text, link labels/hrefs, badge labels, form labels/placeholders, image `src`/`alt`, and section ids come from JSON under `shared/content/` (e.g. `site.chrome.json`, page landing JSON).

@@ -1,0 +1,36 @@
+---
+description: Story triad shape when a unit has Storybook stories (Storybook is an optional product choice).
+alwaysApply: false
+globs: '**/story/**'
+---
+
+# Story Structure
+
+Storybook is selected per product — not required for every app. When Storybook **is** selected and a unit **has** stories, that unit uses a `story/` folder containing the triad. Units without stories do not need a `story/` folder.
+
+```txt
+story/
+├── ComponentName.stories.tsx
+├── ComponentName.doc.mdx
+└── example.ts
+```
+
+## `ComponentName.stories.tsx`
+
+- Use one CSF Playground story.
+- Drive controls from enums or typed options.
+- Include accessibility parameters when the project has an a11y addon.
+
+## `ComponentName.doc.mdx`
+
+- Import Storybook blocks.
+- Render the Playground story.
+- Include usage, props, accessibility notes, and framework boundary notes when relevant.
+- The component fallback may appear in docs to show Suspense or lazy-loading behavior.
+
+## `example.ts`
+
+- Export template-literal snippets only.
+- Keep runtime demo data local to stories or docs.
+
+Do not create extra showcase stories when examples can live as snippets in `example.ts`.

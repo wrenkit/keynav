@@ -1,0 +1,50 @@
+---
+description: When creating or bootstrapping a product project, seed Architecture Kit first so rules, Graphify, and chosen addons apply immediately
+alwaysApply: true
+---
+
+# Architecture Kit — Project setup (mandatory)
+
+## The rule
+
+**When the user asks you to pick a stack and create, bootstrap, or implement a new product project, you MUST seed from Architecture Kit before writing product UI/features.**
+
+Rules, Graphify, code-quality configs, and optional Storybook do **not** apply by living only in the kit repo. They apply when **copied into the target project** (and committed). Cloud agents only see committed seeded files.
+
+## Required sequence (do not skip)
+
+1. **Locate the kit** — Prefer local clone `architecture-kit` (e.g. sibling of the target under `Desktop/Projects/architecture-kit`). Upstream: GitLab `geghamares/architecture-kit`.
+2. **Pick the stack** — Choose template + styling (+ Storybook when the surface has a design system / component library). Use Stack Chooser / Advisor (`npm run chooser` in the kit) or the same catalog logic when Chooser is unavailable.
+3. **Seed immediately** — From the kit root, run seed **before** implementing product screens:
+
+```bash
+npm run seed -- --template <id> --styling <mode> [--storybook] --target <absolute-path-to-project> [--force]
+```
+
+Templates: `next-app-ts` | `react-spa-vite-ts` | `react-library-ts` | `react-native-ts`  
+Styling: `vanilla-extract` | `css-modules` | `css-in-js` | `style-sheet` (RN)
+
+4. **Confirm Core landed in the target** — Target must have:
+   - `.cursor/rules/` including Graphify + locality/import/DS/content rules (`alwaysApply` / globs as shipped)
+   - `.claude/` Graphify skill + hooks (from addon)
+   - `.architecture-kit.json` metadata
+   - Storybook rule when `--storybook` was used
+5. **Peers** — Remind to install Superpowers + Graphify CLI (`uv tool install graphifyy`) per kit `peers.md`. Run `graphify update .` in the target once sources exist.
+6. **Then implement** — Only after seed, build product features under the seeded FSD layout and rules.
+
+## Existing projects missing Core
+
+If the target already has app code but lacks kit rules/Graphify:
+
+```bash
+npm run seed -- --sync-core --target <absolute-path> [--storybook] [--force]
+```
+
+This refreshes agentic Core (rules + Graphify) without re-copying the whole template over product code.
+
+## Do not
+
+- Scaffold a Next/Vite/RN app from scratch and “add rules later”
+- Rely on kit-only or `~/.cursor/rules/architecture-kit` as a substitute for **project** `.cursor/rules/` (cloud agents need files in the repo)
+- Skip `--storybook` when you recommended Storybook in the stack plan
+- Invent a parallel folder philosophy that fights seeded `architecture.md` / locality rules

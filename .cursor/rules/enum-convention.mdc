@@ -1,0 +1,30 @@
+---
+description: Use enums for design-system variant identifiers instead of string literal unions.
+alwaysApply: false
+globs: design-system/**,**/components/**
+---
+
+# Enum Convention
+
+Design-system variant identifiers use enums only. Do not create string literal union types for component variants, token keys, sizes, tones, states, or other design-system identifiers.
+
+```ts
+// Forbidden
+export type ButtonVariant = 'primary' | 'secondary';
+
+// Correct
+export enum ButtonVariantOptions {
+  Primary = 'primary',
+  Secondary = 'secondary',
+}
+```
+
+## Three-layer token pattern
+
+Use the `enums -> types -> tokens` pattern:
+
+1. `enums/` defines names and stable keys.
+2. `types/` derives TypeScript shapes from those enums.
+3. `tokens/` provides typed runtime values.
+
+Keep component-local option enums next to the component when they are used by one component only. Move enums into a shared design-system enum category when two or more units reuse them.

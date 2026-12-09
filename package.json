@@ -1,0 +1,31 @@
+{
+  "name": "react-library-ts-template",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "lint": "eslint src",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test",
+    "build": "echo build-placeholder",
+    "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run test && npm run build",
+    "lint:units": "node ./scripts/check-unit-structure.mjs",
+    "new:unit": "node ./scripts/new-unit.mjs"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@storybook/addon-docs": "latest",
+    "@storybook/react-vite": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "eslint": "latest",
+    "prettier": "latest",
+    "typescript": "latest"
+  }
+}

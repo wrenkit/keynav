@@ -1,0 +1,102 @@
+---
+description: Keep every unit at use-level; every UI/code unit is a folder — never flat component dumps.
+alwaysApply: true
+---
+
+# Unit Locality
+
+## The rule
+
+Everything sits at the level it is used, or one level above the level of its last reuse.
+
+Do not place app-only data, page fixtures, or feature-specific helpers in shared roots. Move code upward only when a second sibling or parent scope actually reuses it.
+
+## Universal unit folder template
+
+**Every reusable unit is a folder.** This applies to **every** FSD / product layer — `design-system/`, `shared/`, `entities/`, `features/`, `widgets/`, `processes/`, and reusable units under `app/`. Layer name does not grant an exception.
+
+```txt
+UnitName/
+├── UnitName.tsx
+├── UnitName.fallback.tsx    # optional — only when a loading / Suspense skeleton is needed
+├── UnitName.css.ts          # or .module.css / styles.ts per styling mode
+├── types.ts
+├── constants.ts
+├── utils.ts
+├── index.ts
+└── story/                   # optional — only when the product chose Storybook AND this unit has stories
+    ├── UnitName.stories.tsx
+    ├── UnitName.doc.mdx
+    └── example.ts
+```
+
+- **Never compromise the folder unit shape** — one unit folder, kinds split into the right files, category barrels only.
+- Keep files out of the folder when the unit does not need them (no empty `utils.ts`, no unused `constants.ts`, no fallback “just because”).
+- Non-UI units (providers, pure logic) use the folder + `types.ts` / `constants.ts` / `index.ts` as needed — no fallback, no story.
+
+## Hard bans (never ship this)
+
+```txt
+# FORBIDDEN — flat component dumps in a category folder
+widgets/home/HeroSection.tsx
+widgets/home/HeroSection.css.ts
+widgets/theme/ThemeToggle.tsx
+features/checkout/CheckoutForm.tsx
+
+# REQUIRED — one unit folder per component (fallback / story only if needed)
+widgets/home/HeroSection/HeroSection.tsx
+widgets/home/HeroSection/HeroSection.css.ts
+widgets/home/HeroSection/types.ts
+widgets/home/HeroSection/index.ts
+```
+
+- Do **not** leave sibling `Component.tsx` + `Component.css.ts` loose under a category (`widgets/home/`, `widgets/layout/`, `features/foo/`, etc.).
+- A category folder (`home/`, `layout/`, `theme/`, `i18n/`) holds **unit folders** and a category `index.ts` barrel — not implementation files.
+- Shared styles reused by sibling units sit one level above (their own small unit or a `section/` styles unit), never as a reason to flatten components.
+
+## `shared/` is categories of units
+
+`shared/` is not a flat dumping ground for files. It contains categorized unit folders.
+
+```txt
+shared/
+├── context/
+│   ├── AuthContext/
+│   │   ├── AuthContext.tsx
+│   │   ├── types.ts
+│   │   ├── constants.ts
+│   │   └── index.ts
+│   └── index.ts
+└── types/
+    └── auth/
+        └── user/
+            ├── types.ts
+            └── index.ts
+```
+
+- `shared/context/AuthContext/` is a unit (non-visual provider — no fallback unless it paints UI).
+- `shared/types/auth/user/` is a types unit (folder + `index.ts`, never a flat `user.ts` at the category root).
+- Avoid `shared/auth.ts`, `shared/user.ts`, or other flat catch-all files.
+
+## Index files
+
+Every unit directory has an `index.ts`.
+
+Every category directory has an `index.ts`.
+
+Exports should stay local and intentional. Do not export implementation-only defaults, fixtures, or constants from a category barrel.
+
+## Optional: fallbacks
+
+`UnitName.fallback.tsx` is **optional**. Add it when the unit needs a Suspense / lazy-loading / loading-state skeleton. Do not invent fallbacks for every UI unit by default.
+
+- When present, keep it as its own file (never inline in the component) and export it from `index.ts`.
+- Missing fallback is not a structure violation.
+
+## Optional: Storybook `story/`
+
+Storybook is a **product stack choice**, not a per-unit mandate.
+
+- If the project did **not** select Storybook, do not add `story/` folders.
+- If Storybook **is** selected, add `story/` only for units that actually need stories — not every UI unit.
+- When a unit has stories, use the triad under `story/` (see story-structure rule). Missing stories on other units is not a structure violation.

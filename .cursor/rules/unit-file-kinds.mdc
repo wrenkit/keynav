@@ -1,0 +1,63 @@
+---
+description: One concern per file inside a unit — types, constants, utils never live in the component TSX.
+alwaysApply: true
+---
+
+# Unit file kinds (one kind per file)
+
+Inside a unit folder, **each kind of thing has its own file**. Do not dump types, constants, or helpers into the component module.
+
+The **folder unit + kind split is mandatory**. Fallbacks and Storybook stories are optional extras that still use their dedicated files when present.
+
+## Required separation
+
+| Kind | File | Lives in component `.tsx`? |
+| --- | --- | --- |
+| Component / provider implementation | `UnitName.tsx` | — |
+| UI fallback / skeleton (optional) | `UnitName.fallback.tsx` | never inline when present |
+| Styles | `UnitName.css.ts` (or styling-mode equivalent) | never inline style maps as “types” |
+| Props and unit-local types | `types.ts` | **forbidden** |
+| Constants / mode lists / keys | `constants.ts` | **forbidden** |
+| Pure helpers | `utils.ts` | **forbidden** |
+| Public barrel | `index.ts` | re-exports only |
+
+Omit `types.ts` / `constants.ts` / `utils.ts` / `UnitName.fallback.tsx` / `story/` when unused — do not create empty placeholders.
+
+## Forbidden in `UnitName.tsx` / `UnitName.ts`
+
+```ts
+// FORBIDDEN — types inline in the component file
+export type ThemeToggleLabels = { ariaLabel: string; modes: { ... } };
+type DestinationsSectionProps = { data: HomeDestinations };
+
+// FORBIDDEN — constants / config arrays inline
+const modes = [ThemeModeOptions.Light, ThemeModeOptions.Dark] as const;
+
+// FORBIDDEN — non-trivial helpers inline
+function replaceLocaleInPath(pathname: string, locale: Locale) { ... }
+```
+
+## Required shape
+
+```ts
+// types.ts
+import type { HomeDestinations } from '@/shared/content';
+export type DestinationsSectionProps = HomeDestinations;
+
+// constants.ts
+import { ThemeModeOptions } from '@/design-system/enums';
+export const THEME_TOGGLE_MODES: ThemeModeOptions[] = [
+  ThemeModeOptions.Light,
+  ThemeModeOptions.Dark,
+  ThemeModeOptions.System,
+];
+
+// UnitName.tsx — implementation only; import types/constants/utils from sibling files
+import type { DestinationsSectionProps } from './types';
+```
+
+## Export rules
+
+- Export public prop types from `types.ts` (and re-export from `index.ts` when callers need them).
+- Do not export types from the `.tsx` implementation file.
+- `index.ts` re-exports the component, intentional public types, and the fallback **only when a fallback exists** — nothing else.

@@ -1,0 +1,41 @@
+---
+description: Ban `as const` on config/token objects across the repo; use explicit typed records and enums.
+alwaysApply: true
+---
+
+# No `as const` on configuration objects
+
+Do **not** use `as const` on token maps, theme objects, style/recipe tables, mode lists, or other configuration objects — in `design-system/`, `widgets/`, `features/`, `shared/`, or anywhere else.
+
+```ts
+// Forbidden
+export const spacing = {
+  s0: '0px',
+  s8: '8px',
+} as const;
+
+const modes = [
+  ThemeModeOptions.Light,
+  ThemeModeOptions.Dark,
+  ThemeModeOptions.System,
+] as const;
+
+// Correct — explicit typed records / arrays
+export const spacing: Record<SpacingOptions, string> = {
+  [SpacingOptions.S0]: '0px',
+  [SpacingOptions.S8]: '8px',
+};
+
+export const THEME_TOGGLE_MODES: ThemeModeOptions[] = [
+  ThemeModeOptions.Light,
+  ThemeModeOptions.Dark,
+  ThemeModeOptions.System,
+];
+```
+
+Use explicit interfaces, mapped types, or `Record<Enum, Value>` / `Enum[]` shapes derived from enums. This keeps objects reusable and enforces completeness without readonly literal assertions.
+
+## Allowed exceptions
+
+- Narrow TypeScript patterns unrelated to shipping config tables (e.g. a one-off tuple for a library API that **requires** a readonly tuple) — prefer redesigning to an enum/typed array first.
+- Never use `as const` as a substitute for a proper `types.ts` + `constants.ts` unit split.

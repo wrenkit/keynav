@@ -1,0 +1,37 @@
+---
+description: Plan design-system components from roadmap through spec before implementation.
+alwaysApply: false
+globs: design-system/**
+---
+
+# Design-System Component Planning
+
+Do not invent component order, APIs, or file layout ad hoc.
+
+## Required process
+
+1. **Roadmap** - Start from the project design-system roadmap unless the user explicitly reprioritizes.
+2. **Brainstorm** - Explore existing context, identify shared concerns, compare two or three approaches, and recommend one.
+3. **Locality** - Place every concern at its use-level or one level above last reuse.
+4. **Spec and plan** - Write or update the approved spec and implementation plan before scaffolding code.
+5. **Implement** - Build with existing design-system conventions, tests, and docs.
+
+## Unit template
+
+Use the universal unit folder template from the locality rule:
+
+```txt
+ComponentName/
+├── ComponentName.tsx
+├── ComponentName.fallback.tsx   # optional — loading / Suspense skeleton only when needed
+├── ComponentName.css.ts
+├── types.ts
+├── constants.ts
+├── utils.ts
+├── index.ts
+└── story/                       # optional — only if Storybook is selected AND this unit needs stories
+```
+
+**Never compromise** the unit folder + kind split (`types.ts` / `constants.ts` / `utils.ts` out of the component file).
+
+Fallbacks are optional (add when a loading state is real). Storybook `story/` is optional (product chose Storybook, and only for units that need stories). Do not require either for every component.

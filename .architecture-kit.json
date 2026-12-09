@@ -1,0 +1,7 @@
+{
+  "kitVersion": "0.1.0",
+  "template": "react-library-ts",
+  "styling": "vanilla-extract",
+  "storybook": true,
+  "seededAt": "2026-12-09T23:32:52.610Z"
+}

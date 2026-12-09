@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "hooks": {
+    "afterFileEdit": [
+      {
+        "command": ".cursor/hooks/check-units-after-edit.sh",
+        "matcher": "Write|TabWrite"
+      }
+    ],
+    "stop": [
+      {
+        "command": ".cursor/hooks/check-units-on-stop.sh"
+      }
+    ]
+  }
+}

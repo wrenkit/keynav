@@ -1,0 +1,24 @@
+---
+description: Treat Graphify as a core codebase navigation step for agents.
+alwaysApply: true
+---
+
+# Agents Graphify
+
+Graphify is Core for Architecture Kit projects.
+
+Before using raw source exploration for codebase or architecture questions, run a scoped Graphify command:
+
+- `graphify query "<question>"` for a focused subgraph
+- `graphify path "<A>" "<B>"` for dependency paths
+- `graphify explain "<concept>"` for related concepts
+
+Use the graph output to orient code exploration before reading, searching, or editing source files.
+
+After modifying code files, run:
+
+```bash
+graphify update .
+```
+
+This keeps the local code graph current after AST-level changes.

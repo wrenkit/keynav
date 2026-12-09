@@ -1,0 +1,40 @@
+---
+description: Keep imports shallow and use aliases for cross-boundary paths.
+alwaysApply: true
+---
+
+# Import Paths
+
+Relative imports may use at most one `../` segment. Anything deeper uses a configured path alias.
+
+```ts
+// Allowed
+import { Button } from '../Button';
+import { formatName } from './formatName';
+
+// Forbidden
+import { Button } from '../../components/Button';
+
+// Preferred
+import { Button } from '@shared/ui/Button';
+```
+
+## Aliases
+
+Use app, package, or design-system aliases for imports crossing more than one directory boundary.
+
+Keep aliases specific to the module being imported. Avoid root barrels that pull entire categories into the bundle.
+
+## Design-system imports
+
+Inside `design-system/`, use design-system internal aliases such as `enums/*`, `types/*`, `tokens/*`, `themes/*`, `styles/*`, `recipes/*`, `components/*`, `fonts/*`, and `utils/*`.
+
+Do not import from root barrels inside `design-system/`.
+
+```ts
+// Forbidden inside design-system
+import { ButtonVariantOptions } from 'enums';
+
+// Correct
+import { ButtonVariantOptions } from 'enums/components';
+```

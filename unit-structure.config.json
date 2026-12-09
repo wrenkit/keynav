@@ -1,0 +1,135 @@
+{
+  "$schema": "./unit-structure.config.schema.json",
+  "version": 1,
+  "ignore": [
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/.expo/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/storybook-static/**",
+    "**/graphify-out/**",
+    "**/*.stories.*",
+    "**/story/**",
+    "**/*.d.ts",
+    "**/vite.config.*",
+    "**/next.config.*",
+    "**/babel.config.*",
+    "**/metro.config.*",
+    "**/eslint.config.*"
+  ],
+  "routeFileNames": [
+    "page.tsx",
+    "page.ts",
+    "layout.tsx",
+    "layout.ts",
+    "loading.tsx",
+    "loading.ts",
+    "error.tsx",
+    "error.ts",
+    "route.ts",
+    "route.tsx",
+    "template.tsx",
+    "template.ts",
+    "default.tsx",
+    "default.ts",
+    "not-found.tsx",
+    "not-found.ts"
+  ],
+  "allowedUnitLocalFiles": [
+    "index.ts",
+    "index.tsx",
+    "types.ts",
+    "constants.ts",
+    "utils.ts",
+    "enums.ts",
+    "store.ts",
+    "styles.ts",
+    "unit.meta.json"
+  ],
+  "styleFileSuffixes": [
+    ".css.ts",
+    ".module.css",
+    ".styles.ts",
+    ".styles.js"
+  ],
+  "nonUiPathGlobs": [
+    "**/context/**",
+    "**/providers/**",
+    "**/stores/**",
+    "**/utils/**",
+    "**/types/**",
+    "**/enums/**",
+    "**/tokens/**",
+    "**/themes/**",
+    "**/fonts/**",
+    "**/data/**",
+    "**/native/**"
+  ],
+  "asConstAllowComment": "architecture-kit-allow-as-const",
+  "asConstAllowPathGlobs": [],
+  "templateRoots": {
+    "next-app-ts": {
+      "prefix": "",
+      "layers": [
+        "design-system",
+        "shared",
+        "entities",
+        "features",
+        "widgets",
+        "processes",
+        "stores"
+      ],
+      "extraScan": ["app"]
+    },
+    "react-spa-vite-ts": {
+      "prefix": "src",
+      "layers": [
+        "design-system",
+        "shared",
+        "entities",
+        "features",
+        "widgets",
+        "processes",
+        "stores"
+      ],
+      "extraScan": ["src/app"]
+    },
+    "react-native-ts": {
+      "prefix": "src",
+      "layers": [
+        "design-system",
+        "shared",
+        "entities",
+        "features",
+        "widgets",
+        "processes",
+        "stores",
+        "screens"
+      ],
+      "extraScan": ["src/app"]
+    },
+    "react-library-ts": {
+      "prefix": "src",
+      "layers": [
+        "components",
+        "utils",
+        "tokens",
+        "themes",
+        "enums",
+        "types"
+      ],
+      "extraScan": []
+    }
+  },
+  "rules": {
+    "flat-unit": true,
+    "missing-index": true,
+    "missing-fallback": true,
+    "kinds-in-impl": true,
+    "const-in-types": true,
+    "as-const-config": true,
+    "recipes-as-units": true,
+    "shared-flat-files": true
+  }
+}

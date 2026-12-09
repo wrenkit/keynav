@@ -1,0 +1,35 @@
+---
+description: Keep GitLab CI verify gates and Vercel preview/production deploys healthy
+alwaysApply: true
+---
+
+# GitLab CI + Vercel (seeded projects)
+
+## The Rule
+
+**Keep the GitLab pipeline green: lint, format, unit tests, and TypeScript/build on every push; Vercel preview on branches/MRs; production only on the default branch.**
+
+## Scripts
+
+`package.json` must keep:
+
+```json
+{
+  "scripts": {
+    "lint": "…",
+    "format:check": "…",
+    "test": "…",
+    "build": "…",
+    "ci:verify": "npm run lint && npm run format:check && npm run test && npm run build"
+  }
+}
+```
+
+## Deploy
+
+- Preview: `deploy_preview` (non-default branch / MR)
+- Production: `deploy_production` (default branch only)
+- Secrets: `VERCEL_TOKEN` in GitLab CI/CD variables (masked)
+- IDs: `VERCEL_ORG_ID` + `VERCEL_PROJECT_ID` in `.gitlab-ci.yml` or CI variables
+
+After creating a new Vercel project, update the IDs from `.vercel/project.json`. Never commit the token.
