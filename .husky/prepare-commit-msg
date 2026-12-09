@@ -1,3 +1,4 @@
 # Interactive Commitizen prompt only when no message was supplied (plain `git commit`) and a terminal is available.
 [ -z "$2" ] || exit 0
+(exec < /dev/tty) 2>/dev/null || exit 0
 exec < /dev/tty && npx --no-install cz --hook || true
