@@ -25,5 +25,5 @@
       "@test/*": ["./src/test/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "*.ts", ".size-limit.ts"]
 }
