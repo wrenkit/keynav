@@ -15,25 +15,76 @@
     "node": ">=24 <25"
   },
   "type": "module",
-  "main": "src/index.ts",
-  "types": "src/index.ts",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./core": {
+      "import": {
+        "types": "./dist/core.d.ts",
+        "default": "./dist/core.js"
+      },
+      "require": {
+        "types": "./dist/core.d.cts",
+        "default": "./dist/core.cjs"
+      }
+    },
+    "./keys": {
+      "import": {
+        "types": "./dist/keys.d.ts",
+        "default": "./dist/keys.js"
+      },
+      "require": {
+        "types": "./dist/keys.d.cts",
+        "default": "./dist/keys.cjs"
+      }
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "core": [
+        "./dist/core.d.ts"
+      ],
+      "keys": [
+        "./dist/keys.d.ts"
+      ]
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "lint": "eslint src",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test",
-    "build": "echo build-placeholder",
+    "build": "tsup",
     "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run test && npm run build",
     "lint:units": "node ./scripts/check-unit-structure.mjs",
     "new:unit": "node ./scripts/new-unit.mjs",
     "prepare": "husky",
-    "commit": "cz"
+    "commit": "cz",
+    "check:exports": "publint --strict --pack npm && attw --pack ."
   },
   "peerDependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@storybook/addon-docs": "latest",
@@ -45,6 +96,8 @@
     "eslint": "latest",
     "husky": "^9.1.7",
     "prettier": "latest",
+    "publint": "^0.3.25",
+    "tsup": "^9.0.0",
     "typescript": "latest",
     "typescript-eslint": "^8.75.0"
   },
