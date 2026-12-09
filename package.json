@@ -1,7 +1,19 @@
 {
-  "name": "react-library-ts-template",
-  "version": "0.1.0",
+  "name": "@wrenkit/keynav",
+  "version": "0.0.0",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wrenkit/keynav.git"
+  },
+  "bugs": {
+    "url": "https://github.com/wrenkit/keynav/issues"
+  },
+  "homepage": "https://github.com/wrenkit/keynav#readme",
+  "engines": {
+    "node": ">=24 <25"
+  },
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
