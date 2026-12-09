@@ -74,7 +74,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "build": "tsup",
-    "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run test && npm run build && npm run smoke:dist",
+    "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run typecheck && npm run test && npm run build && npm run smoke:dist && npm run check:exports && npm run size",
     "lint:units": "node ./scripts/check-unit-structure.mjs",
     "new:unit": "node ./scripts/new-unit.mjs",
     "prepare": "husky",
