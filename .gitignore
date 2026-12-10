@@ -4,3 +4,4 @@ dist/
 .vercel
 deploy.env
 coverage/
+storybook-static/
