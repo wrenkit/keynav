@@ -564,6 +564,56 @@ function press(keynav: Keynav, key: KeyboardKey, init: KeyboardEventInit = {}) {
   return keynav.handleKeyDown(new KeyboardEvent('keydown', { key, ...init }));
 }
 
+describe('getTargetId', () => {
+  it('returns the id handleKeyDown would move to, without moving', () => {
+    const keynav = createKeynav({ ids: IDS });
+    const elements = renderItems(IDS);
+    Object.entries(elements).forEach(([id, element]) => keynav.register(id, element));
+    keynav.setFocusedId('a');
+    const listener = vi.fn();
+    keynav.subscribe(listener);
+    const focus = vi.spyOn(elements.b, 'focus');
+
+    const event = new KeyboardEvent('keydown', { key: KeyboardKey.ArrowDown });
+    expect(keynav.getTargetId(event)).toBe('b');
+    expect(keynav.focusedId).toBe('a');
+    expect(listener).not.toHaveBeenCalled();
+    expect(focus).not.toHaveBeenCalled();
+  });
+
+  it('returns null for a key handleKeyDown does not handle', () => {
+    const keynav = createKeynav({ ids: IDS });
+    keynav.setFocusedId('c');
+    expect(
+      keynav.getTargetId(new KeyboardEvent('keydown', { key: KeyboardKey.ArrowDown })),
+    ).toBeNull();
+    expect(
+      keynav.getTargetId(new KeyboardEvent('keydown', { key: KeyboardKey.Enter })),
+    ).toBeNull();
+  });
+
+  it('uses the grid layout', () => {
+    const keynav = createKeynav({
+      ids: GRID_IDS,
+      layout: KeynavLayout.Grid,
+      columns: GRID_COLUMNS,
+    });
+    keynav.setFocusedId('2');
+    expect(
+      keynav.getTargetId(new KeyboardEvent('keydown', { key: KeyboardKey.ArrowDown })),
+    ).toBe('5');
+  });
+
+  it('returns null after destroy', () => {
+    const keynav = createKeynav({ ids: IDS });
+    keynav.setFocusedId('a');
+    keynav.destroy();
+    expect(
+      keynav.getTargetId(new KeyboardEvent('keydown', { key: KeyboardKey.ArrowDown })),
+    ).toBeNull();
+  });
+});
+
 describe('handleKeyDown in a grid', () => {
   it('moves focus one cell with the arrows and returns true', () => {
     const { keynav, elements } = createGrid();

@@ -63,6 +63,30 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
     registry.get(id)?.focus();
   };
 
+  /** The id a key press moves focus to, from the layout that matches the options. */
+  const getTargetId = (event: KeyboardEvent): string | null => {
+    if (state.destroyed) return null;
+    const { ids, layout, wrap, rtl, columns } = state.resolved;
+    return layout === KeynavLayout.Grid
+      ? getGridTargetId(event, {
+          ids,
+          disabled: state.disabled,
+          currentId: state.tabStopId,
+          columns,
+          wrap,
+          container: state.container,
+          getElement,
+        })
+      : getLinearTargetId(event, {
+          ids,
+          disabled: state.disabled,
+          currentId: state.tabStopId,
+          layout,
+          wrap,
+          rtl,
+        });
+  };
+
   const applyOptions = (next: CreateKeynavOptions) => {
     const previousIds = state.resolved.ids;
     state.options = { ...next, ids: [...next.ids] };
@@ -106,28 +130,9 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
         listeners.delete(listener);
       };
     },
+    getTargetId,
     handleKeyDown(event) {
-      if (state.destroyed) return false;
-      const { ids, layout, wrap, rtl, columns } = state.resolved;
-      const targetId =
-        layout === KeynavLayout.Grid
-          ? getGridTargetId(event, {
-              ids,
-              disabled: state.disabled,
-              currentId: state.tabStopId,
-              columns,
-              wrap,
-              container: state.container,
-              getElement,
-            })
-          : getLinearTargetId(event, {
-              ids,
-              disabled: state.disabled,
-              currentId: state.tabStopId,
-              layout,
-              wrap,
-              rtl,
-            });
+      const targetId = getTargetId(event);
       if (targetId === null) return false;
       moveFocus(targetId);
       return true;
