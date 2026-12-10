@@ -112,27 +112,31 @@ export function getTabStopId(
 
 /**
  * Whether the layout reads boxes that change with the container size, so the container is worth
- * observing: the spatial layout, and a grid whose `columns` are not a whole number of at least 1
- * and so are inferred from the boxes. Lists and fixed grids only read boxes for the Page keys,
+ * observing: the spatial layout when a spatial handler is set, and a grid whose `columns` are
+ * not a whole number of at least 1 and so are inferred from the boxes. Lists and fixed grids only read boxes for the Page keys,
  * and measure those on the key press.
  */
-export function needsGeometry({ layout, columns }: ResolvedKeynavOptions): boolean {
-  return (
-    layout === KeynavLayout.Spatial ||
-    (layout === KeynavLayout.Grid && parseColumns(columns) === null)
-  );
+export function needsGeometry({
+  layout,
+  columns,
+  spatialHandler,
+}: ResolvedKeynavOptions): boolean {
+  if (layout === KeynavLayout.Spatial) return spatialHandler !== undefined;
+  return layout === KeynavLayout.Grid && parseColumns(columns) === null;
 }
 
 /**
  * The layout whose rules handle a key press. It is the `layout` option, except that the spatial
  * layout needs boxes to compare: until `hasGeometry` says some item has a layout (first paint,
  * before CSS applies), it behaves as a grid when `columns` is a whole number of at least 1, and
- * as a vertical list otherwise. `hasGeometry` is only called for the spatial layout.
+ * as a vertical list otherwise. Without a spatial handler it always behaves that way. `hasGeometry`
+ * is only called for the spatial layout with a handler.
  */
 export function getEffectiveLayout(
-  { layout, columns }: ResolvedKeynavOptions,
+  { layout, columns, spatialHandler }: ResolvedKeynavOptions,
   hasGeometry: () => boolean,
 ): KeynavLayout {
-  if (layout !== KeynavLayout.Spatial || hasGeometry()) return layout;
+  if (layout !== KeynavLayout.Spatial) return layout;
+  if (spatialHandler !== undefined && hasGeometry()) return layout;
   return parseColumns(columns) === null ? KeynavLayout.Vertical : KeynavLayout.Grid;
 }

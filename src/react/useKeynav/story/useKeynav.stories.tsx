@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { playgroundContent } from '@content/playground';
 import type { PlaygroundDemoContent } from '@content/playground';
 import { KeynavLayout } from '@core/enums';
+import { getSpatialTargetId } from '@spatial';
 import type { UseKeynavOptions } from '../types';
 import { useKeynav } from '../useKeynav';
 
@@ -28,6 +29,7 @@ function KeynavDemo({
     columns: masonry ? undefined : columns,
     wrap,
     rtl,
+    spatialHandler: getSpatialTargetId,
   });
   const dir = rtl ? 'rtl' : 'ltr';
 
