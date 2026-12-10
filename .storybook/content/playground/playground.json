@@ -1,0 +1,28 @@
+{
+  "toolbarLabel": "Keyboard navigable list",
+  "gridLabel": "Keyboard navigable grid",
+  "focusedReadout": {
+    "label": "Focused id",
+    "empty": "none"
+  },
+  "controls": {
+    "layout": "How the items are arranged, which decides what the arrow keys do.",
+    "wrap": "Whether moving past the last item goes to the first, and the reverse.",
+    "rtl": "Whether the collection reads right to left, which swaps the horizontal arrows.",
+    "columns": "Number of columns for the grid layout. Other layouts ignore it."
+  },
+  "items": [
+    { "id": "inbox", "label": "Inbox" },
+    { "id": "drafts", "label": "Drafts" },
+    { "id": "sent", "label": "Sent" },
+    { "id": "starred", "label": "Starred" },
+    { "id": "archive", "label": "Archive" },
+    { "id": "spam", "label": "Spam" },
+    { "id": "trash", "label": "Trash" },
+    { "id": "travel", "label": "Travel" },
+    { "id": "receipts", "label": "Receipts" },
+    { "id": "projects", "label": "Projects" },
+    { "id": "family", "label": "Family" },
+    { "id": "later", "label": "Read later" }
+  ]
+}
