@@ -142,9 +142,13 @@ export interface Keynav {
    * following the WAI-ARIA Authoring Practices listbox pattern; see `getLinearTargetId`.
    * The grid layout handles the four arrows, Home and End (with Ctrl or Cmd for the grid
    * corners) and Page Up and Page Down, following the grid pattern; see `getGridTargetId`.
+   * The spatial layout handles the four arrows from the item boxes, with a wrap to the opposite
+   * edge of the same row or column, and Home and End in document order; see
+   * `getSpatialTargetId`. Until an item has a layout it behaves as a vertical list, or as a grid
+   * when `columns` is set.
    * Movement starts from the focused item, or from the tab stop when nothing is focused. A key
    * that would move past the edge with `wrap` off returns `false`, so the page can scroll.
-   * Keys with Alt held, keys of the other axis and every key of the spatial layout return `false`.
+   * Keys with Alt held and keys of the other axis return `false`.
    */
   handleKeyDown(event: KeyboardEvent): boolean;
   /**

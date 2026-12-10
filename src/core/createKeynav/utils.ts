@@ -122,3 +122,17 @@ export function needsGeometry({ layout, columns }: ResolvedKeynavOptions): boole
     (layout === KeynavLayout.Grid && parseColumns(columns) === null)
   );
 }
+
+/**
+ * The layout whose rules handle a key press. It is the `layout` option, except that the spatial
+ * layout needs boxes to compare: until `hasGeometry` says some item has a layout (first paint,
+ * before CSS applies), it behaves as a grid when `columns` is a whole number of at least 1, and
+ * as a vertical list otherwise. `hasGeometry` is only called for the spatial layout.
+ */
+export function getEffectiveLayout(
+  { layout, columns }: ResolvedKeynavOptions,
+  hasGeometry: () => boolean,
+): KeynavLayout {
+  if (layout !== KeynavLayout.Spatial || hasGeometry()) return layout;
+  return parseColumns(columns) === null ? KeynavLayout.Vertical : KeynavLayout.Grid;
+}

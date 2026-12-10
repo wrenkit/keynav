@@ -4,7 +4,8 @@ import { installFakeResizeObserver } from '@test/fakeResizeObserver';
 import type { FakeResizeObserverHandle } from '@test/fakeResizeObserver';
 import { stubBoundingRect, stubFixtureBoxes } from '@test/fixtureBoxes';
 import type { FixtureBoxes } from '@test/fixtureBoxes';
-import { KeynavLayout } from '../enums';
+import { Direction, KeynavLayout } from '../enums';
+import { MASONRY } from '../layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
 import { createKeynav } from './createKeynav';
 import type { Keynav } from './types';
 
@@ -502,15 +503,6 @@ describe('handleKeyDown', () => {
     expect(keynav.focusedId).toBe('b');
   });
 
-  it('returns false for every key in the spatial layout until its own handler exists', () => {
-    const keynav = createKeynav({ ids: IDS, layout: KeynavLayout.Spatial, wrap: true });
-    keynav.setFocusedId('b');
-    Object.values(KeyboardKey).forEach((key) => {
-      expect(keynav.handleKeyDown(keydown(key, { code: key }))).toBe(false);
-    });
-    expect(keynav.focusedId).toBe('b');
-  });
-
   it('returns false with no enabled items', () => {
     const keynav = createKeynav({ ids: IDS, disabledIds: IDS, wrap: true });
     Object.values(KeyboardKey).forEach((key) => {
@@ -728,6 +720,192 @@ describe('handleKeyDown in a grid', () => {
     keynav.destroy();
     expect(press(keynav, KeyboardKey.ArrowDown)).toBe(false);
     expect(keynav.focusedId).toBe('2');
+  });
+});
+
+const ARROW_KEYS: Record<Direction, KeyboardKey> = {
+  [Direction.Up]: KeyboardKey.ArrowUp,
+  [Direction.Down]: KeyboardKey.ArrowDown,
+  [Direction.Left]: KeyboardKey.ArrowLeft,
+  [Direction.Right]: KeyboardKey.ArrowRight,
+};
+
+/** A controller over the masonry fixture, registered in document order. */
+function createMasonry(
+  options: Partial<Parameters<typeof createKeynav>[0]> = {},
+  { laidOut = true }: { laidOut?: boolean } = {},
+) {
+  const keynav = createKeynav({
+    ids: MASONRY.ids,
+    layout: KeynavLayout.Spatial,
+    ...options,
+  });
+  const elements = renderItems(MASONRY.ids);
+  const restore = laidOut ? stubFixtureBoxes(MASONRY.boxes, elements) : () => {};
+  MASONRY.ids.forEach((id) => keynav.register(id, elements[id]));
+  return { keynav, elements, restore };
+}
+
+describe('handleKeyDown in the spatial layout', () => {
+  it('moves focus to the id pickNeighbor picks for each arrow from each item', () => {
+    Object.values(Direction).forEach((direction) => {
+      MASONRY.ids.forEach((id) => {
+        const { keynav, elements } = createMasonry();
+        keynav.setFocusedId(id);
+        const expected = MASONRY.results[direction][id];
+
+        expect(press(keynav, ARROW_KEYS[direction]), `${direction} from ${id}`).toBe(
+          expected !== null,
+        );
+        expect(keynav.focusedId).toBe(expected ?? id);
+        if (expected !== null) expect(document.activeElement).toBe(elements[expected]);
+      });
+    });
+  });
+
+  it('starts from the tab stop when nothing is focused', () => {
+    const { keynav } = createMasonry();
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.results[Direction.Right][MASONRY.ids[0]]);
+  });
+
+  it('skips disabled items', () => {
+    const { keynav } = createMasonry({ disabledIds: ['B1'] });
+    keynav.setFocusedId('A1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe('B2');
+  });
+
+  it('wraps to the farthest item of the same band at an edge when wrap is on', () => {
+    const { keynav } = createMasonry({ wrap: true });
+    keynav.setFocusedId('C1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe('A1');
+    expect(press(keynav, KeyboardKey.ArrowLeft)).toBe(true);
+    expect(keynav.focusedId).toBe('C1');
+  });
+
+  it('stops at an edge when wrap is off', () => {
+    const { keynav } = createMasonry();
+    keynav.setFocusedId('C1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(false);
+    expect(keynav.focusedId).toBe('C1');
+  });
+
+  it('goes to the first and last enabled item in document order for Home and End', () => {
+    const { keynav } = createMasonry({ disabledIds: ['A1'] });
+    keynav.setFocusedId('B2');
+    expect(press(keynav, KeyboardKey.Home)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[1]);
+    expect(press(keynav, KeyboardKey.End)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[MASONRY.ids.length - 1]);
+  });
+
+  it('swaps Left and Right when rtl is on', () => {
+    const { keynav } = createMasonry({ rtl: true });
+    keynav.setFocusedId('A1');
+    expect(press(keynav, KeyboardKey.ArrowLeft)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.results[Direction.Right].A1);
+  });
+
+  it('uses rowTolerance for the band, and follows setOptions', () => {
+    const { keynav } = createMasonry();
+    keynav.setFocusedId('A1');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.results[Direction.Down].A1);
+
+    keynav.setFocusedId('A1');
+    keynav.setOptions({ rowTolerance: 120 });
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('B2');
+  });
+
+  it('does not handle other keys or Alt, and getTargetId changes nothing', () => {
+    const { keynav } = createMasonry();
+    keynav.setFocusedId('B2');
+    expect(press(keynav, KeyboardKey.PageDown)).toBe(false);
+    expect(press(keynav, KeyboardKey.ArrowRight, { altKey: true })).toBe(false);
+    const listener = vi.fn();
+    keynav.subscribe(listener);
+    const event = new KeyboardEvent('keydown', { key: KeyboardKey.ArrowRight });
+    expect(keynav.getTargetId(event)).toBe(MASONRY.results[Direction.Right].B2);
+    expect(keynav.focusedId).toBe('B2');
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('reads each box at most once for a key press that wraps', () => {
+    const { keynav, elements } = createMasonry({ wrap: true });
+    const reads = countRects(elements);
+    keynav.setFocusedId('C1');
+
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    Object.entries(reads).forEach(([id, spy]) => {
+      expect(spy.mock.calls.length, `box of ${id}`).toBeLessThanOrEqual(1);
+    });
+  });
+
+  it('has no aria indices', () => {
+    const { keynav } = createMasonry();
+    expect(keynav.getAriaIndices('A1')).toBeNull();
+  });
+});
+
+describe('the spatial layout before the items have a layout', () => {
+  it('behaves like a vertical list: ArrowDown and ArrowUp, and not the horizontal arrows', () => {
+    const { keynav } = createMasonry({}, { laidOut: false });
+    keynav.setFocusedId('B1');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[2]);
+    expect(press(keynav, KeyboardKey.ArrowUp)).toBe(true);
+    expect(keynav.focusedId).toBe('B1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(false);
+    expect(press(keynav, KeyboardKey.ArrowLeft)).toBe(false);
+    expect(keynav.focusedId).toBe('B1');
+  });
+
+  it('wraps like a vertical list', () => {
+    const { keynav } = createMasonry({ wrap: true }, { laidOut: false });
+    keynav.setFocusedId(MASONRY.ids[MASONRY.ids.length - 1]);
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[0]);
+  });
+
+  it('behaves like a grid when columns is set', () => {
+    const { keynav } = createMasonry({ columns: 3 }, { laidOut: false });
+    keynav.setFocusedId(MASONRY.ids[0]);
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[3]);
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[4]);
+  });
+
+  it('uses the spatial layout as soon as an item has a box', () => {
+    const { keynav, elements } = createMasonry({}, { laidOut: false });
+    keynav.setFocusedId('B1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(false);
+
+    stubFixtureBoxes(MASONRY.boxes, elements);
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.results[Direction.Right].B1);
+  });
+
+  it('is used once any one item has a box, and items without a box sit at the origin', () => {
+    const { keynav, elements } = createMasonry({}, { laidOut: false });
+    stubBoundingRect(elements.A1, MASONRY.boxes.A1);
+    stubBoundingRect(elements.C1, MASONRY.boxes.C1);
+    keynav.setFocusedId('A1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe('C1');
+  });
+
+  it('does not measure anything for the other layouts', () => {
+    const keynav = createKeynav({ ids: MASONRY.ids, layout: KeynavLayout.Vertical });
+    const elements = renderItems(MASONRY.ids);
+    MASONRY.ids.forEach((id) => keynav.register(id, elements[id]));
+    const reads = countRects(elements);
+    keynav.setFocusedId('A1');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    Object.values(reads).forEach((spy) => expect(spy).not.toHaveBeenCalled());
   });
 });
 
