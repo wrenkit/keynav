@@ -32,6 +32,8 @@ Pass the ids of your items in document order. Spread `containerProps` on the ele
 - `rowTolerance`: for the spatial layout, how far apart in pixels two items can sit and still share a row or column. It replaces the default of half the current item's height (Left and Right) or width (Up and Down).
 - `wrap`: whether moving past the last item goes to the first, and the reverse. In the spatial layout it jumps to the farthest item on the opposite edge of the same row or column.
 - `rtl`: whether the collection reads right to left, which swaps the horizontal arrows.
+- `typeahead`: on by default. Typing letters moves focus to the next item whose name starts with them. Pass `false` to turn it off, or `{ timeoutMs }` to change the pause that clears the typed prefix. See below.
+- `getItemText`: returns the name typeahead matches for an item. Without it, the trimmed text of the item's element is used.
 - `disabledIds`: ids that keep their place but never receive focus.
 - `focusedId`, `defaultFocusedId` and `onFocusedIdChange`: controlled and uncontrolled focus.
 
@@ -53,6 +55,17 @@ The neighbor picking ships in its own entry, `@wrenkit/keynav/spatial`, so apps 
 - Boxes are measured when a key is pressed, never during render, and cached until the container resizes or the items change.
 
 <Source code={useKeynavSpatialExample} language='tsx' />
+
+### Typeahead
+
+Typing a letter moves focus to the next item whose name starts with it, and typing more letters in quick succession narrows the match to a longer prefix. Matching ignores case.
+
+- **Repeating a letter** (`s`, `s`) cycles through the items that start with it, and the search wraps from the end of the list to the start.
+- **A longer prefix** (`s`, `t`) starts at the focused item, so focus stays when the item still matches.
+- **Disabled items** are skipped, and a prefix with no match moves nothing.
+- **Modifiers**: nothing happens while Ctrl, Meta or Alt is held, so shortcuts keep working. Shift is fine. Space only counts once something has been typed, so it stays free to activate an item.
+- **Names** come from `getItemText(id)` when you pass it, otherwise from the trimmed text of the item's element.
+- **The timeout**: the typed prefix is cleared after 500 ms without a keystroke. That figure is a default this library chose; the WAI-ARIA Authoring Practices do not give one. Change it with `typeahead: { timeoutMs }`.
 
 ### Controlled focus
 

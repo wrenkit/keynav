@@ -47,6 +47,7 @@ describe('playground content', () => {
       'columns',
       'layout',
       'rtl',
+      'typeahead',
       'wrap',
     ]);
   });
@@ -121,6 +122,29 @@ describe('Playground story: list layouts', () => {
     render(<Playground wrap={false} />);
     await user.tab();
     await user.keyboard(keyboard(KeyboardKey.ArrowUp));
+    expect(screen.getByRole('button', { name: FIRST.label })).toHaveFocus();
+  });
+});
+
+describe('Playground story: typeahead', () => {
+  const SENT = items.find((item) => item.id === 'sent')!;
+  const STARRED = items.find((item) => item.id === 'starred')!;
+
+  it('moves to the next item that starts with the typed letter, and cycles on repeats', async () => {
+    const user = userEvent.setup();
+    render(<Playground />);
+    await user.tab();
+    await user.keyboard('s');
+    expect(screen.getByRole('button', { name: SENT.label })).toHaveFocus();
+    await user.keyboard('s');
+    expect(screen.getByRole('button', { name: STARRED.label })).toHaveFocus();
+  });
+
+  it('does nothing when the typeahead control is off', async () => {
+    const user = userEvent.setup();
+    render(<Playground typeahead={false} />);
+    await user.tab();
+    await user.keyboard('s');
     expect(screen.getByRole('button', { name: FIRST.label })).toHaveFocus();
   });
 });
@@ -272,6 +296,7 @@ describe('Playground story: controls and snippets', () => {
     expect(argTypes.layout?.description).toBe(playgroundContent.controls.layout);
     expect(argTypes.wrap?.description).toBe(playgroundContent.controls.wrap);
     expect(argTypes.rtl?.description).toBe(playgroundContent.controls.rtl);
+    expect(argTypes.typeahead?.description).toBe(playgroundContent.controls.typeahead);
     expect(argTypes.columns?.description).toBe(playgroundContent.controls.columns);
   });
 
