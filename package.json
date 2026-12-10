@@ -48,6 +48,16 @@
         "types": "./dist/keys.d.cts",
         "default": "./dist/keys.cjs"
       }
+    },
+    "./spatial": {
+      "import": {
+        "types": "./dist/spatial.d.ts",
+        "default": "./dist/spatial.js"
+      },
+      "require": {
+        "types": "./dist/spatial.d.cts",
+        "default": "./dist/spatial.cjs"
+      }
     }
   },
   "typesVersions": {
@@ -57,6 +67,9 @@
       ],
       "keys": [
         "./dist/keys.d.ts"
+      ],
+      "spatial": [
+        "./dist/spatial.d.ts"
       ]
     }
   },

@@ -71,6 +71,13 @@ const SUBPATHS = [
     files: 'keys',
     client: false,
   },
+  {
+    specifier: '@wrenkit/keynav/spatial',
+    exportsByName: {},
+    functionNames: ['getSpatialTargetId'],
+    files: 'spatial',
+    client: false,
+  },
 ];
 
 const FORMATS = [
@@ -122,6 +129,61 @@ for (const { name, load } of FORMATS) {
     assert.equal(keynav.getTabIndex('a'), -1);
     assert.equal(keynav.getTabIndex('b'), 0);
     keynav.destroy();
+  });
+}
+
+// Two items side by side, as plain objects: Node has no DOM, so the boxes are written out.
+function fakeElement(left) {
+  return {
+    getBoundingClientRect: () => ({ left, top: 0, width: 100, height: 40 }),
+    focus() {},
+  };
+}
+
+for (const { name, load } of FORMATS) {
+  test(`${name} the spatial entry plugs into a core controller`, async () => {
+    const { createKeynav, KeynavLayout } = await load('@wrenkit/keynav/core');
+    const { getSpatialTargetId } = await load('@wrenkit/keynav/spatial');
+    const keynav = createKeynav({
+      ids: ['a', 'b'],
+      layout: KeynavLayout.Spatial,
+      spatialHandler: getSpatialTargetId,
+    });
+    keynav.register('a', fakeElement(0));
+    keynav.register('b', fakeElement(110));
+    keynav.setFocusedId('a');
+    assert.equal(keynav.handleKeyDown({ key: 'ArrowRight', altKey: false }), true);
+    assert.equal(keynav.focusedId, 'b');
+    keynav.destroy();
+  });
+}
+
+// The spatial layout ships only in its own entry: an app that imports the core or the React
+// root without `@wrenkit/keynav/spatial` must not get its code. These names only exist there.
+const SPATIAL_CODE_PATTERN =
+  /\b(getSpatialTargetId|pickNeighbor|pickWrapTarget|getNeighbors)\b/;
+
+/** The source of a built entry and of every local chunk it imports, followed recursively. */
+async function readWithChunks(file, seen = new Set()) {
+  if (seen.has(file)) return '';
+  seen.add(file);
+  const source = await readFile(new URL(`../dist/${file}`, import.meta.url), 'utf8');
+  const chunks = [
+    ...source.matchAll(/(?:from |import |require\()["']\.\/([^"']+)["']/g),
+  ].map(([, chunk]) => chunk);
+  const nested = await Promise.all(chunks.map((chunk) => readWithChunks(chunk, seen)));
+  return [source, ...nested].join('\n');
+}
+
+for (const file of ['core.js', 'core.cjs', 'index.js', 'index.cjs']) {
+  test(`dist/${file} and its chunks contain no spatial layout code`, async () => {
+    assert.equal(SPATIAL_CODE_PATTERN.test(await readWithChunks(file)), false);
+  });
+}
+
+for (const file of ['spatial.js', 'spatial.cjs']) {
+  test(`dist/${file} contains the spatial layout code`, async () => {
+    assert.equal(SPATIAL_CODE_PATTERN.test(await readWithChunks(file)), true);
   });
 }
 

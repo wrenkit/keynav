@@ -1,5 +1,6 @@
 import type { KeynavLayout, KeynavSelection, SelectionModel } from '../enums';
 import type { GridAriaIndices } from '../layouts';
+import type { SpatialNavigationOptions } from '../layouts/spatial';
 import type { KeynavUnregister } from '../registry';
 
 /**
@@ -43,6 +44,16 @@ export interface CreateKeynavOptions {
   disabledIds?: readonly string[];
   /** For {@link KeynavLayout.Spatial}: how far apart, in pixels, two items can sit and still share a row. */
   rowTolerance?: number;
+  /**
+   * For {@link KeynavLayout.Spatial}: the handler that picks neighbors from the item boxes. Pass
+   * `getSpatialTargetId` from `@wrenkit/keynav/spatial`. It lives in its own entry so apps that
+   * never use the spatial layout do not ship it.
+   *
+   * Without it the spatial layout keeps its first-paint behavior for good: a grid when `columns`
+   * is a whole number of at least 1, otherwise a vertical list, and nothing is measured. There
+   * is no warning. Other layouts ignore it.
+   */
+  spatialHandler?: KeynavSpatialHandler;
   /** Called with the new focused id when focus moves. */
   onFocusedIdChange?: (id: string | null) => void;
   /** Called with the new selection when it changes. */
@@ -54,6 +65,16 @@ export interface CreateKeynavOptions {
   /** Called when the focused item asks for its context menu. */
   onMenu?: (id: string) => void;
 }
+
+/**
+ * Finds the item a key press moves to in the spatial layout, or `null` when the key is not
+ * handled. `getSpatialTargetId` from `@wrenkit/keynav/spatial` is the one to pass; the
+ * controller calls it with the measured item elements.
+ */
+export type KeynavSpatialHandler = (
+  event: KeyboardEvent,
+  options: SpatialNavigationOptions,
+) => string | null;
 
 /**
  * Typeahead settings after defaults are applied.
@@ -144,8 +165,8 @@ export interface Keynav {
    * corners) and Page Up and Page Down, following the grid pattern; see `getGridTargetId`.
    * The spatial layout handles the four arrows from the item boxes, with a wrap to the opposite
    * edge of the same row or column, and Home and End in document order; see
-   * `getSpatialTargetId`. Until an item has a layout it behaves as a vertical list, or as a grid
-   * when `columns` is set.
+   * `getSpatialTargetId`, passed as the `spatialHandler` option. Until an item has a layout, and
+   * always without the handler, it behaves as a vertical list, or as a grid when `columns` is set.
    * Movement starts from the focused item, or from the tab stop when nothing is focused. A key
    * that would move past the edge with `wrap` off returns `false`, so the page can scroll.
    * Keys with Alt held and keys of the other axis return `false`.

@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playgroundContent } from '@content/playground';
 import { KeynavLayout } from '@core/enums';
 import { KeyboardKey } from '@keys/KeyboardKey';
@@ -178,6 +178,10 @@ describe('Playground story: grid layout', () => {
 });
 
 describe('Masonry story', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('uses the spatial layout', () => {
     expect(Masonry.args.layout).toBe(KeynavLayout.Spatial);
   });
@@ -222,6 +226,28 @@ describe('Masonry story', () => {
   it('uses the Playground controls: the Playground story can switch to the masonry', () => {
     render(<Playground layout={KeynavLayout.Spatial} />);
     expect(screen.getByRole('toolbar', { name: masonryLabel })).toBeInTheDocument();
+  });
+
+  it('moves by position once the tiles have boxes, through the spatial entry', async () => {
+    // Tiles in three columns of four, in document order down each column.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const index = tiles.findIndex((tile) => tile.label === this.textContent);
+        if (index === -1) return DOMRect.fromRect();
+        const column = Math.floor(index / 4);
+        return DOMRect.fromRect({
+          x: column * 110,
+          y: (index % 4) * 60,
+          width: 100,
+          height: 50,
+        });
+      },
+    );
+    const user = userEvent.setup();
+    render(<Masonry />);
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowRight));
+    expect(screen.getByRole('button', { name: tiles[4].label })).toHaveFocus();
   });
 
   it('reads right to left when rtl is on', () => {

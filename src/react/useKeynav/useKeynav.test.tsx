@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KeyboardKey } from '@keys/KeyboardKey';
 import { Direction, KeynavLayout } from '@core/enums';
 import { MASONRY } from '@core/layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
+import { getSpatialTargetId } from '@spatial';
 import type { Keynav } from '@core/createKeynav';
 import { useKeynav } from './useKeynav';
 import type { UseKeynavOptions, UseKeynavResult } from './types';
@@ -198,7 +199,13 @@ describe('spatial layout', () => {
   it('moves to the item pickNeighbor picks from the masonry boxes', async () => {
     stubMasonryBoxes();
     const user = userEvent.setup();
-    render(<Collection ids={MASONRY.ids} layout={KeynavLayout.Spatial} />);
+    render(
+      <Collection
+        ids={MASONRY.ids}
+        layout={KeynavLayout.Spatial}
+        spatialHandler={getSpatialTargetId}
+      />,
+    );
     await user.tab();
     expect(screen.getByTestId('A1')).toHaveFocus();
 
@@ -213,7 +220,14 @@ describe('spatial layout', () => {
   it('wraps within the band, and Home and End follow document order', async () => {
     stubMasonryBoxes();
     const user = userEvent.setup();
-    render(<Collection ids={MASONRY.ids} layout={KeynavLayout.Spatial} wrap />);
+    render(
+      <Collection
+        ids={MASONRY.ids}
+        layout={KeynavLayout.Spatial}
+        spatialHandler={getSpatialTargetId}
+        wrap
+      />,
+    );
     await user.tab();
     await user.keyboard(keyboard(KeyboardKey.ArrowLeft));
     expect(screen.getByTestId('C1')).toHaveFocus();
@@ -228,7 +242,13 @@ describe('spatial layout', () => {
 
   it('behaves like a vertical list before the items have a layout', async () => {
     const user = userEvent.setup();
-    render(<Collection ids={MASONRY.ids} layout={KeynavLayout.Spatial} />);
+    render(
+      <Collection
+        ids={MASONRY.ids}
+        layout={KeynavLayout.Spatial}
+        spatialHandler={getSpatialTargetId}
+      />,
+    );
     await user.tab();
     await user.keyboard(keyboard(KeyboardKey.ArrowDown));
     expect(screen.getByTestId(MASONRY.ids[1])).toHaveFocus();
@@ -241,6 +261,7 @@ describe('spatial layout', () => {
       <Collection
         ids={MASONRY.ids}
         layout={KeynavLayout.Spatial}
+        spatialHandler={getSpatialTargetId}
         disabledIds={['B1']}
         rtl
       />,
@@ -248,6 +269,17 @@ describe('spatial layout', () => {
     await user.tab();
     await user.keyboard(keyboard(KeyboardKey.ArrowLeft));
     expect(screen.getByTestId('B2')).toHaveFocus();
+  });
+
+  it('stays a vertical list without a spatial handler, even with boxes', async () => {
+    stubMasonryBoxes();
+    const user = userEvent.setup();
+    render(<Collection ids={MASONRY.ids} layout={KeynavLayout.Spatial} />);
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowRight));
+    expect(screen.getByTestId(MASONRY.ids[0])).toHaveFocus();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(screen.getByTestId(MASONRY.ids[1])).toHaveFocus();
   });
 });
 

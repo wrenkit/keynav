@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { watchBrowserGlobals } from '@test/watchBrowserGlobals';
 import type { BrowserGlobalsWatch } from '@test/watchBrowserGlobals';
+import { getSpatialTargetId } from '../layouts/spatial';
 import { KeynavLayout } from '../enums';
 import { createKeynav } from './createKeynav';
 
@@ -35,6 +36,7 @@ describe('createKeynav with the spatial layout on the server', () => {
     keynav.setIds(['a', 'b']);
     keynav.setOptions({ layout: KeynavLayout.Grid });
     keynav.setOptions({ layout: KeynavLayout.Spatial });
+    keynav.setOptions({ spatialHandler: getSpatialTargetId });
     keynav.setContainer(null);
     keynav.setFocusedId('b');
     expect(keynav.getTabIndex('b')).toBe(0);

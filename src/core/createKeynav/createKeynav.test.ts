@@ -5,6 +5,7 @@ import type { FakeResizeObserverHandle } from '@test/fakeResizeObserver';
 import { stubBoundingRect, stubFixtureBoxes } from '@test/fixtureBoxes';
 import type { FixtureBoxes } from '@test/fixtureBoxes';
 import { Direction, KeynavLayout } from '../enums';
+import { getSpatialTargetId } from '../layouts/spatial';
 import { MASONRY } from '../layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
 import { createKeynav } from './createKeynav';
 import type { Keynav } from './types';
@@ -738,6 +739,7 @@ function createMasonry(
   const keynav = createKeynav({
     ids: MASONRY.ids,
     layout: KeynavLayout.Spatial,
+    spatialHandler: getSpatialTargetId,
     ...options,
   });
   const elements = renderItems(MASONRY.ids);
@@ -906,6 +908,48 @@ describe('the spatial layout before the items have a layout', () => {
     keynav.setFocusedId('A1');
     expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
     Object.values(reads).forEach((spy) => expect(spy).not.toHaveBeenCalled());
+  });
+});
+
+describe('the spatial layout without a spatial handler', () => {
+  it('behaves like a vertical list even when the items have boxes, and measures nothing', () => {
+    const { keynav, elements } = createMasonry({ spatialHandler: undefined });
+    const reads = countRects(elements);
+    keynav.setFocusedId('A1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(false);
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[1]);
+    expect(press(keynav, KeyboardKey.End)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[MASONRY.ids.length - 1]);
+    Object.values(reads).forEach((spy) => expect(spy).not.toHaveBeenCalled());
+  });
+
+  it('behaves like a grid when columns is set', () => {
+    const { keynav } = createMasonry({ spatialHandler: undefined, columns: 3 });
+    keynav.setFocusedId(MASONRY.ids[0]);
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[3]);
+  });
+
+  it('uses a handler passed later with setOptions, and calls it with the navigation state', () => {
+    const spatialHandler = vi.fn(() => 'C3');
+    const { keynav } = createMasonry({ spatialHandler: undefined, wrap: true });
+    keynav.setFocusedId('A1');
+    keynav.setOptions({ spatialHandler, rowTolerance: 12, rtl: true });
+    const event = new KeyboardEvent('keydown', { key: KeyboardKey.ArrowRight });
+    expect(keynav.handleKeyDown(event)).toBe(true);
+    expect(keynav.focusedId).toBe('C3');
+    expect(spatialHandler).toHaveBeenCalledTimes(1);
+    expect(spatialHandler).toHaveBeenCalledWith(
+      event,
+      expect.objectContaining({
+        ids: MASONRY.ids,
+        currentId: 'A1',
+        wrap: true,
+        rtl: true,
+        rowTolerance: 12,
+      }),
+    );
   });
 });
 
@@ -1125,9 +1169,20 @@ describe('the container observer', () => {
     },
   );
 
-  it('watches the spatial layout', () => {
+  it('does not watch the spatial layout without a spatial handler', () => {
     observers = installFakeResizeObserver();
     const keynav = createKeynav({ ids: IDS, layout: KeynavLayout.Spatial });
+    keynav.setContainer(document.createElement('ul'));
+    expect(observers.instances).toHaveLength(0);
+  });
+
+  it('watches the spatial layout with a spatial handler', () => {
+    observers = installFakeResizeObserver();
+    const keynav = createKeynav({
+      ids: IDS,
+      layout: KeynavLayout.Spatial,
+      spatialHandler: getSpatialTargetId,
+    });
     const container = document.createElement('ul');
     keynav.setContainer(container);
     expect(observers.instances[0].observed).toEqual([container]);
