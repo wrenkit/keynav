@@ -19,8 +19,9 @@ function KeynavDemo({
   columns = 1,
   rtl,
   wrap,
+  typeahead,
 }: PlaygroundDemoContent &
-  Pick<UseKeynavOptions, 'layout' | 'columns' | 'wrap' | 'rtl'>) {
+  Pick<UseKeynavOptions, 'layout' | 'columns' | 'wrap' | 'rtl' | 'typeahead'>) {
   const masonry = layout === KeynavLayout.Spatial;
   const { containerProps, getItemProps, focusedId } = useKeynav({
     ids: (masonry ? tiles : items).map((item) => item.id),
@@ -29,6 +30,7 @@ function KeynavDemo({
     columns: masonry ? undefined : columns,
     wrap,
     rtl,
+    typeahead,
     spatialHandler: getSpatialTargetId,
   });
   const dir = rtl ? 'rtl' : 'ltr';
@@ -125,12 +127,14 @@ const meta = {
     wrap: { description: controls.wrap, control: 'boolean' },
     rtl: { description: controls.rtl, control: 'boolean' },
     columns: { description: controls.columns, control: { type: 'number', min: 1 } },
+    typeahead: { description: controls.typeahead, control: 'boolean' },
   },
   args: {
     ...demo,
     layout: KeynavLayout.Vertical,
     wrap: false,
     rtl: false,
+    typeahead: true,
     columns: 4,
   },
 } satisfies Meta<typeof KeynavDemo>;

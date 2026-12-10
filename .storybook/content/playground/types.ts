@@ -23,6 +23,7 @@ export interface PlaygroundControls {
   wrap: string;
   rtl: string;
   columns: string;
+  typeahead: string;
 }
 
 /** Everything the demo itself renders. These fields are the demo component's props. */
