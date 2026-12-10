@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { KeynavLayout, KeynavSelection } from '../enums';
 import { KEYNAV_DEFAULTS } from './constants';
 import {
   findNearestEnabledId,
+  getEffectiveLayout,
   getTabStopId,
   needsGeometry,
   reconcileFocusedId,
@@ -169,5 +170,60 @@ describe('needsGeometry', () => {
       false,
     );
     expect(needsGeometry(resolve({ ids: [] }))).toBe(false);
+  });
+});
+
+describe('getEffectiveLayout', () => {
+  const resolve = (options: Parameters<typeof resolveOptions>[0]) =>
+    resolveOptions(options);
+  const never = () => false;
+  const always = () => true;
+
+  it.each([KeynavLayout.Vertical, KeynavLayout.Horizontal, KeynavLayout.Grid])(
+    'is %s itself, without asking for geometry',
+    (layout) => {
+      const asked = vi.fn(always);
+      expect(getEffectiveLayout(resolve({ ids: [], layout }), asked)).toBe(layout);
+      expect(asked).not.toHaveBeenCalled();
+    },
+  );
+
+  it('is spatial once there is geometry', () => {
+    expect(
+      getEffectiveLayout(resolve({ ids: [], layout: KeynavLayout.Spatial }), always),
+    ).toBe(KeynavLayout.Spatial);
+    expect(
+      getEffectiveLayout(
+        resolve({ ids: [], layout: KeynavLayout.Spatial, columns: 3 }),
+        always,
+      ),
+    ).toBe(KeynavLayout.Spatial);
+  });
+
+  it('is vertical while there is no geometry and no columns', () => {
+    expect(
+      getEffectiveLayout(resolve({ ids: [], layout: KeynavLayout.Spatial }), never),
+    ).toBe(KeynavLayout.Vertical);
+  });
+
+  it.each([0, -1, 1.5, Number.NaN])(
+    'is vertical while there is no geometry and columns (%s) are not a whole number of at least 1',
+    (columns) => {
+      expect(
+        getEffectiveLayout(
+          resolve({ ids: [], layout: KeynavLayout.Spatial, columns }),
+          never,
+        ),
+      ).toBe(KeynavLayout.Vertical);
+    },
+  );
+
+  it('is a grid while there is no geometry and columns are set', () => {
+    expect(
+      getEffectiveLayout(
+        resolve({ ids: [], layout: KeynavLayout.Spatial, columns: 3 }),
+        never,
+      ),
+    ).toBe(KeynavLayout.Grid);
   });
 });
