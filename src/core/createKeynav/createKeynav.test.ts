@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KeyboardKey } from '@keys/KeyboardKey';
+import { stubBoundingRect, stubFixtureBoxes } from '@test/fixtureBoxes';
+import type { FixtureBoxes } from '@test/fixtureBoxes';
 import { KeynavLayout } from '../enums';
 import { createKeynav } from './createKeynav';
 import type { Keynav } from './types';
@@ -494,17 +496,14 @@ describe('handleKeyDown', () => {
     expect(keynav.focusedId).toBe('b');
   });
 
-  it.each([KeynavLayout.Grid, KeynavLayout.Spatial])(
-    'returns false for every key in the %s layout until its own handler exists',
-    (layout) => {
-      const keynav = createKeynav({ ids: IDS, layout, wrap: true });
-      keynav.setFocusedId('b');
-      Object.values(KeyboardKey).forEach((key) => {
-        expect(keynav.handleKeyDown(keydown(key, { code: key }))).toBe(false);
-      });
-      expect(keynav.focusedId).toBe('b');
-    },
-  );
+  it('returns false for every key in the spatial layout until its own handler exists', () => {
+    const keynav = createKeynav({ ids: IDS, layout: KeynavLayout.Spatial, wrap: true });
+    keynav.setFocusedId('b');
+    Object.values(KeyboardKey).forEach((key) => {
+      expect(keynav.handleKeyDown(keydown(key, { code: key }))).toBe(false);
+    });
+    expect(keynav.focusedId).toBe('b');
+  });
 
   it('returns false with no enabled items', () => {
     const keynav = createKeynav({ ids: IDS, disabledIds: IDS, wrap: true });
@@ -520,6 +519,219 @@ describe('handleKeyDown', () => {
     keynav.destroy();
     expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowDown))).toBe(false);
     expect(keynav.focusedId).toBe('a');
+  });
+});
+
+const GRID_IDS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+const GRID_COLUMNS = 3;
+const GRID_CELL = { width: 100, height: 50 };
+const GRID_ROW_PITCH = 60;
+
+function gridBoxes(ids: readonly string[], columns: number): FixtureBoxes {
+  return Object.fromEntries(
+    ids.map((id, index) => [
+      id,
+      {
+        left: (index % columns) * (GRID_CELL.width + 10),
+        top: Math.floor(index / columns) * GRID_ROW_PITCH,
+        ...GRID_CELL,
+      },
+    ]),
+  );
+}
+
+function createGrid(
+  options: Partial<Parameters<typeof createKeynav>[0]> = {},
+  containerHeight = 2 * GRID_ROW_PITCH + 10,
+) {
+  const keynav = createKeynav({
+    ids: GRID_IDS,
+    layout: KeynavLayout.Grid,
+    columns: GRID_COLUMNS,
+    ...options,
+  });
+  const elements = renderItems(GRID_IDS);
+  stubFixtureBoxes(gridBoxes(GRID_IDS, GRID_COLUMNS), elements);
+  Object.entries(elements).forEach(([id, element]) => keynav.register(id, element));
+  const container = document.createElement('div');
+  document.body.append(container);
+  stubBoundingRect(container, { left: 0, top: 0, width: 400, height: containerHeight });
+  keynav.setContainer(container);
+  return { keynav, elements, container };
+}
+
+function press(keynav: Keynav, key: KeyboardKey, init: KeyboardEventInit = {}) {
+  return keynav.handleKeyDown(new KeyboardEvent('keydown', { key, ...init }));
+}
+
+describe('handleKeyDown in a grid', () => {
+  it('moves focus one cell with the arrows and returns true', () => {
+    const { keynav, elements } = createGrid();
+    keynav.setFocusedId('2');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('5');
+    expect(document.activeElement).toBe(elements['5']);
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe('6');
+    expect(press(keynav, KeyboardKey.ArrowUp)).toBe(true);
+    expect(keynav.focusedId).toBe('3');
+    expect(press(keynav, KeyboardKey.ArrowLeft)).toBe(true);
+    expect(keynav.focusedId).toBe('2');
+  });
+
+  it('goes to the last item when Down leaves a column the last row lacks', () => {
+    const { keynav } = createGrid();
+    keynav.setFocusedId('6');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('8');
+  });
+
+  it('handles Home, End and the Ctrl and Cmd corners', () => {
+    const { keynav } = createGrid();
+    keynav.setFocusedId('5');
+    expect(press(keynav, KeyboardKey.Home)).toBe(true);
+    expect(keynav.focusedId).toBe('4');
+    expect(press(keynav, KeyboardKey.End)).toBe(true);
+    expect(keynav.focusedId).toBe('6');
+    expect(press(keynav, KeyboardKey.End, { ctrlKey: true })).toBe(true);
+    expect(keynav.focusedId).toBe('8');
+    expect(press(keynav, KeyboardKey.Home, { metaKey: true })).toBe(true);
+    expect(keynav.focusedId).toBe('1');
+  });
+
+  it('returns false and keeps focus at a row edge when wrap is off', () => {
+    const { keynav } = createGrid();
+    const listener = vi.fn();
+    keynav.setFocusedId('3');
+    keynav.subscribe(listener);
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(false);
+    expect(keynav.focusedId).toBe('3');
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('moves to the next and previous row at a row edge when wrap is on', () => {
+    const { keynav } = createGrid({ wrap: true });
+    keynav.setFocusedId('3');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe('4');
+    expect(press(keynav, KeyboardKey.ArrowLeft)).toBe(true);
+    expect(keynav.focusedId).toBe('3');
+  });
+
+  it('moves by the rows visible in the container with Page Up and Page Down', () => {
+    const { keynav } = createGrid();
+    keynav.setFocusedId('1');
+    expect(press(keynav, KeyboardKey.PageDown)).toBe(true);
+    expect(keynav.focusedId).toBe('7');
+    expect(press(keynav, KeyboardKey.PageDown)).toBe(false);
+    expect(press(keynav, KeyboardKey.PageUp)).toBe(true);
+    expect(keynav.focusedId).toBe('1');
+  });
+
+  it('moves one row per page when no container was set', () => {
+    const { keynav } = createGrid();
+    keynav.setContainer(null);
+    keynav.setFocusedId('1');
+    expect(press(keynav, KeyboardKey.PageDown)).toBe(true);
+    expect(keynav.focusedId).toBe('4');
+  });
+
+  it('infers the columns from the registered boxes when columns is not set', () => {
+    const { keynav } = createGrid({ columns: undefined });
+    keynav.setFocusedId('2');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('5');
+  });
+
+  it('follows a columns change made with setOptions', () => {
+    const { keynav } = createGrid();
+    keynav.setFocusedId('1');
+    keynav.setOptions({ columns: 4 });
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('5');
+  });
+
+  it('skips disabled cells and starts from the tab stop when nothing is focused', () => {
+    const { keynav } = createGrid({ disabledIds: ['1', '5'] });
+    expect(keynav.focusedId).toBeNull();
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('8');
+  });
+
+  it('ignores keys while Alt is held and keys it does not use', () => {
+    const { keynav } = createGrid();
+    keynav.setFocusedId('2');
+    expect(press(keynav, KeyboardKey.ArrowDown, { altKey: true })).toBe(false);
+    expect(press(keynav, KeyboardKey.Enter)).toBe(false);
+    expect(keynav.focusedId).toBe('2');
+  });
+
+  it('returns false after destroy', () => {
+    const { keynav } = createGrid();
+    keynav.setFocusedId('2');
+    keynav.destroy();
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(false);
+    expect(keynav.focusedId).toBe('2');
+  });
+});
+
+describe('getAriaIndices', () => {
+  it.each([
+    ['1', 1, 1],
+    ['3', 1, 3],
+    ['5', 2, 2],
+    ['8', 3, 2],
+  ])('gives item %s row %s and column %s in a grid', (id, row, column) => {
+    const { keynav } = createGrid();
+    expect(keynav.getAriaIndices(id)).toEqual({
+      'aria-rowindex': row,
+      'aria-colindex': column,
+    });
+  });
+
+  it('uses the columns inferred from the registered boxes', () => {
+    const { keynav } = createGrid({ columns: undefined });
+    expect(keynav.getAriaIndices('6')).toEqual({
+      'aria-rowindex': 2,
+      'aria-colindex': 3,
+    });
+  });
+
+  it('gives disabled items their indices', () => {
+    const { keynav } = createGrid({ disabledIds: ['5'] });
+    expect(keynav.getAriaIndices('5')).toEqual({
+      'aria-rowindex': 2,
+      'aria-colindex': 2,
+    });
+  });
+
+  it('follows columns and ids changes', () => {
+    const { keynav } = createGrid();
+    keynav.setOptions({ columns: 4 });
+    expect(keynav.getAriaIndices('6')).toEqual({
+      'aria-rowindex': 2,
+      'aria-colindex': 2,
+    });
+    keynav.setIds(['6', '7']);
+    expect(keynav.getAriaIndices('6')).toEqual({
+      'aria-rowindex': 1,
+      'aria-colindex': 1,
+    });
+    expect(keynav.getAriaIndices('1')).toBeNull();
+  });
+
+  it('returns null for an unknown id', () => {
+    const { keynav } = createGrid();
+    expect(keynav.getAriaIndices('9')).toBeNull();
+  });
+
+  it('returns null outside the grid layout', () => {
+    [KeynavLayout.Vertical, KeynavLayout.Horizontal, KeynavLayout.Spatial].forEach(
+      (layout) => {
+        const keynav = createKeynav({ ids: IDS, layout });
+        expect(keynav.getAriaIndices('a')).toBeNull();
+      },
+    );
   });
 });
 

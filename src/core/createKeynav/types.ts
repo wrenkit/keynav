@@ -1,4 +1,5 @@
 import type { KeynavLayout, KeynavSelection, SelectionModel } from '../enums';
+import type { GridAriaIndices } from '../layouts';
 import type { KeynavUnregister } from '../registry';
 
 /**
@@ -17,7 +18,12 @@ export interface CreateKeynavOptions {
   ids: readonly string[];
   /** How items are arranged. Defaults to {@link KeynavLayout.Vertical}. */
   layout?: KeynavLayout;
-  /** Number of columns for {@link KeynavLayout.Grid}. */
+  /**
+   * Number of columns for {@link KeynavLayout.Grid}. A whole number of at least 1. When it is
+   * not set, the columns are inferred from the registered elements: the number of leading
+   * items that share the first item's top edge, measured on each key press. Until an element
+   * is registered the grid has one column.
+   */
   columns?: number;
   /** Whether moving past the last item goes to the first, and the reverse. Defaults to `false`. */
   wrap?: boolean;
@@ -85,6 +91,13 @@ export type ResolvedKeynavOptions = Omit<CreateKeynavOptions, keyof KeynavDefaul
 export type KeynavTabIndex = 0 | -1;
 
 /**
+ * The row and column of one grid cell as ARIA attributes, both starting at 1:
+ * `aria-rowindex` and `aria-colindex`. The keys are the attribute names, so the object can be
+ * spread onto a cell.
+ */
+export type KeynavAriaIndices = GridAriaIndices;
+
+/**
  * Called after the controller state changes.
  */
 export type KeynavListener = () => void;
@@ -127,9 +140,11 @@ export interface Keynav {
    *
    * The vertical and horizontal layouts handle the arrow keys of their axis, Home and End,
    * following the WAI-ARIA Authoring Practices listbox pattern; see `getLinearTargetId`.
+   * The grid layout handles the four arrows, Home and End (with Ctrl or Cmd for the grid
+   * corners) and Page Up and Page Down, following the grid pattern; see `getGridTargetId`.
    * Movement starts from the focused item, or from the tab stop when nothing is focused. A key
    * that would move past the edge with `wrap` off returns `false`, so the page can scroll.
-   * Keys with Alt held, keys of the other axis and every key of the other layouts return `false`.
+   * Keys with Alt held, keys of the other axis and every key of the spatial layout return `false`.
    */
   handleKeyDown(event: KeyboardEvent): boolean;
   /**
@@ -137,6 +152,13 @@ export interface Keynav {
    * first enabled item when nothing is focused. Every other item, and every disabled item, gets -1.
    */
   getTabIndex(id: string): KeynavTabIndex;
+  /**
+   * The one-based `aria-rowindex` and `aria-colindex` of an item in the grid layout, or `null`
+   * for an unknown id and for every other layout. Disabled items have indices too. When the
+   * `columns` option is not set, the columns are inferred from the registered elements' boxes, as
+   * for navigation, so it should be read after the items are registered.
+   */
+  getAriaIndices(id: string): KeynavAriaIndices | null;
   /** The focused item id, or `null` when no item is focused. */
   readonly focusedId: string | null;
   /**
