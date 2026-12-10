@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KeyboardKey } from '@keys/KeyboardKey';
+import { KeynavLayout } from '../enums';
 import { createKeynav } from './createKeynav';
 import type { Keynav } from './types';
 
@@ -301,14 +302,223 @@ describe('setOptions', () => {
 });
 
 describe('handleKeyDown', () => {
-  it('returns false for every key until layouts add handlers', () => {
+  function keydown(key: KeyboardKey, init: KeyboardEventInit = {}) {
+    return new KeyboardEvent('keydown', { key, ...init });
+  }
+
+  it('moves focus and returns true for each key of a vertical list', () => {
+    const keynav = createKeynav({ ids: IDS });
+    const elements = renderItems(IDS);
+    Object.entries(elements).forEach(([id, element]) => keynav.register(id, element));
+    keynav.setFocusedId('b');
+
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowDown))).toBe(true);
+    expect(keynav.focusedId).toBe('c');
+    expect(document.activeElement).toBe(elements.c);
+
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowUp))).toBe(true);
+    expect(keynav.focusedId).toBe('b');
+
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.Home))).toBe(true);
+    expect(keynav.focusedId).toBe('a');
+    expect(document.activeElement).toBe(elements.a);
+
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.End))).toBe(true);
+    expect(keynav.focusedId).toBe('c');
+    expect(document.activeElement).toBe(elements.c);
+  });
+
+  it('returns true for Home and End even when focus is already there', () => {
     const keynav = createKeynav({ ids: IDS });
     keynav.setFocusedId('a');
-    Object.values(KeyboardKey).forEach((key) => {
-      expect(
-        keynav.handleKeyDown(new KeyboardEvent('keydown', { key, code: key })),
-      ).toBe(false);
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.Home))).toBe(true);
+    expect(keynav.focusedId).toBe('a');
+  });
+
+  it('returns false and keeps focus at the edge when wrap is off', () => {
+    const keynav = createKeynav({ ids: IDS });
+    const listener = vi.fn();
+    keynav.setFocusedId('c');
+    keynav.subscribe(listener);
+
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowDown))).toBe(false);
+    expect(keynav.focusedId).toBe('c');
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('wraps past the edges when wrap is on', () => {
+    const keynav = createKeynav({ ids: IDS, wrap: true });
+    keynav.setFocusedId('c');
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowDown))).toBe(true);
+    expect(keynav.focusedId).toBe('a');
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowUp))).toBe(true);
+    expect(keynav.focusedId).toBe('c');
+  });
+
+  it('moves a horizontal list with the left and right arrows', () => {
+    const keynav = createKeynav({ ids: IDS, layout: KeynavLayout.Horizontal });
+    keynav.setFocusedId('b');
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowRight))).toBe(true);
+    expect(keynav.focusedId).toBe('c');
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowLeft))).toBe(true);
+    expect(keynav.focusedId).toBe('b');
+  });
+
+  it('swaps the horizontal arrows when rtl is true', () => {
+    const keynav = createKeynav({
+      ids: IDS,
+      layout: KeynavLayout.Horizontal,
+      rtl: true,
     });
+    keynav.setFocusedId('b');
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowLeft))).toBe(true);
+    expect(keynav.focusedId).toBe('c');
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowRight))).toBe(true);
+    expect(keynav.focusedId).toBe('b');
+  });
+
+  it('returns false for the arrows of the other axis', () => {
+    const vertical = createKeynav({ ids: IDS });
+    vertical.setFocusedId('b');
+    expect(vertical.handleKeyDown(keydown(KeyboardKey.ArrowRight))).toBe(false);
+    expect(vertical.handleKeyDown(keydown(KeyboardKey.ArrowLeft))).toBe(false);
+    expect(vertical.focusedId).toBe('b');
+
+    const horizontal = createKeynav({ ids: IDS, layout: KeynavLayout.Horizontal });
+    horizontal.setFocusedId('b');
+    expect(horizontal.handleKeyDown(keydown(KeyboardKey.ArrowDown))).toBe(false);
+    expect(horizontal.handleKeyDown(keydown(KeyboardKey.ArrowUp))).toBe(false);
+    expect(horizontal.focusedId).toBe('b');
+  });
+
+  it('skips disabled items, including for Home and End', () => {
+    const keynav = createKeynav({ ids: IDS, disabledIds: ['a', 'b'] });
+    keynav.setFocusedId('c');
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowUp))).toBe(false);
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.Home))).toBe(true);
+    expect(keynav.focusedId).toBe('c');
+
+    keynav.setOptions({ disabledIds: ['b', 'c'] });
+    expect(keynav.focusedId).toBe('a');
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.End))).toBe(true);
+    expect(keynav.focusedId).toBe('a');
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowDown))).toBe(false);
+  });
+
+  it('starts from the tab stop when nothing is focused', () => {
+    const keynav = createKeynav({ ids: IDS, disabledIds: ['a'] });
+    expect(keynav.focusedId).toBeNull();
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowDown))).toBe(true);
+    expect(keynav.focusedId).toBe('c');
+  });
+
+  it('notifies subscribers once per move', () => {
+    const keynav = createKeynav({ ids: IDS });
+    keynav.setFocusedId('a');
+    const listener = vi.fn();
+    keynav.subscribe(listener);
+    keynav.handleKeyDown(keydown(KeyboardKey.ArrowDown));
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('updates the focused id before it calls focus on the element', () => {
+    const keynav = createKeynav({ ids: IDS });
+    const element = document.createElement('button');
+    keynav.register('b', element);
+    keynav.setFocusedId('a');
+    let focusedIdAtFocus: string | null = null;
+    vi.spyOn(element, 'focus').mockImplementation(() => {
+      focusedIdAtFocus = keynav.focusedId;
+    });
+    keynav.handleKeyDown(keydown(KeyboardKey.ArrowDown));
+    expect(focusedIdAtFocus).toBe('b');
+  });
+
+  it('moves focus state even when the target item has no element yet', () => {
+    const keynav = createKeynav({ ids: IDS });
+    keynav.setFocusedId('a');
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowDown))).toBe(true);
+    expect(keynav.focusedId).toBe('b');
+    expect(keynav.getTabIndex('b')).toBe(0);
+  });
+
+  it('follows layout, wrap, rtl and ids changes made with setOptions', () => {
+    const keynav = createKeynav({ ids: IDS });
+    keynav.setFocusedId('c');
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowDown))).toBe(false);
+
+    keynav.setOptions({ wrap: true });
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowDown))).toBe(true);
+    expect(keynav.focusedId).toBe('a');
+
+    keynav.setOptions({ layout: KeynavLayout.Horizontal, rtl: true });
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowLeft))).toBe(true);
+    expect(keynav.focusedId).toBe('b');
+
+    keynav.setIds(['b', 'x']);
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowLeft))).toBe(true);
+    expect(keynav.focusedId).toBe('x');
+  });
+
+  it('ignores keys while Alt is held', () => {
+    const keynav = createKeynav({ ids: IDS });
+    keynav.setFocusedId('b');
+    [
+      KeyboardKey.ArrowDown,
+      KeyboardKey.ArrowUp,
+      KeyboardKey.Home,
+      KeyboardKey.End,
+    ].forEach((key) => {
+      expect(keynav.handleKeyDown(keydown(key, { altKey: true }))).toBe(false);
+    });
+    expect(keynav.focusedId).toBe('b');
+  });
+
+  it('returns false for keys a linear layout does not use', () => {
+    const keynav = createKeynav({ ids: IDS });
+    keynav.setFocusedId('b');
+    [
+      KeyboardKey.PageUp,
+      KeyboardKey.PageDown,
+      KeyboardKey.Enter,
+      KeyboardKey.NumpadEnter,
+      KeyboardKey.Space,
+      KeyboardKey.Escape,
+      KeyboardKey.Tab,
+      KeyboardKey.F2,
+      KeyboardKey.F10,
+      KeyboardKey.ContextMenu,
+    ].forEach((key) => {
+      expect(keynav.handleKeyDown(keydown(key, { code: key }))).toBe(false);
+    });
+    expect(keynav.focusedId).toBe('b');
+  });
+
+  it.each([KeynavLayout.Grid, KeynavLayout.Spatial])(
+    'returns false for every key in the %s layout until its own handler exists',
+    (layout) => {
+      const keynav = createKeynav({ ids: IDS, layout, wrap: true });
+      keynav.setFocusedId('b');
+      Object.values(KeyboardKey).forEach((key) => {
+        expect(keynav.handleKeyDown(keydown(key, { code: key }))).toBe(false);
+      });
+      expect(keynav.focusedId).toBe('b');
+    },
+  );
+
+  it('returns false with no enabled items', () => {
+    const keynav = createKeynav({ ids: IDS, disabledIds: IDS, wrap: true });
+    Object.values(KeyboardKey).forEach((key) => {
+      expect(keynav.handleKeyDown(keydown(key, { code: key }))).toBe(false);
+    });
+    expect(keynav.focusedId).toBeNull();
+  });
+
+  it('returns false and keeps focus after destroy', () => {
+    const keynav = createKeynav({ ids: IDS });
+    keynav.setFocusedId('a');
+    keynav.destroy();
+    expect(keynav.handleKeyDown(keydown(KeyboardKey.ArrowDown))).toBe(false);
     expect(keynav.focusedId).toBe('a');
   });
 });
