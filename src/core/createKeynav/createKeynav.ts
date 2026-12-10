@@ -1,4 +1,5 @@
-import { getLinearTargetId } from '../layouts';
+import { KeynavLayout } from '../enums';
+import { getGridAriaIndices, getGridTargetId, getLinearTargetId } from '../layouts';
 import { createRegistry } from '../registry';
 import { ACTIVE_TAB_INDEX, INACTIVE_TAB_INDEX } from './constants';
 import type { CreateKeynavOptions, Keynav, KeynavListener, KeynavState } from './types';
@@ -41,6 +42,8 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
     container: null,
     destroyed: false,
   };
+
+  const getElement = (id: string) => registry.get(id);
 
   const notify = () => {
     [...listeners].forEach((listener) => listener());
@@ -105,17 +108,34 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
     },
     handleKeyDown(event) {
       if (state.destroyed) return false;
-      const targetId = getLinearTargetId(event, {
-        ids: state.resolved.ids,
-        disabled: state.disabled,
-        currentId: state.tabStopId,
-        layout: state.resolved.layout,
-        wrap: state.resolved.wrap,
-        rtl: state.resolved.rtl,
-      });
+      const { ids, layout, wrap, rtl, columns } = state.resolved;
+      const targetId =
+        layout === KeynavLayout.Grid
+          ? getGridTargetId(event, {
+              ids,
+              disabled: state.disabled,
+              currentId: state.tabStopId,
+              columns,
+              wrap,
+              container: state.container,
+              getElement,
+            })
+          : getLinearTargetId(event, {
+              ids,
+              disabled: state.disabled,
+              currentId: state.tabStopId,
+              layout,
+              wrap,
+              rtl,
+            });
       if (targetId === null) return false;
       moveFocus(targetId);
       return true;
+    },
+    getAriaIndices(id) {
+      const { ids, layout, columns } = state.resolved;
+      if (layout !== KeynavLayout.Grid) return null;
+      return getGridAriaIndices(id, { ids, columns, getElement });
     },
     getTabIndex(id) {
       return id === state.tabStopId ? ACTIVE_TAB_INDEX : INACTIVE_TAB_INDEX;
