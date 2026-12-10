@@ -8,9 +8,10 @@ import { composeStories } from '@storybook/react-vite';
 import * as stories from './story/useKeynav.stories';
 import * as examples from './story/example';
 
-const { Playground } = composeStories(stories);
+const { Playground, Masonry } = composeStories(stories);
 
-const { items, toolbarLabel, gridLabel, focusedReadout } = playgroundContent;
+const { items, tiles, toolbarLabel, gridLabel, masonryLabel, focusedReadout } =
+  playgroundContent;
 const FIRST = items[0];
 const SECOND = items[1];
 const GRID_COLUMNS = 3;
@@ -28,6 +29,17 @@ describe('playground content', () => {
     expect(items.length).toBeGreaterThan(GRID_COLUMNS * 2);
     expect(new Set(items.map((item) => item.id)).size).toBe(items.length);
     for (const item of items) expect(item.label.trim()).not.toBe('');
+  });
+
+  it('has masonry tiles with unique ids, labels and uneven positive heights', () => {
+    expect(tiles.length).toBeGreaterThan(GRID_COLUMNS * 2);
+    expect(new Set(tiles.map((tile) => tile.id)).size).toBe(tiles.length);
+    for (const tile of tiles) {
+      expect(tile.label.trim()).not.toBe('');
+      expect(tile.height).toBeGreaterThan(0);
+    }
+    expect(new Set(tiles.map((tile) => tile.height)).size).toBeGreaterThan(2);
+    expect(masonryLabel.trim()).not.toBe('');
   });
 
   it('describes every control from content', () => {
@@ -165,6 +177,59 @@ describe('Playground story: grid layout', () => {
   });
 });
 
+describe('Masonry story', () => {
+  it('uses the spatial layout', () => {
+    expect(Masonry.args.layout).toBe(KeynavLayout.Spatial);
+  });
+
+  it('renders a named toolbar with every tile label and height from content', () => {
+    render(<Masonry />);
+    const toolbar = screen.getByRole('toolbar', { name: masonryLabel });
+    const buttons = within(toolbar).getAllByRole('button');
+    expect(buttons.map((button) => button.textContent)).toEqual(
+      tiles.map((tile) => tile.label),
+    );
+    buttons.forEach((button, index) => {
+      expect(button).toHaveStyle({ height: `${tiles[index].height}px` });
+    });
+  });
+
+  it('puts exactly one tile in the tab order', () => {
+    render(<Masonry />);
+    const buttons = within(screen.getByRole('toolbar')).getAllByRole('button');
+    expect(buttons.filter((button) => button.tabIndex === 0)).toEqual([buttons[0]]);
+  });
+
+  it('is navigable by keyboard: Tab in, arrows, End and Home', async () => {
+    const user = userEvent.setup();
+    render(<Masonry />);
+    await user.tab();
+    expect(screen.getByRole('button', { name: tiles[0].label })).toHaveFocus();
+
+    // jsdom has no layout, so the story behaves as a vertical list until boxes exist.
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(screen.getByRole('button', { name: tiles[1].label })).toHaveFocus();
+    expect(getReadout()).toHaveTextContent(tiles[1].id);
+
+    await user.keyboard(keyboard(KeyboardKey.End));
+    expect(
+      screen.getByRole('button', { name: tiles[tiles.length - 1].label }),
+    ).toHaveFocus();
+    await user.keyboard(keyboard(KeyboardKey.Home));
+    expect(screen.getByRole('button', { name: tiles[0].label })).toHaveFocus();
+  });
+
+  it('uses the Playground controls: the Playground story can switch to the masonry', () => {
+    render(<Playground layout={KeynavLayout.Spatial} />);
+    expect(screen.getByRole('toolbar', { name: masonryLabel })).toBeInTheDocument();
+  });
+
+  it('reads right to left when rtl is on', () => {
+    render(<Masonry rtl />);
+    expect(screen.getByRole('toolbar')).toHaveAttribute('dir', 'rtl');
+  });
+});
+
 describe('Playground story: controls and snippets', () => {
   it('lets the layout control pick only layouts the core supports', () => {
     const layout = Playground.argTypes.layout;
@@ -172,6 +237,7 @@ describe('Playground story: controls and snippets', () => {
       KeynavLayout.Vertical,
       KeynavLayout.Horizontal,
       KeynavLayout.Grid,
+      KeynavLayout.Spatial,
     ]);
   });
 

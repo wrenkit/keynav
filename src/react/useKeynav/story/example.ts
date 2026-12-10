@@ -27,6 +27,18 @@ const { containerProps, getItemProps } = useKeynav({
 // In the grid layout getItemProps also returns aria-rowindex and aria-colindex.
 `;
 
+export const useKeynavSpatialExample = `import { KeynavLayout, useKeynav } from '@wrenkit/keynav';
+
+const { containerProps, getItemProps } = useKeynav({
+  ids: tiles.map((tile) => tile.id),
+  layout: KeynavLayout.Spatial,
+  wrap: true,
+});
+
+// Spread containerProps on the container and getItemProps(id) on each tile. The arrow keys move
+// to the nearest tile on screen in that direction; Home and End follow document order.
+`;
+
 export const useKeynavControlledExample = `const [focusedId, setFocusedId] = useState<string | null>(null);
 
 const { containerProps, getItemProps } = useKeynav({

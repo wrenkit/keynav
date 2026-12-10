@@ -1,6 +1,7 @@
 {
   "toolbarLabel": "Keyboard navigable list",
   "gridLabel": "Keyboard navigable grid",
+  "masonryLabel": "Keyboard navigable masonry",
   "focusedReadout": {
     "label": "Focused id",
     "empty": "none"
@@ -24,5 +25,19 @@
     { "id": "projects", "label": "Projects" },
     { "id": "family", "label": "Family" },
     { "id": "later", "label": "Read later" }
+  ],
+  "tiles": [
+    { "id": "photos", "label": "Photos", "height": 132 },
+    { "id": "notes", "label": "Notes", "height": 72 },
+    { "id": "maps", "label": "Maps", "height": 104 },
+    { "id": "music", "label": "Music", "height": 88 },
+    { "id": "files", "label": "Files", "height": 148 },
+    { "id": "mail", "label": "Mail", "height": 64 },
+    { "id": "calendar", "label": "Calendar", "height": 96 },
+    { "id": "tasks", "label": "Tasks", "height": 120 },
+    { "id": "weather", "label": "Weather", "height": 80 },
+    { "id": "clock", "label": "Clock", "height": 112 },
+    { "id": "books", "label": "Books", "height": 68 },
+    { "id": "podcasts", "label": "Podcasts", "height": 140 }
   ]
 }
