@@ -6,7 +6,7 @@ import {
   MIN_ROW_TOLERANCE,
   RTL_DIRECTIONS,
 } from './constants';
-import type { BoxCenter, Neighbor, SpatialBox } from './types';
+import type { BoxCenter, Neighbor, SpatialBox, SpatialCandidate } from './types';
 
 /** The center of a box. */
 export function getCenter({ left, top, width, height }: SpatialBox): BoxCenter {
@@ -53,4 +53,28 @@ export function getBandRadius(
  */
 export function compareNeighbors(a: Neighbor, b: Neighbor): number {
   return a.main - b.main || a.cross - b.cross || a.index - b.index;
+}
+
+/**
+ * Every candidate seen from the current item, in `direction` (already flipped for right to left):
+ * how far its center is ahead along the main axis, which is negative for a candidate behind, and
+ * how far off it is across the axis. Nothing is filtered, and the order is the order of
+ * `candidates`, so `index` is document order.
+ */
+export function getNeighbors(
+  current: SpatialBox,
+  candidates: readonly SpatialCandidate[],
+  direction: Direction,
+): Neighbor[] {
+  const { horizontal, sign } = DIRECTION_VECTORS[direction];
+  const origin = getCenter(current);
+  return candidates.map(({ id, box }, index) => {
+    const center = getCenter(box);
+    return {
+      id,
+      index,
+      main: sign * (horizontal ? center.x - origin.x : center.y - origin.y),
+      cross: Math.abs(horizontal ? center.y - origin.y : center.x - origin.x),
+    };
+  });
 }

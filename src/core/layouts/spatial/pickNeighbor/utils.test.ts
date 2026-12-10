@@ -5,6 +5,7 @@ import {
   flipDirectionForRtl,
   getBandRadius,
   getCenter,
+  getNeighbors,
   isValidRowTolerance,
 } from './utils';
 
@@ -114,5 +115,54 @@ describe('compareNeighbors', () => {
 
   it('is zero for the same neighbor', () => {
     expect(compareNeighbors(near, near)).toBe(0);
+  });
+});
+
+describe('getNeighbors', () => {
+  const current = { left: 100, top: 100, width: 100, height: 50 };
+  const candidates = [
+    { id: 'right', box: { left: 300, top: 110, width: 100, height: 50 } },
+    { id: 'left', box: { left: 0, top: 90, width: 100, height: 50 } },
+    { id: 'below', box: { left: 110, top: 200, width: 100, height: 50 } },
+    { id: 'above', box: { left: 80, top: 0, width: 100, height: 50 } },
+  ];
+
+  it('measures main and cross from the current center for Right', () => {
+    expect(getNeighbors(current, candidates, Direction.Right)).toEqual([
+      { id: 'right', index: 0, main: 200, cross: 10 },
+      { id: 'left', index: 1, main: -100, cross: 10 },
+      { id: 'below', index: 2, main: 10, cross: 100 },
+      { id: 'above', index: 3, main: -20, cross: 100 },
+    ]);
+  });
+
+  it('counts a candidate on the other side as ahead for Left', () => {
+    const neighbors = getNeighbors(current, candidates, Direction.Left);
+    expect(neighbors.map(({ id, main }) => [id, main])).toEqual([
+      ['right', -200],
+      ['left', 100],
+      ['below', -10],
+      ['above', 20],
+    ]);
+  });
+
+  it('measures down along y and across x for Down and Up', () => {
+    expect(getNeighbors(current, candidates, Direction.Down)[2]).toEqual({
+      id: 'below',
+      index: 2,
+      main: 100,
+      cross: 10,
+    });
+    expect(getNeighbors(current, candidates, Direction.Up)[3]).toEqual({
+      id: 'above',
+      index: 3,
+      main: 100,
+      cross: 20,
+    });
+  });
+
+  it('keeps every candidate and its document index, ahead or not', () => {
+    expect(getNeighbors(current, candidates, Direction.Down)).toHaveLength(4);
+    expect(getNeighbors(current, [], Direction.Down)).toEqual([]);
   });
 });
