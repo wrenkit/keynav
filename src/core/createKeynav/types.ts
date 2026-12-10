@@ -124,6 +124,12 @@ export interface Keynav {
   /**
    * Handles a key press on the collection. Returns `true` when the key was handled, so the
    * host can call `preventDefault`, and `false` otherwise.
+   *
+   * The vertical and horizontal layouts handle the arrow keys of their axis, Home and End,
+   * following the WAI-ARIA Authoring Practices listbox pattern; see `getLinearTargetId`.
+   * Movement starts from the focused item, or from the tab stop when nothing is focused. A key
+   * that would move past the edge with `wrap` off returns `false`, so the page can scroll.
+   * Keys with Alt held, keys of the other axis and every key of the other layouts return `false`.
    */
   handleKeyDown(event: KeyboardEvent): boolean;
   /**
