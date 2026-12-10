@@ -9,8 +9,10 @@ const { controls, ...demo } = playgroundContent;
 
 function KeynavDemo({
   items,
+  tiles,
   toolbarLabel,
   gridLabel,
+  masonryLabel,
   focusedReadout,
   layout = KeynavLayout.Vertical,
   columns = 1,
@@ -18,10 +20,12 @@ function KeynavDemo({
   wrap,
 }: PlaygroundDemoContent &
   Pick<UseKeynavOptions, 'layout' | 'columns' | 'wrap' | 'rtl'>) {
+  const masonry = layout === KeynavLayout.Spatial;
   const { containerProps, getItemProps, focusedId } = useKeynav({
-    ids: items.map((item) => item.id),
+    ids: (masonry ? tiles : items).map((item) => item.id),
     layout,
-    columns,
+    // Without columns, the masonry behaves as a list until its tiles have a layout.
+    columns: masonry ? undefined : columns,
     wrap,
     rtl,
   });
@@ -29,7 +33,27 @@ function KeynavDemo({
 
   return (
     <div className='keynav-playground'>
-      {layout === KeynavLayout.Grid ? (
+      {masonry ? (
+        <div
+          role='toolbar'
+          aria-label={masonryLabel}
+          dir={dir}
+          className='keynav-playground__masonry'
+          {...containerProps}
+        >
+          {tiles.map((tile) => (
+            <button
+              key={tile.id}
+              type='button'
+              className='keynav-playground__item keynav-playground__tile'
+              style={{ height: tile.height }}
+              {...getItemProps(tile.id)}
+            >
+              {tile.label}
+            </button>
+          ))}
+        </div>
+      ) : layout === KeynavLayout.Grid ? (
         <div
           role='grid'
           aria-label={gridLabel}
@@ -89,7 +113,12 @@ const meta = {
     layout: {
       description: controls.layout,
       control: 'select',
-      options: [KeynavLayout.Vertical, KeynavLayout.Horizontal, KeynavLayout.Grid],
+      options: [
+        KeynavLayout.Vertical,
+        KeynavLayout.Horizontal,
+        KeynavLayout.Grid,
+        KeynavLayout.Spatial,
+      ],
     },
     wrap: { description: controls.wrap, control: 'boolean' },
     rtl: { description: controls.rtl, control: 'boolean' },
@@ -109,3 +138,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
+
+/** The spatial layout on tiles of uneven height: arrows go to the nearest tile on screen. */
+export const Masonry: Story = { args: { layout: KeynavLayout.Spatial } };

@@ -27,6 +27,18 @@
   max-width: 16rem;
 }
 
+.keynav-playground__masonry {
+  column-count: 3;
+  column-gap: 0.5rem;
+}
+
+.keynav-playground__tile {
+  display: block;
+  width: 100%;
+  margin-block-end: 0.5rem;
+  break-inside: avoid;
+}
+
 .keynav-playground__row {
   display: flex;
   gap: 0.5rem;

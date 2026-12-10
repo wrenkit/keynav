@@ -5,4 +5,5 @@ export type {
   PlaygroundDemoContent,
   PlaygroundItem,
   PlaygroundReadout,
+  PlaygroundTile,
 } from './playground';

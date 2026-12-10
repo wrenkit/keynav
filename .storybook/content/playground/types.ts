@@ -4,6 +4,11 @@ export interface PlaygroundItem {
   label: string;
 }
 
+/** One masonry tile: an item with the height it renders at, in pixels. */
+export interface PlaygroundTile extends PlaygroundItem {
+  height: number;
+}
+
 /** The text under the demo that shows which item has focus. */
 export interface PlaygroundReadout {
   /** Names the value. */
@@ -26,10 +31,14 @@ export interface PlaygroundDemoContent {
   toolbarLabel: string;
   /** Accessible name of the grid layout's grid. */
   gridLabel: string;
+  /** Accessible name of the spatial layout's masonry. */
+  masonryLabel: string;
   /** The focused id readout. */
   focusedReadout: PlaygroundReadout;
   /** The items, in document order. */
   items: PlaygroundItem[];
+  /** The masonry tiles of the spatial layout, in document order, with uneven heights. */
+  tiles: PlaygroundTile[];
 }
 
 /** The whole Playground content file: the demo content plus the Controls panel text. */
