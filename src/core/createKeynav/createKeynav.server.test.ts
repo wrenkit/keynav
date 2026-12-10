@@ -1,5 +1,8 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { watchBrowserGlobals } from '@test/watchBrowserGlobals';
+import type { BrowserGlobalsWatch } from '@test/watchBrowserGlobals';
+import { KeynavLayout } from '../enums';
 import { createKeynav } from './createKeynav';
 
 describe('createKeynav without a DOM', () => {
@@ -14,5 +17,30 @@ describe('createKeynav without a DOM', () => {
     expect(keynav.focusedId).toBe('b');
     expect(keynav.getTabIndex('b')).toBe(0);
     expect(() => keynav.destroy()).not.toThrow();
+  });
+});
+
+let watch: BrowserGlobalsWatch | undefined;
+
+afterEach(() => {
+  watch?.stop();
+  watch = undefined;
+});
+
+describe('createKeynav with the spatial layout on the server', () => {
+  it('does not touch window, document or ResizeObserver', () => {
+    watch = watchBrowserGlobals();
+
+    const keynav = createKeynav({ ids: ['a', 'b', 'c'], layout: KeynavLayout.Spatial });
+    keynav.setIds(['a', 'b']);
+    keynav.setOptions({ layout: KeynavLayout.Grid });
+    keynav.setOptions({ layout: KeynavLayout.Spatial });
+    keynav.setContainer(null);
+    keynav.setFocusedId('b');
+    expect(keynav.getTabIndex('b')).toBe(0);
+    expect(keynav.getAriaIndices('a')).toBeNull();
+    keynav.destroy();
+
+    expect(watch.touched).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@ import { KEYNAV_DEFAULTS } from './constants';
 import {
   findNearestEnabledId,
   getTabStopId,
+  needsGeometry,
   reconcileFocusedId,
   resolveOptions,
   resolveTypeahead,
@@ -125,5 +126,48 @@ describe('getTabStopId', () => {
   it('is null when no id is enabled', () => {
     expect(getTabStopId(null, [], none)).toBeNull();
     expect(getTabStopId(null, ['a'], new Set(['a']))).toBeNull();
+  });
+});
+
+describe('needsGeometry', () => {
+  const resolve = (options: Parameters<typeof resolveOptions>[0]) =>
+    resolveOptions(options);
+
+  it('is true for the spatial layout, with or without columns', () => {
+    expect(needsGeometry(resolve({ ids: [], layout: KeynavLayout.Spatial }))).toBe(
+      true,
+    );
+    expect(
+      needsGeometry(resolve({ ids: [], layout: KeynavLayout.Spatial, columns: 3 })),
+    ).toBe(true);
+  });
+
+  it('is true for a grid whose columns are not set', () => {
+    expect(needsGeometry(resolve({ ids: [], layout: KeynavLayout.Grid }))).toBe(true);
+  });
+
+  it.each([0, -1, 1.5, Number.NaN])(
+    'is true for a grid whose columns (%s) are not a whole number of at least 1',
+    (columns) => {
+      expect(
+        needsGeometry(resolve({ ids: [], layout: KeynavLayout.Grid, columns })),
+      ).toBe(true);
+    },
+  );
+
+  it('is false for a grid with a valid number of columns', () => {
+    expect(
+      needsGeometry(resolve({ ids: [], layout: KeynavLayout.Grid, columns: 3 })),
+    ).toBe(false);
+  });
+
+  it('is false for the list layouts, and for the default layout', () => {
+    expect(needsGeometry(resolve({ ids: [], layout: KeynavLayout.Vertical }))).toBe(
+      false,
+    );
+    expect(needsGeometry(resolve({ ids: [], layout: KeynavLayout.Horizontal }))).toBe(
+      false,
+    );
+    expect(needsGeometry(resolve({ ids: [] }))).toBe(false);
   });
 });

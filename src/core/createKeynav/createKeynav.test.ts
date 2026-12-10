@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KeyboardKey } from '@keys/KeyboardKey';
+import { installFakeResizeObserver } from '@test/fakeResizeObserver';
+import type { FakeResizeObserverHandle } from '@test/fakeResizeObserver';
 import { stubBoundingRect, stubFixtureBoxes } from '@test/fixtureBoxes';
 import type { FixtureBoxes } from '@test/fixtureBoxes';
 import { KeynavLayout } from '../enums';
@@ -22,7 +24,11 @@ function tabIndexes(keynav: Keynav, ids: readonly string[]) {
   return ids.map((id) => keynav.getTabIndex(id));
 }
 
+let observers: FakeResizeObserverHandle | undefined;
+
 afterEach(() => {
+  observers?.restore();
+  observers = undefined;
   document.body.replaceChildren();
 });
 
@@ -822,5 +828,256 @@ describe('destroy', () => {
     }).not.toThrow();
     expect(keynav.focusedId).toBe('b');
     expect(tabIndexes(keynav, IDS)).toEqual([-1, 0, -1]);
+  });
+});
+
+const FOUR_COLUMNS = 4;
+
+/** Counts every `getBoundingClientRect` call on the already stubbed grid elements. */
+function countRects(elements: Record<string, HTMLElement>) {
+  return Object.fromEntries(
+    Object.entries(elements).map(([id, element]) => {
+      const spy = vi.fn(element.getBoundingClientRect.bind(element));
+      element.getBoundingClientRect = spy;
+      return [id, spy];
+    }),
+  );
+}
+
+describe('measuring boxes', () => {
+  it('reads each box once in a Page key press, though it measures the row pitch', () => {
+    const { keynav, elements, container } = createGrid({ columns: undefined });
+    const reads = countRects(elements);
+    const containerRead = vi.spyOn(container, 'getBoundingClientRect');
+    keynav.setFocusedId('2');
+
+    expect(press(keynav, KeyboardKey.PageDown)).toBe(true);
+    expect(keynav.focusedId).toBe('8');
+
+    Object.entries(reads).forEach(([id, spy]) => {
+      expect(spy.mock.calls.length, `box of ${id}`).toBeLessThanOrEqual(1);
+    });
+    expect(reads['1']).toHaveBeenCalledTimes(1);
+    expect(containerRead).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    KeyboardKey.ArrowUp,
+    KeyboardKey.ArrowDown,
+    KeyboardKey.ArrowLeft,
+    KeyboardKey.ArrowRight,
+    KeyboardKey.Home,
+    KeyboardKey.End,
+    KeyboardKey.PageUp,
+    KeyboardKey.PageDown,
+  ])('reads each box at most once for %s, with disabled items to skip', (key) => {
+    const { keynav, elements, container } = createGrid({
+      columns: undefined,
+      disabledIds: ['3', '5', '8'],
+    });
+    const reads = countRects(elements);
+    const containerRead = vi.spyOn(container, 'getBoundingClientRect');
+    keynav.setFocusedId('4');
+
+    press(keynav, key);
+
+    Object.entries(reads).forEach(([id, spy]) => {
+      expect(spy.mock.calls.length, `box of ${id}`).toBeLessThanOrEqual(1);
+    });
+    expect(containerRead.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+
+  it('reads each box once when a key press only asks for the target', () => {
+    const { keynav, elements } = createGrid({ columns: undefined });
+    const reads = countRects(elements);
+    keynav.setFocusedId('2');
+    keynav.getTargetId(new KeyboardEvent('keydown', { key: KeyboardKey.PageUp }));
+    expect(reads['1']).toHaveBeenCalledTimes(1);
+  });
+
+  it('measures every key press afresh when there is no ResizeObserver', () => {
+    const { keynav, elements } = createGrid({ columns: undefined });
+    keynav.setFocusedId('1');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('4');
+
+    stubFixtureBoxes(gridBoxes(GRID_IDS, FOUR_COLUMNS), elements);
+    keynav.setFocusedId('1');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('5');
+  });
+
+  it('reads the boxes once for the aria indices of every item while observing', () => {
+    observers = installFakeResizeObserver();
+    const { keynav, elements } = createGrid({ columns: undefined });
+    const reads = countRects(elements);
+    GRID_IDS.forEach((id) => keynav.getAriaIndices(id));
+    expect(reads['1']).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the boxes for every aria index call when there is no observer', () => {
+    const { keynav, elements } = createGrid({ columns: undefined });
+    const reads = countRects(elements);
+    GRID_IDS.forEach((id) => keynav.getAriaIndices(id));
+    expect(reads['1']).toHaveBeenCalledTimes(GRID_IDS.length);
+  });
+});
+
+describe('the container observer', () => {
+  it('watches the container when the grid infers its columns', () => {
+    observers = installFakeResizeObserver();
+    const { container } = createGrid({ columns: undefined });
+    expect(observers.instances).toHaveLength(1);
+    expect(observers.instances[0].observed).toEqual([container]);
+  });
+
+  it('does not watch a grid with a fixed number of columns', () => {
+    observers = installFakeResizeObserver();
+    createGrid();
+    expect(observers.instances).toHaveLength(0);
+  });
+
+  it.each([KeynavLayout.Vertical, KeynavLayout.Horizontal])(
+    'does not watch the %s layout',
+    (layout) => {
+      observers = installFakeResizeObserver();
+      const keynav = createKeynav({ ids: IDS, layout });
+      keynav.setContainer(document.createElement('ul'));
+      expect(observers.instances).toHaveLength(0);
+    },
+  );
+
+  it('watches the spatial layout', () => {
+    observers = installFakeResizeObserver();
+    const keynav = createKeynav({ ids: IDS, layout: KeynavLayout.Spatial });
+    const container = document.createElement('ul');
+    keynav.setContainer(container);
+    expect(observers.instances[0].observed).toEqual([container]);
+  });
+
+  it('starts and stops with the layout options', () => {
+    observers = installFakeResizeObserver();
+    const keynav = createKeynav({ ids: GRID_IDS });
+    keynav.setContainer(document.createElement('div'));
+    expect(observers.instances).toHaveLength(0);
+
+    keynav.setOptions({ layout: KeynavLayout.Grid });
+    expect(observers.instances).toHaveLength(1);
+    expect(observers.instances[0].disconnectCount).toBe(0);
+
+    keynav.setOptions({ columns: GRID_COLUMNS });
+    expect(observers.instances[0].disconnectCount).toBe(1);
+  });
+
+  it('keeps reading the old boxes until the container resizes', () => {
+    observers = installFakeResizeObserver();
+    const { keynav, elements } = createGrid({ columns: undefined });
+    keynav.setFocusedId('1');
+    press(keynav, KeyboardKey.ArrowDown);
+    expect(keynav.focusedId).toBe('4');
+
+    stubFixtureBoxes(gridBoxes(GRID_IDS, FOUR_COLUMNS), elements);
+    keynav.setFocusedId('1');
+    press(keynav, KeyboardKey.ArrowDown);
+    expect(keynav.focusedId).toBe('4');
+
+    observers.instances[0].trigger();
+    keynav.setFocusedId('1');
+    press(keynav, KeyboardKey.ArrowDown);
+    expect(keynav.focusedId).toBe('5');
+  });
+
+  describe('invalidates the cache', () => {
+    function setupObserved() {
+      observers = installFakeResizeObserver();
+      const grid = createGrid({ columns: undefined });
+      const reads = countRects(grid.elements);
+      grid.keynav.setFocusedId('2');
+      press(grid.keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(1);
+      press(grid.keynav, KeyboardKey.ArrowUp);
+      expect(reads['1']).toHaveBeenCalledTimes(1);
+      return { ...grid, reads, observer: observers.instances[0] };
+    }
+
+    it('when the container resizes', () => {
+      const { keynav, reads, observer } = setupObserved();
+      observer.trigger();
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(2);
+    });
+
+    it('when an item registers', () => {
+      const { keynav, reads, elements } = setupObserved();
+      keynav.register('4', elements['4']);
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(2);
+    });
+
+    it('when an item unregisters', () => {
+      const { keynav, reads, elements } = setupObserved();
+      const unregister = keynav.register('4', elements['4']);
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(2);
+      unregister();
+      press(keynav, KeyboardKey.ArrowUp);
+      expect(reads['1']).toHaveBeenCalledTimes(3);
+    });
+
+    it('when the ids change', () => {
+      const { keynav, reads } = setupObserved();
+      keynav.setIds([...GRID_IDS]);
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(2);
+    });
+
+    it('when the options change', () => {
+      const { keynav, reads } = setupObserved();
+      keynav.setOptions({ wrap: true });
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(2);
+    });
+
+    it('when the container changes', () => {
+      const { keynav, reads } = setupObserved();
+      keynav.setContainer(document.createElement('div'));
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(2);
+    });
+
+    it('so a removed first item changes the inferred columns', () => {
+      const { keynav, elements } = setupObserved();
+      keynav.setFocusedId('3');
+      const unregister = keynav.register('1', elements['1']);
+      unregister();
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(keynav.focusedId).toBe('5');
+    });
+  });
+
+  it('disconnects on destroy', () => {
+    observers = installFakeResizeObserver();
+    const { keynav } = createGrid({ columns: undefined });
+    keynav.destroy();
+    expect(observers.instances[0].disconnectCount).toBe(1);
+    expect(observers.instances[0].observed).toEqual([]);
+  });
+
+  it('does not watch a container set after destroy', () => {
+    observers = installFakeResizeObserver();
+    const keynav = createKeynav({ ids: GRID_IDS, layout: KeynavLayout.Grid });
+    keynav.destroy();
+    keynav.setContainer(document.createElement('div'));
+    expect(observers.instances).toHaveLength(0);
+  });
+
+  it('still navigates with no ResizeObserver at all', () => {
+    expect(typeof ResizeObserver).toBe('undefined');
+    const { keynav } = createGrid({ columns: undefined });
+    keynav.setFocusedId('2');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('5');
+    expect(press(keynav, KeyboardKey.PageUp)).toBe(true);
+    expect(keynav.focusedId).toBe('2');
   });
 });
