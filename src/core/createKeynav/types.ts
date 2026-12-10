@@ -7,7 +7,10 @@ import type { KeynavUnregister } from '../registry';
  * Typeahead settings. Pass `true` or an object to turn typeahead on, `false` to turn it off.
  */
 export interface KeynavTypeaheadOptions {
-  /** How long a pause, in milliseconds, clears the typed prefix. Defaults to 500. */
+  /**
+   * How long a pause, in milliseconds, clears the typed prefix. Defaults to 500, a value chosen
+   * for this library; the WAI-ARIA Authoring Practices do not give one.
+   */
   timeoutMs?: number;
 }
 
@@ -36,9 +39,17 @@ export interface CreateKeynavOptions {
   selectionFollowsFocus?: boolean;
   /** How plain and modified key presses change a multiple selection. */
   selectionModel?: SelectionModel;
-  /** Typeahead settings. Defaults to on, with a 500 ms timeout. */
+  /**
+   * Typeahead settings. Defaults to on, with a 500 ms timeout. Typing characters moves focus to
+   * the next enabled item whose name starts with them (case-insensitive); repeating one
+   * character cycles through the items that start with it. It is off while Ctrl, Meta or Alt is
+   * held, and the space bar only counts once something has been typed.
+   */
   typeahead?: boolean | KeynavTypeaheadOptions;
-  /** Returns the text typeahead matches for an item. */
+  /**
+   * Returns the name typeahead matches for an item. Without it, the trimmed text content of the
+   * item's registered element is used. Read only while the user is typing.
+   */
   getItemText?: (id: string) => string;
   /** Ids that keep their place but never receive focus. */
   disabledIds?: readonly string[];
@@ -169,14 +180,18 @@ export interface Keynav {
    * always without the handler, it behaves as a vertical list, or as a grid when `columns` is set.
    * Movement starts from the focused item, or from the tab stop when nothing is focused. A key
    * that would move past the edge with `wrap` off returns `false`, so the page can scroll.
-   * Keys with Alt held and keys of the other axis return `false`.
+   * Keys with Alt held and keys of the other axis return `false`. A key that is no navigation key
+   * is tried as a typeahead character (see `typeahead`); it returns `false` when no item matches.
    */
   handleKeyDown(event: KeyboardEvent): boolean;
   /**
    * The id that {@link Keynav.handleKeyDown} would move focus to for this key press, or `null`
-   * when it would not handle the key. It changes nothing: no state, no notification and no DOM
-   * focus. A host that owns the focused id (for example a controlled React component) uses it to
-   * ask for the move first, and calls {@link Keynav.setFocusedId} once the move is accepted.
+   * when it would not handle the key. It changes no focus state, sends no notification and moves
+   * no DOM focus. The one thing it does change is the typed prefix of typeahead: a typed
+   * character is added to it (once per event object, so asking again with the same event does not
+   * type it twice), which is why a host that only calls this method still gets typeahead. A host
+   * that owns the focused id (for example a controlled React component) uses it to ask for the
+   * move first, and calls {@link Keynav.setFocusedId} once the move is accepted.
    */
   getTargetId(event: KeyboardEvent): string | null;
   /**

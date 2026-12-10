@@ -2,6 +2,8 @@ import { KeynavLayout } from '../enums';
 import { getGridAriaIndices, getGridTargetId, getLinearTargetId } from '../layouts';
 import { createMeasure } from '../measure';
 import { createRegistry } from '../registry';
+import { createTypeahead } from '../typeahead';
+import { readItemText } from '../typeahead/utils';
 import { ACTIVE_TAB_INDEX, INACTIVE_TAB_INDEX } from './constants';
 import type { CreateKeynavOptions, Keynav, KeynavListener, KeynavState } from './types';
 import {
@@ -64,6 +66,7 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
   });
 
   const getElement = measure.getElement;
+  const typeahead = createTypeahead();
 
   const notify = () => {
     [...listeners].forEach((listener) => listener());
@@ -83,10 +86,8 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
     registry.get(id)?.focus();
   };
 
-  /** The id a key press moves focus to, from the layout that matches the options. */
-  const getTargetId = (event: KeyboardEvent): string | null => {
-    if (state.destroyed) return null;
-    measure.startFrame();
+  /** The id a navigation key moves focus to, from the layout that matches the options. */
+  const getLayoutTargetId = (event: KeyboardEvent): string | null => {
     const { ids, wrap, rtl, columns, rowTolerance, spatialHandler } = state.resolved;
     const layout = getEffectiveLayout(state.resolved, measure.hasGeometry);
     const navigation = {
@@ -111,6 +112,30 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
       default:
         return getLinearTargetId(event, { ...navigation, layout, rtl });
     }
+  };
+
+  /** The id a typed character moves focus to; it adds the character to the typed prefix. */
+  const getTypeaheadTargetId = (event: KeyboardEvent): string | null => {
+    const { ids, getItemText, typeahead: settings } = state.resolved;
+    if (!settings.enabled) return null;
+    return typeahead.getTargetId(event, {
+      ids,
+      disabled: state.disabled,
+      currentId: state.tabStopId,
+      getText: (id) => readItemText(id, getItemText, registry.get(id)),
+      timeoutMs: settings.timeoutMs,
+    });
+  };
+
+  /**
+   * The id a key press moves focus to: the layout's target, or else the typeahead match.
+   * Typeahead keeps its prefix here (not in `handleKeyDown`) so a caller that only asks, like the
+   * controlled React hook, still types; the same event object is only counted once.
+   */
+  const getTargetId = (event: KeyboardEvent): string | null => {
+    if (state.destroyed) return null;
+    measure.startFrame();
+    return getLayoutTargetId(event) ?? getTypeaheadTargetId(event);
   };
 
   const applyOptions = (next: CreateKeynavOptions) => {
@@ -197,6 +222,7 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
       listeners.clear();
       registry.clear();
       state.container = null;
+      typeahead.destroy();
       measure.destroy();
     },
   };
