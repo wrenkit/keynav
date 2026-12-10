@@ -1,3 +1,5 @@
+import { KeynavLayout } from '../enums';
+import { parseColumns } from '../layouts';
 import { KEYNAV_DEFAULTS } from './constants';
 import type {
   CreateKeynavOptions,
@@ -106,4 +108,17 @@ export function getTabStopId(
     return focusedId;
   }
   return findFirstEnabledId(ids, disabled);
+}
+
+/**
+ * Whether the layout reads boxes that change with the container size, so the container is worth
+ * observing: the spatial layout, and a grid whose `columns` are not a whole number of at least 1
+ * and so are inferred from the boxes. Lists and fixed grids only read boxes for the Page keys,
+ * and measure those on the key press.
+ */
+export function needsGeometry({ layout, columns }: ResolvedKeynavOptions): boolean {
+  return (
+    layout === KeynavLayout.Spatial ||
+    (layout === KeynavLayout.Grid && parseColumns(columns) === null)
+  );
 }

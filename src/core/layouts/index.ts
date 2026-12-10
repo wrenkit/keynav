@@ -1,4 +1,9 @@
-export { getGridAriaIndices, getGridTargetId, resolveGridColumns } from './grid';
+export {
+  getGridAriaIndices,
+  getGridTargetId,
+  parseColumns,
+  resolveGridColumns,
+} from './grid';
 export type {
   GridAriaIndices,
   GridMeasureOptions,
