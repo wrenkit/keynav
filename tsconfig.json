@@ -22,7 +22,8 @@
       "@stores/*": ["./src/*"],
       "@core/*": ["./src/core/*"],
       "@keys/*": ["./src/keys/*"],
-      "@test/*": ["./src/test/*"]
+      "@test/*": ["./src/test/*"],
+      "@content/*": ["./.storybook/content/*"]
     }
   },
   "include": ["src", "*.ts", ".size-limit.ts", ".storybook"]

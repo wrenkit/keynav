@@ -1,9 +1,13 @@
 // Imports every public subpath from the built package (through the exports map, in ESM and CJS)
 // and checks the expected export names and enum values. Run after `npm run build`.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { readdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import test from 'node:test';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 const require = createRequire(import.meta.url);
 
@@ -120,3 +124,28 @@ for (const { name, load } of FORMATS) {
     keynav.destroy();
   });
 }
+
+// Stories, their docs and Storybook config are development files and must never reach consumers.
+const STORY_FILE_PATTERN =
+  /(^|\/)(story|stories|\.storybook)(\/|$)|\.stories\.|\.doc\.mdx$/;
+const STORY_CODE_PATTERN = /keynav-playground|@storybook\/|storybook/;
+
+test('dist contains no story code', async () => {
+  const distUrl = new URL('../dist/', import.meta.url);
+  const files = (await readdir(distUrl)).filter((file) => /\.(c?js)$/.test(file));
+  assert.notEqual(files.length, 0);
+  for (const file of files) {
+    const source = await readFile(new URL(file, distUrl), 'utf8');
+    assert.equal(STORY_CODE_PATTERN.test(source), false, file);
+  }
+});
+
+test('npm pack lists no story files', async () => {
+  const { stdout } = await execFileAsync('npm', ['pack', '--dry-run', '--json']);
+  const [{ files }] = JSON.parse(stdout);
+  assert.notEqual(files.length, 0);
+  assert.deepEqual(
+    files.map(({ path }) => path).filter((path) => STORY_FILE_PATTERN.test(path)),
+    [],
+  );
+});

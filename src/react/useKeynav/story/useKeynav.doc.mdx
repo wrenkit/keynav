@@ -1,0 +1,55 @@
+import { Controls, Meta, Source, Story } from '@storybook/addon-docs/blocks';
+import * as UseKeynavStories from './useKeynav.stories';
+import {
+  useKeynavControlledExample,
+  useKeynavCoreExample,
+  useKeynavGridExample,
+  useKeynavListExample,
+} from './example';
+
+<Meta of={UseKeynavStories} />
+
+# useKeynav
+
+`useKeynav` gives a collection of items arrow-key navigation with a roving tab stop. It returns props for the container and for each item, and keeps one item in the tab order at a time.
+
+<Story of={UseKeynavStories.Playground} />
+<Controls of={UseKeynavStories.Playground} />
+
+## Usage
+
+Pass the ids of your items in document order. Spread `containerProps` on the element that wraps them and `getItemProps(id)` on each item.
+
+<Source code={useKeynavListExample} language='tsx' />
+
+## Options
+
+- `ids` (required): every item id, in document order.
+- `layout`: `KeynavLayout.Vertical` (the default), `KeynavLayout.Horizontal` or `KeynavLayout.Grid`.
+- `columns`: the number of columns in the grid layout. When it is left out, the columns are measured from the rendered items.
+- `wrap`: whether moving past the last item goes to the first, and the reverse.
+- `rtl`: whether the collection reads right to left, which swaps the horizontal arrows.
+- `disabledIds`: ids that keep their place but never receive focus.
+- `focusedId`, `defaultFocusedId` and `onFocusedIdChange`: controlled and uncontrolled focus.
+
+<Source code={useKeynavGridExample} language='tsx' />
+
+### Controlled focus
+
+Pass `focusedId` to own the focused item yourself. A key press then calls `onFocusedIdChange` with the id focus should move to, and focus only moves once you pass that id back.
+
+<Source code={useKeynavControlledExample} language='tsx' />
+
+## Accessibility
+
+- Only one item is in the tab order (`tabIndex` 0). Every other item has `tabIndex` -1, so Tab enters and leaves the collection in one stop.
+- Give the container a role that matches what it is and an accessible name, for example `role='toolbar'` with `aria-label`, or `role='grid'` with rows and gridcells.
+- In the grid layout `getItemProps` also returns `aria-rowindex` and `aria-colindex`.
+- The focused item has a `data-focused` attribute for styling. Keep a visible `:focus-visible` outline as well.
+- Right to left collections need `dir='rtl'` on the container and the `rtl` option, so the arrows follow the reading direction.
+
+## Framework boundary
+
+The navigation logic lives in `@wrenkit/keynav/core`, which has no React dependency and no `use client` directive. `useKeynav` is a thin adapter over it, so the same behavior works in any framework.
+
+<Source code={useKeynavCoreExample} language='ts' />
