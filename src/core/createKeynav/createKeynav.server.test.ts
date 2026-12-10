@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { watchBrowserGlobals } from '@test/watchBrowserGlobals';
 import type { BrowserGlobalsWatch } from '@test/watchBrowserGlobals';
 import { getSpatialTargetId } from '../layouts/spatial';
@@ -44,5 +44,25 @@ describe('createKeynav with the spatial layout on the server', () => {
     keynav.destroy();
 
     expect(watch.touched).toEqual([]);
+  });
+});
+
+describe('createKeynav with typeahead on the server', () => {
+  it('creates no timer and does not touch browser globals', () => {
+    watch = watchBrowserGlobals();
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+
+    const keynav = createKeynav({
+      ids: ['a', 'b'],
+      typeahead: { timeoutMs: 100 },
+      getItemText: (id) => id,
+    });
+    keynav.setOptions({ typeahead: true });
+    keynav.setOptions({ typeahead: false });
+    keynav.destroy();
+
+    expect(setTimeoutSpy).not.toHaveBeenCalled();
+    expect(watch.touched).toEqual([]);
+    setTimeoutSpy.mockRestore();
   });
 });

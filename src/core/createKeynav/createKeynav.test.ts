@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KeyboardKey } from '@keys/KeyboardKey';
 import { installFakeResizeObserver } from '@test/fakeResizeObserver';
 import type { FakeResizeObserverHandle } from '@test/fakeResizeObserver';
@@ -1312,5 +1312,210 @@ describe('the container observer', () => {
     expect(keynav.focusedId).toBe('5');
     expect(press(keynav, KeyboardKey.PageUp)).toBe(true);
     expect(keynav.focusedId).toBe('2');
+  });
+});
+
+describe('typeahead', () => {
+  const FRUIT = ['apple', 'banana', 'blueberry', 'cherry'];
+  const NAMES: Record<string, string> = {
+    apple: 'Apple',
+    banana: 'Banana',
+    blueberry: 'Blueberry',
+    cherry: 'Cherry',
+  };
+  const TIMEOUT_MS = 500;
+
+  function createFruit(options: Partial<Parameters<typeof createKeynav>[0]> = {}) {
+    const keynav = createKeynav({ ids: FRUIT, ...options });
+    const elements = renderItems(FRUIT);
+    Object.entries(elements).forEach(([id, element]) => {
+      element.textContent = `  ${NAMES[id]}\n`;
+      keynav.register(id, element);
+    });
+    return { keynav, elements };
+  }
+
+  function type(keynav: Keynav, key: string, init: KeyboardEventInit = {}) {
+    return keynav.handleKeyDown(new KeyboardEvent('keydown', { key, ...init }));
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('moves focus to the next item that starts with the typed character', () => {
+    const { keynav, elements } = createFruit();
+    keynav.setFocusedId('apple');
+    expect(type(keynav, 'b')).toBe(true);
+    expect(keynav.focusedId).toBe('banana');
+    expect(document.activeElement).toBe(elements.banana);
+  });
+
+  it('reads item names from the trimmed text of the elements', () => {
+    const { keynav } = createFruit();
+    expect(type(keynav, 'c')).toBe(true);
+    expect(keynav.focusedId).toBe('cherry');
+  });
+
+  it('prefers getItemText over the text of the element', () => {
+    const { keynav } = createFruit({
+      getItemText: (id) => (id === 'cherry' ? 'Zucchini' : NAMES[id]),
+    });
+    expect(type(keynav, 'c')).toBe(false);
+    expect(type(keynav, 'z')).toBe(false);
+    vi.advanceTimersByTime(TIMEOUT_MS);
+    expect(type(keynav, 'z')).toBe(true);
+    expect(keynav.focusedId).toBe('cherry');
+  });
+
+  it('builds a prefix, cycles on a repeated character, and wraps', () => {
+    const { keynav } = createFruit();
+    type(keynav, 'b');
+    type(keynav, 'l');
+    expect(keynav.focusedId).toBe('blueberry');
+    vi.advanceTimersByTime(TIMEOUT_MS);
+    type(keynav, 'b');
+    expect(keynav.focusedId).toBe('banana');
+    type(keynav, 'b');
+    expect(keynav.focusedId).toBe('blueberry');
+    type(keynav, 'b');
+    expect(keynav.focusedId).toBe('banana');
+  });
+
+  it('returns false and keeps focus when nothing matches', () => {
+    const { keynav } = createFruit();
+    keynav.setFocusedId('apple');
+    expect(type(keynav, 'z')).toBe(false);
+    expect(keynav.focusedId).toBe('apple');
+  });
+
+  it('skips disabled items', () => {
+    const { keynav } = createFruit({ disabledIds: ['banana'] });
+    type(keynav, 'b');
+    expect(keynav.focusedId).toBe('blueberry');
+  });
+
+  it('starts after the tab stop when nothing is focused yet', () => {
+    const { keynav } = createFruit({ ids: ['banana', 'blueberry', 'cherry'] });
+    expect(keynav.focusedId).toBeNull();
+    type(keynav, 'b');
+    expect(keynav.focusedId).toBe('blueberry');
+  });
+
+  it('starts after the focused item, which is where focus last moved', () => {
+    const { keynav } = createFruit();
+    keynav.setFocusedId('blueberry');
+    type(keynav, 'b');
+    expect(keynav.focusedId).toBe('banana');
+  });
+
+  it.each([{ ctrlKey: true }, { metaKey: true }, { altKey: true }])(
+    'does nothing with %o held',
+    (modifier) => {
+      const { keynav } = createFruit();
+      expect(type(keynav, 'b', modifier)).toBe(false);
+      expect(keynav.focusedId).toBeNull();
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
+  it('accepts Shift', () => {
+    const { keynav } = createFruit();
+    expect(type(keynav, 'B', { shiftKey: true })).toBe(true);
+    expect(keynav.focusedId).toBe('banana');
+  });
+
+  it('leaves Space alone while nothing is typed', () => {
+    const { keynav } = createFruit();
+    expect(type(keynav, ' ')).toBe(false);
+  });
+
+  it('does not run when typeahead is false, and creates no timer', () => {
+    const { keynav } = createFruit({ typeahead: false });
+    expect(type(keynav, 'b')).toBe(false);
+    expect(keynav.focusedId).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('uses the timeout from the typeahead option', () => {
+    const { keynav } = createFruit({ typeahead: { timeoutMs: 1000 } });
+    type(keynav, 'b');
+    vi.advanceTimersByTime(TIMEOUT_MS + 100);
+    type(keynav, 'l');
+    expect(keynav.focusedId).toBe('blueberry');
+  });
+
+  it('uses the default timeout when typeahead is true', () => {
+    const { keynav } = createFruit({ typeahead: true });
+    type(keynav, 'b');
+    vi.advanceTimersByTime(TIMEOUT_MS);
+    type(keynav, 'l');
+    expect(keynav.focusedId).toBe('banana');
+  });
+
+  it('turns on and off through setOptions', () => {
+    const { keynav } = createFruit({ typeahead: false });
+    keynav.setOptions({ typeahead: true });
+    expect(type(keynav, 'c')).toBe(true);
+    keynav.setOptions({ typeahead: false });
+    expect(type(keynav, 'a')).toBe(false);
+  });
+
+  it('lets an arrow key win and does not touch the buffer', () => {
+    const { keynav } = createFruit();
+    type(keynav, 'b');
+    type(keynav, KeyboardKey.ArrowDown);
+    expect(keynav.focusedId).toBe('blueberry');
+    type(keynav, 'l');
+    expect(keynav.focusedId).toBe('blueberry');
+  });
+
+  it('types a character once when getTargetId and handleKeyDown see the same event', () => {
+    const { keynav } = createFruit();
+    const event = new KeyboardEvent('keydown', { key: 'b' });
+    expect(keynav.getTargetId(event)).toBe('banana');
+    expect(keynav.focusedId).toBeNull();
+    expect(keynav.handleKeyDown(event)).toBe(true);
+    expect(keynav.focusedId).toBe('banana');
+    type(keynav, 'l');
+    expect(keynav.focusedId).toBe('blueberry');
+  });
+
+  it('works in the grid and horizontal layouts', () => {
+    const horizontal = createFruit({ layout: KeynavLayout.Horizontal });
+    type(horizontal.keynav, 'c');
+    expect(horizontal.keynav.focusedId).toBe('cherry');
+    document.body.replaceChildren();
+    const grid = createFruit({ layout: KeynavLayout.Grid, columns: 2 });
+    type(grid.keynav, 'c');
+    expect(grid.keynav.focusedId).toBe('cherry');
+  });
+
+  it('searches the new ids after they change', () => {
+    const { keynav } = createFruit();
+    keynav.setIds(['cherry', 'banana']);
+    expect(type(keynav, 'a')).toBe(false);
+    vi.advanceTimersByTime(TIMEOUT_MS);
+    expect(type(keynav, 'b')).toBe(true);
+    expect(keynav.focusedId).toBe('banana');
+  });
+
+  it('clears its timer on destroy and ignores later characters', () => {
+    const { keynav } = createFruit();
+    const setTimer = vi.spyOn(globalThis, 'setTimeout');
+    const clearTimer = vi.spyOn(globalThis, 'clearTimeout');
+    type(keynav, 'b');
+    expect(setTimer).toHaveBeenCalledTimes(1);
+    const typeaheadTimer = setTimer.mock.results[0].value;
+
+    keynav.destroy();
+
+    expect(clearTimer).toHaveBeenCalledWith(typeaheadTimer);
+    expect(type(keynav, 'c')).toBe(false);
+    expect(setTimer).toHaveBeenCalledTimes(1);
   });
 });
