@@ -1,10 +1,10 @@
-import { DIRECTION_VECTORS, NO_DISTANCE } from './constants';
+import { NO_DISTANCE } from './constants';
 import type { Neighbor, PickNeighborOptions } from './types';
 import {
   compareNeighbors,
   flipDirectionForRtl,
   getBandRadius,
-  getCenter,
+  getNeighbors,
 } from './utils';
 
 /**
@@ -52,21 +52,10 @@ export function pickNeighbor({
   rtl,
 }: PickNeighborOptions): string | null {
   const effective = flipDirectionForRtl(direction, rtl);
-  const { horizontal, sign } = DIRECTION_VECTORS[effective];
-  const origin = getCenter(current);
   const radius = getBandRadius(current, effective, rowTolerance);
-
-  const ahead = candidates
-    .map(({ id, box }, index): Neighbor => {
-      const center = getCenter(box);
-      return {
-        id,
-        index,
-        main: sign * (horizontal ? center.x - origin.x : center.y - origin.y),
-        cross: Math.abs(horizontal ? center.y - origin.y : center.x - origin.x),
-      };
-    })
-    .filter(({ main }) => main > NO_DISTANCE);
+  const ahead = getNeighbors(current, candidates, effective).filter(
+    ({ main }) => main > NO_DISTANCE,
+  );
 
   const band = ahead.filter(({ cross }) => cross <= radius);
   const pool = band.length > 0 ? band : ahead;

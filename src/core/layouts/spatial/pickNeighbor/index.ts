@@ -1,2 +1,8 @@
 export { pickNeighbor } from './pickNeighbor';
-export type { PickNeighborOptions, SpatialBox, SpatialCandidate } from './types';
+export { flipDirectionForRtl, getBandRadius, getNeighbors } from './utils';
+export type {
+  Neighbor,
+  PickNeighborOptions,
+  SpatialBox,
+  SpatialCandidate,
+} from './types';
