@@ -1,0 +1,427 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { StrictMode, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KeyboardKey } from '@keys/KeyboardKey';
+import { KeynavLayout } from '@core/enums';
+import type { Keynav } from '@core/createKeynav';
+import { useKeynav } from './useKeynav';
+import type { UseKeynavOptions, UseKeynavResult } from './types';
+
+const registrations = vi.hoisted(() => ({ active: new Map<string, number>() }));
+
+vi.mock('@core/createKeynav', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@core/createKeynav')>();
+  return {
+    ...original,
+    createKeynav: (...args: Parameters<typeof original.createKeynav>): Keynav => {
+      const keynav = original.createKeynav(...args);
+      const register = keynav.register.bind(keynav);
+      keynav.register = (id, element) => {
+        registrations.active.set(id, (registrations.active.get(id) ?? 0) + 1);
+        const unregister = register(id, element);
+        let done = false;
+        return () => {
+          if (!done)
+            registrations.active.set(id, (registrations.active.get(id) ?? 0) - 1);
+          done = true;
+          unregister();
+        };
+      };
+      return keynav;
+    },
+  };
+});
+
+const IDS = ['a', 'b', 'c'];
+const GRID_IDS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+
+function keyboard(key: KeyboardKey) {
+  return `{${key}}`;
+}
+
+let latest: UseKeynavResult;
+
+function Collection(props: UseKeynavOptions) {
+  const nav = useKeynav(props);
+  latest = nav;
+  return (
+    <ul {...nav.containerProps} data-testid='container'>
+      {props.ids.map((id) => (
+        <li key={id} data-testid={id} {...nav.getItemProps(id)}>
+          {id}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ControlledCollection({
+  initial,
+  onChange,
+  ...props
+}: Omit<UseKeynavOptions, 'focusedId'> & {
+  initial: string | null;
+  onChange?: (id: string | null) => void;
+}) {
+  const [focusedId, setFocusedId] = useState(initial);
+  return (
+    <Collection
+      {...props}
+      focusedId={focusedId}
+      onFocusedIdChange={(id) => {
+        onChange?.(id);
+        setFocusedId(id);
+      }}
+    />
+  );
+}
+
+function tabIndexes(ids: readonly string[]) {
+  return ids.map((id) => screen.getByTestId(id).tabIndex);
+}
+
+beforeEach(() => {
+  registrations.active.clear();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('vertical list', () => {
+  it('moves DOM focus with ArrowDown and keeps one item in the tab order', async () => {
+    const user = userEvent.setup();
+    render(<Collection ids={IDS} />);
+    expect(tabIndexes(IDS)).toEqual([0, -1, -1]);
+
+    await user.tab();
+    expect(screen.getByTestId('a')).toHaveFocus();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+
+    expect(screen.getByTestId('b')).toHaveFocus();
+    expect(tabIndexes(IDS)).toEqual([-1, 0, -1]);
+    expect(screen.getByTestId('b')).toHaveAttribute('data-focused', '');
+    expect(screen.getByTestId('a')).not.toHaveAttribute('data-focused');
+    expect(latest.focusedId).toBe('b');
+  });
+
+  it('handles Up, Home and End', async () => {
+    const user = userEvent.setup();
+    render(<Collection ids={IDS} />);
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.End));
+    expect(screen.getByTestId('c')).toHaveFocus();
+    await user.keyboard(keyboard(KeyboardKey.ArrowUp));
+    expect(screen.getByTestId('b')).toHaveFocus();
+    await user.keyboard(keyboard(KeyboardKey.Home));
+    expect(screen.getByTestId('a')).toHaveFocus();
+  });
+
+  it('calls preventDefault only for handled keys', () => {
+    render(<Collection ids={IDS} />);
+    const container = screen.getByTestId('container');
+    expect(fireEvent.keyDown(container, { key: KeyboardKey.ArrowDown })).toBe(false);
+    expect(fireEvent.keyDown(container, { key: KeyboardKey.ArrowLeft })).toBe(true);
+    expect(
+      fireEvent.keyDown(container, { key: KeyboardKey.ArrowDown, altKey: true }),
+    ).toBe(true);
+  });
+
+  it('moves a horizontal list with Left and Right', async () => {
+    const user = userEvent.setup();
+    render(<Collection ids={IDS} layout={KeynavLayout.Horizontal} />);
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowRight));
+    expect(screen.getByTestId('b')).toHaveFocus();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(screen.getByTestId('b')).toHaveFocus();
+  });
+
+  it('gives no ARIA grid indices outside the grid layout', () => {
+    render(<Collection ids={IDS} />);
+    expect(screen.getByTestId('a')).not.toHaveAttribute('aria-rowindex');
+    expect(screen.getByTestId('a')).not.toHaveAttribute('aria-colindex');
+  });
+});
+
+describe('grid', () => {
+  it('moves in two dimensions and sets 1-based ARIA indices', async () => {
+    const user = userEvent.setup();
+    render(<Collection ids={GRID_IDS} layout={KeynavLayout.Grid} columns={3} />);
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowRight));
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(screen.getByTestId('5')).toHaveFocus();
+    await user.keyboard(`{Control>}${keyboard(KeyboardKey.End)}{/Control}`);
+    expect(screen.getByTestId('8')).toHaveFocus();
+
+    expect(screen.getByTestId('5')).toHaveAttribute('aria-rowindex', '2');
+    expect(screen.getByTestId('5')).toHaveAttribute('aria-colindex', '2');
+    expect(screen.getByTestId('8')).toHaveAttribute('aria-rowindex', '3');
+    expect(screen.getByTestId('8')).toHaveAttribute('aria-colindex', '2');
+  });
+
+  it('infers the columns from the item boxes after mount', () => {
+    const columns = 4;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const index = GRID_IDS.indexOf(this.textContent ?? '');
+        const top = index === -1 ? 0 : Math.floor(index / columns) * 60;
+        return DOMRect.fromRect({ x: 0, y: top, width: 100, height: 50 });
+      },
+    );
+    render(<Collection ids={GRID_IDS} layout={KeynavLayout.Grid} />);
+    expect(screen.getByTestId('6')).toHaveAttribute('aria-rowindex', '2');
+    expect(screen.getByTestId('6')).toHaveAttribute('aria-colindex', '2');
+  });
+});
+
+describe('uncontrolled focus', () => {
+  it('starts at defaultFocusedId without moving DOM focus', () => {
+    render(<Collection ids={IDS} defaultFocusedId='b' />);
+    expect(tabIndexes(IDS)).toEqual([-1, 0, -1]);
+    expect(latest.focusedId).toBe('b');
+    expect(document.body).toHaveFocus();
+  });
+
+  it('reports each move to onFocusedIdChange', async () => {
+    const user = userEvent.setup();
+    const onFocusedIdChange = vi.fn();
+    render(<Collection ids={IDS} onFocusedIdChange={onFocusedIdChange} />);
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(onFocusedIdChange.mock.calls).toEqual([['b'], ['c']]);
+  });
+
+  it('does not report the initial default', () => {
+    const onFocusedIdChange = vi.fn();
+    render(
+      <Collection
+        ids={IDS}
+        defaultFocusedId='b'
+        onFocusedIdChange={onFocusedIdChange}
+      />,
+    );
+    expect(onFocusedIdChange).not.toHaveBeenCalled();
+  });
+
+  it('ignores a later defaultFocusedId', () => {
+    const { rerender } = render(<Collection ids={IDS} defaultFocusedId='b' />);
+    rerender(<Collection ids={IDS} defaultFocusedId='c' />);
+    expect(latest.focusedId).toBe('b');
+  });
+
+  it('moves focus with setFocusedId', () => {
+    const onFocusedIdChange = vi.fn();
+    render(<Collection ids={IDS} onFocusedIdChange={onFocusedIdChange} />);
+    act(() => latest.setFocusedId('c'));
+    expect(screen.getByTestId('c')).toHaveFocus();
+    expect(tabIndexes(IDS)).toEqual([-1, -1, 0]);
+    expect(onFocusedIdChange).toHaveBeenCalledWith('c');
+  });
+});
+
+describe('controlled focus', () => {
+  it('does not move until the parent updates focusedId', async () => {
+    const user = userEvent.setup();
+    const onFocusedIdChange = vi.fn();
+    render(
+      <Collection ids={IDS} focusedId='a' onFocusedIdChange={onFocusedIdChange} />,
+    );
+    act(() => screen.getByTestId('a').focus());
+
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+
+    expect(onFocusedIdChange).toHaveBeenCalledWith('b');
+    expect(screen.getByTestId('a')).toHaveFocus();
+    expect(tabIndexes(IDS)).toEqual([0, -1, -1]);
+    expect(latest.focusedId).toBe('a');
+  });
+
+  it('still calls preventDefault for a handled key', () => {
+    render(<Collection ids={IDS} focusedId='a' onFocusedIdChange={() => {}} />);
+    const container = screen.getByTestId('container');
+    expect(fireEvent.keyDown(container, { key: KeyboardKey.ArrowDown })).toBe(false);
+    expect(fireEvent.keyDown(container, { key: KeyboardKey.ArrowUp })).toBe(true);
+  });
+
+  it('moves DOM focus once the parent updates focusedId', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ControlledCollection ids={IDS} initial='a' onChange={onChange} />);
+    act(() => screen.getByTestId('a').focus());
+
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('b')).toHaveFocus();
+    expect(tabIndexes(IDS)).toEqual([-1, 0, -1]);
+  });
+
+  it('follows a focusedId set by the parent', () => {
+    const { rerender } = render(<Collection ids={IDS} focusedId='a' />);
+    rerender(<Collection ids={IDS} focusedId='c' />);
+    expect(tabIndexes(IDS)).toEqual([-1, -1, 0]);
+    expect(latest.focusedId).toBe('c');
+    rerender(<Collection ids={IDS} focusedId={null} />);
+    expect(latest.focusedId).toBeNull();
+    expect(tabIndexes(IDS)).toEqual([0, -1, -1]);
+  });
+
+  it('asks the parent through setFocusedId instead of moving', () => {
+    const onFocusedIdChange = vi.fn();
+    render(
+      <Collection ids={IDS} focusedId='a' onFocusedIdChange={onFocusedIdChange} />,
+    );
+    act(() => latest.setFocusedId('c'));
+    expect(onFocusedIdChange).toHaveBeenCalledWith('c');
+    expect(latest.focusedId).toBe('a');
+  });
+
+  it('does not echo the controlled value back to onFocusedIdChange', () => {
+    const onFocusedIdChange = vi.fn();
+    const { rerender } = render(
+      <Collection ids={IDS} focusedId='a' onFocusedIdChange={onFocusedIdChange} />,
+    );
+    rerender(
+      <Collection ids={IDS} focusedId='b' onFocusedIdChange={onFocusedIdChange} />,
+    );
+    expect(onFocusedIdChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('Strict Mode', () => {
+  it('keeps exactly one registration per item after mount', async () => {
+    const user = userEvent.setup();
+    render(
+      <StrictMode>
+        <Collection ids={IDS} />
+      </StrictMode>,
+    );
+    expect(Object.fromEntries(registrations.active)).toEqual({ a: 1, b: 1, c: 1 });
+
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(screen.getByTestId('b')).toHaveFocus();
+    expect(Object.fromEntries(registrations.active)).toEqual({ a: 1, b: 1, c: 1 });
+  });
+
+  it('keeps the controlled flow working', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <StrictMode>
+        <ControlledCollection ids={IDS} initial='a' onChange={onChange} />
+      </StrictMode>,
+    );
+    act(() => screen.getByTestId('a').focus());
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('b')).toHaveFocus();
+  });
+});
+
+describe('ids changes', () => {
+  it('moves focus state to the nearest item when the focused id is removed', () => {
+    const onFocusedIdChange = vi.fn();
+    const { rerender } = render(
+      <Collection
+        ids={IDS}
+        defaultFocusedId='b'
+        onFocusedIdChange={onFocusedIdChange}
+      />,
+    );
+    rerender(<Collection ids={['a', 'c']} onFocusedIdChange={onFocusedIdChange} />);
+    expect(latest.focusedId).toBe('c');
+    expect(tabIndexes(['a', 'c'])).toEqual([-1, 0]);
+    expect(onFocusedIdChange).toHaveBeenCalledWith('c');
+  });
+
+  it('keeps the focused item when items are added or reordered', () => {
+    const { rerender } = render(<Collection ids={IDS} defaultFocusedId='b' />);
+    rerender(<Collection ids={['x', ...IDS]} />);
+    expect(latest.focusedId).toBe('b');
+    rerender(<Collection ids={['c', 'b', 'x', 'a']} />);
+    expect(latest.focusedId).toBe('b');
+    expect(tabIndexes(['c', 'b', 'x', 'a'])).toEqual([-1, 0, -1, -1]);
+  });
+
+  it('moves the tab stop to the new first item when nothing is focused', () => {
+    const { rerender } = render(<Collection ids={IDS} />);
+    rerender(<Collection ids={['b', 'c']} />);
+    expect(tabIndexes(['b', 'c'])).toEqual([0, -1]);
+  });
+
+  it('navigates the new order', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Collection ids={IDS} />);
+    rerender(<Collection ids={['c', 'a', 'b']} />);
+    await user.tab();
+    expect(screen.getByTestId('c')).toHaveFocus();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(screen.getByTestId('a')).toHaveFocus();
+  });
+
+  it('asks a controlled parent to follow when its focused id is removed', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <ControlledCollection ids={IDS} initial='c' onChange={onChange} />,
+    );
+    rerender(<ControlledCollection ids={['a', 'b']} initial='c' onChange={onChange} />);
+    expect(onChange).toHaveBeenCalledWith('b');
+    expect(latest.focusedId).toBe('b');
+    expect(tabIndexes(['a', 'b'])).toEqual([-1, 0]);
+  });
+
+  it('skips items disabled later', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Collection ids={IDS} />);
+    rerender(<Collection ids={IDS} disabledIds={['b']} />);
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(screen.getByTestId('c')).toHaveFocus();
+  });
+
+  it('applies other option changes such as wrap', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Collection ids={IDS} defaultFocusedId='c' />);
+    rerender(<Collection ids={IDS} wrap />);
+    await user.tab();
+    expect(screen.getByTestId('c')).toHaveFocus();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(screen.getByTestId('a')).toHaveFocus();
+  });
+  it('resets an option that is no longer passed', () => {
+    const { rerender } = render(<Collection ids={IDS} defaultFocusedId='c' wrap />);
+    rerender(<Collection ids={IDS} />);
+    const container = screen.getByTestId('container');
+    expect(fireEvent.keyDown(container, { key: KeyboardKey.ArrowDown })).toBe(true);
+    expect(latest.focusedId).toBe('c');
+  });
+});
+
+describe('props', () => {
+  it('returns stable ref callbacks across renders', () => {
+    const { rerender } = render(<Collection ids={IDS} />);
+    const containerRef = latest.containerProps.ref;
+    const itemRef = latest.getItemProps('a').ref;
+    rerender(<Collection ids={[...IDS]} />);
+    expect(latest.containerProps.ref).toBe(containerRef);
+    expect(latest.getItemProps('a').ref).toBe(itemRef);
+    expect(latest.getItemProps('b').ref).not.toBe(itemRef);
+  });
+
+  it('unregisters every item on unmount', () => {
+    const { unmount } = render(<Collection ids={IDS} />);
+    unmount();
+    expect(Object.fromEntries(registrations.active)).toEqual({ a: 0, b: 0, c: 0 });
+  });
+
+  it('unregisters an item that leaves the list', () => {
+    const { rerender } = render(<Collection ids={IDS} />);
+    rerender(<Collection ids={['a', 'c']} />);
+    expect(Object.fromEntries(registrations.active)).toEqual({ a: 1, b: 0, c: 1 });
+  });
+});

@@ -48,6 +48,7 @@ const SUBPATHS = [
   {
     specifier: '@wrenkit/keynav',
     exportsByName: CORE_ENUMS,
+    functionNames: ['useKeynav'],
     files: 'index',
     client: true,
   },
