@@ -28,6 +28,7 @@ Pass the ids of your items in document order. Spread `containerProps` on the ele
 - `ids` (required): every item id, in document order.
 - `layout`: `KeynavLayout.Vertical` (the default), `KeynavLayout.Horizontal`, `KeynavLayout.Grid` or `KeynavLayout.Spatial`.
 - `columns`: the number of columns in the grid layout. When it is left out, the columns are measured from the rendered items.
+- `spatialHandler`: for the spatial layout, the neighbor picking from `@wrenkit/keynav/spatial` (pass `getSpatialTargetId`). See below.
 - `rowTolerance`: for the spatial layout, how far apart in pixels two items can sit and still share a row or column. It replaces the default of half the current item's height (Left and Right) or width (Up and Down).
 - `wrap`: whether moving past the last item goes to the first, and the reverse. In the spatial layout it jumps to the farthest item on the opposite edge of the same row or column.
 - `rtl`: whether the collection reads right to left, which swaps the horizontal arrows.
@@ -40,13 +41,15 @@ Pass the ids of your items in document order. Spread `containerProps` on the ele
 
 Use `KeynavLayout.Spatial` when items differ in size and an index cannot say what lies to the right or below, such as a masonry wall of tiles with different heights. A grid needs equal cells; the spatial layout looks at where each item is on screen instead.
 
+The neighbor picking ships in its own entry, `@wrenkit/keynav/spatial`, so apps that never use this layout do not download it. Import `getSpatialTargetId` from there and pass it as the `spatialHandler` option. Without it, `KeynavLayout.Spatial` behaves as a vertical list (or as a grid when you set `columns`), measures nothing and logs no warning.
+
 <Story of={UseKeynavStories.Masonry} />
 
 - **Arrow keys** move to the nearest item in that direction among the items in the current item's row (or column), judged by the centers of the boxes. When that row has nothing that way, the nearest item in that direction is used, so a short tile can still reach a taller neighbor.
 - **Wrap**: with `wrap`, an arrow with nothing ahead jumps to the farthest item on the opposite edge of the same row or column.
 - **Home and End** go to the first and last enabled item in document order, as in a list.
 - **Disabled items** are skipped.
-- **Before the items have a layout** (first paint, or on the server) the layout behaves as a vertical list, or as a grid when you set `columns`, and switches to the spatial rules once the items have boxes.
+- **Before the items have a layout** (first paint, or on the server), the layout behaves as a vertical list, or as a grid when you set `columns`, and switches to the spatial rules once the items have boxes.
 - Boxes are measured when a key is pressed, never during render, and cached until the container resizes or the items change.
 
 <Source code={useKeynavSpatialExample} language='tsx' />

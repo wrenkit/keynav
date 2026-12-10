@@ -28,10 +28,12 @@ const { containerProps, getItemProps } = useKeynav({
 `;
 
 export const useKeynavSpatialExample = `import { KeynavLayout, useKeynav } from '@wrenkit/keynav';
+import { getSpatialTargetId } from '@wrenkit/keynav/spatial';
 
 const { containerProps, getItemProps } = useKeynav({
   ids: tiles.map((tile) => tile.id),
   layout: KeynavLayout.Spatial,
+  spatialHandler: getSpatialTargetId,
   wrap: true,
 });
 
