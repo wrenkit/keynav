@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KeyboardKey } from '@keys/KeyboardKey';
-import { KeynavLayout } from '@core/enums';
+import { Direction, KeynavLayout } from '@core/enums';
+import { MASONRY } from '@core/layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
 import type { Keynav } from '@core/createKeynav';
 import { useKeynav } from './useKeynav';
 import type { UseKeynavOptions, UseKeynavResult } from './types';
@@ -174,6 +175,79 @@ describe('grid', () => {
     render(<Collection ids={GRID_IDS} layout={KeynavLayout.Grid} />);
     expect(screen.getByTestId('6')).toHaveAttribute('aria-rowindex', '2');
     expect(screen.getByTestId('6')).toHaveAttribute('aria-colindex', '2');
+  });
+});
+
+describe('spatial layout', () => {
+  function stubMasonryBoxes() {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const box = MASONRY.boxes[this.textContent ?? ''];
+        return box
+          ? DOMRect.fromRect({
+              x: box.left,
+              y: box.top,
+              width: box.width,
+              height: box.height,
+            })
+          : DOMRect.fromRect();
+      },
+    );
+  }
+
+  it('moves to the item pickNeighbor picks from the masonry boxes', async () => {
+    stubMasonryBoxes();
+    const user = userEvent.setup();
+    render(<Collection ids={MASONRY.ids} layout={KeynavLayout.Spatial} />);
+    await user.tab();
+    expect(screen.getByTestId('A1')).toHaveFocus();
+
+    await user.keyboard(keyboard(KeyboardKey.ArrowRight));
+    expect(screen.getByTestId(MASONRY.results[Direction.Right].A1 ?? '')).toHaveFocus();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(latest.focusedId).toBe(
+      MASONRY.results[Direction.Down][MASONRY.results[Direction.Right].A1 ?? ''],
+    );
+  });
+
+  it('wraps within the band, and Home and End follow document order', async () => {
+    stubMasonryBoxes();
+    const user = userEvent.setup();
+    render(<Collection ids={MASONRY.ids} layout={KeynavLayout.Spatial} wrap />);
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowLeft));
+    expect(screen.getByTestId('C1')).toHaveFocus();
+    await user.keyboard(keyboard(KeyboardKey.ArrowRight));
+    expect(screen.getByTestId('A1')).toHaveFocus();
+
+    await user.keyboard(keyboard(KeyboardKey.End));
+    expect(screen.getByTestId(MASONRY.ids[MASONRY.ids.length - 1])).toHaveFocus();
+    await user.keyboard(keyboard(KeyboardKey.Home));
+    expect(screen.getByTestId(MASONRY.ids[0])).toHaveFocus();
+  });
+
+  it('behaves like a vertical list before the items have a layout', async () => {
+    const user = userEvent.setup();
+    render(<Collection ids={MASONRY.ids} layout={KeynavLayout.Spatial} />);
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(screen.getByTestId(MASONRY.ids[1])).toHaveFocus();
+  });
+
+  it('passes disabledIds and rtl to the core', async () => {
+    stubMasonryBoxes();
+    const user = userEvent.setup();
+    render(
+      <Collection
+        ids={MASONRY.ids}
+        layout={KeynavLayout.Spatial}
+        disabledIds={['B1']}
+        rtl
+      />,
+    );
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowLeft));
+    expect(screen.getByTestId('B2')).toHaveFocus();
   });
 });
 
