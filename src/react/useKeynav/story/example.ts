@@ -41,6 +41,19 @@ const { containerProps, getItemProps } = useKeynav({
 // to the nearest tile on screen in that direction; Home and End follow document order.
 `;
 
+export const useKeynavTypeaheadCoreExample = `import { createKeynav } from '@wrenkit/keynav/core';
+import { createTypeahead } from '@wrenkit/keynav/typeahead';
+
+// Typeahead is its own entry. useKeynav from '@wrenkit/keynav' passes it for you; with
+// createKeynav you opt in by passing the handler.
+const keynav = createKeynav({
+  ids,
+  typeaheadHandler: createTypeahead,
+  typeahead: { timeoutMs: 800 },
+  getItemText: (id) => labels[id],
+});
+`;
+
 export const useKeynavControlledExample = `const [focusedId, setFocusedId] = useState<string | null>(null);
 
 const { containerProps, getItemProps } = useKeynav({
