@@ -23,6 +23,7 @@ const frameworkAgnosticOptions: Options = {
     core: 'src/core/index.ts',
     keys: 'src/keys/index.ts',
     spatial: 'src/spatial/index.ts',
+    typeahead: 'src/typeahead/index.ts',
   },
   clean: false,
 };

@@ -78,6 +78,13 @@ const SUBPATHS = [
     files: 'spatial',
     client: false,
   },
+  {
+    specifier: '@wrenkit/keynav/typeahead',
+    exportsByName: {},
+    functionNames: ['createTypeahead'],
+    files: 'typeahead',
+    client: false,
+  },
 ];
 
 const FORMATS = [
@@ -158,6 +165,33 @@ for (const { name, load } of FORMATS) {
   });
 }
 
+for (const { name, load } of FORMATS) {
+  const typeKey = (keynav, key) =>
+    keynav.handleKeyDown({ key, altKey: false, ctrlKey: false, metaKey: false });
+
+  test(`${name} the typeahead entry plugs into a core controller`, async () => {
+    const { createKeynav } = await load('@wrenkit/keynav/core');
+    const { createTypeahead } = await load('@wrenkit/keynav/typeahead');
+    const keynav = createKeynav({
+      ids: ['apple', 'banana', 'cherry'],
+      typeaheadHandler: createTypeahead,
+    });
+    keynav.register('banana', { textContent: 'Banana', focus() {} });
+    assert.equal(typeKey(keynav, 'b'), true);
+    assert.equal(keynav.focusedId, 'banana');
+    keynav.destroy();
+  });
+
+  test(`${name} a core controller without the typeahead handler has no typeahead`, async () => {
+    const { createKeynav } = await load('@wrenkit/keynav/core');
+    const keynav = createKeynav({ ids: ['apple', 'banana', 'cherry'] });
+    keynav.register('banana', { textContent: 'Banana', focus() {} });
+    assert.equal(typeKey(keynav, 'b'), false);
+    assert.equal(keynav.focusedId, null);
+    keynav.destroy();
+  });
+}
+
 // The spatial layout ships only in its own entry: an app that imports the core or the React
 // root without `@wrenkit/keynav/spatial` must not get its code. These names only exist there.
 const SPATIAL_CODE_PATTERN =
@@ -184,6 +218,29 @@ for (const file of ['core.js', 'core.cjs', 'index.js', 'index.cjs']) {
 for (const file of ['spatial.js', 'spatial.cjs']) {
   test(`dist/${file} contains the spatial layout code`, async () => {
     assert.equal(SPATIAL_CODE_PATTERN.test(await readWithChunks(file)), true);
+  });
+}
+
+// Typeahead ships in its own entry, and the React root carries it as its default. These names
+// only exist in the typeahead unit.
+const TYPEAHEAD_CODE_PATTERN =
+  /\b(createTypeahead|isTypeaheadCharacter|findPrefixMatch|getMatchPrefix|readItemText)\b/;
+
+for (const file of ['core.js', 'core.cjs']) {
+  test(`dist/${file} and its chunks contain no typeahead code`, async () => {
+    assert.equal(TYPEAHEAD_CODE_PATTERN.test(await readWithChunks(file)), false);
+  });
+}
+
+for (const file of ['index.js', 'index.cjs']) {
+  test(`dist/${file} carries the typeahead code the React root injects by default`, async () => {
+    assert.equal(TYPEAHEAD_CODE_PATTERN.test(await readWithChunks(file)), true);
+  });
+}
+
+for (const file of ['typeahead.js', 'typeahead.cjs']) {
+  test(`dist/${file} contains the typeahead code`, async () => {
+    assert.equal(TYPEAHEAD_CODE_PATTERN.test(await readWithChunks(file)), true);
   });
 }
 

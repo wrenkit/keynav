@@ -29,6 +29,12 @@ const config: SizeLimitConfig = [
     gzip: true,
     limit: '1.3 kB',
   },
+  {
+    name: 'typeahead (@wrenkit/keynav/typeahead)',
+    path: 'dist/typeahead.js',
+    gzip: true,
+    limit: '550 B',
+  },
 ];
 
 export default config;
