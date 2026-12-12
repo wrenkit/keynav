@@ -29,6 +29,10 @@ import {
  * - Uncontrolled focus starts at `defaultFocusedId`. Controlled focus follows `focusedId`: a key
  *   press asks for a move through `onFocusedIdChange`, and DOM focus moves once the parent passes
  *   the new id back. A new `focusedId` from the parent moves DOM focus to that item.
+ * - Typeahead is on by default: the hook passes `createTypeahead` from
+ *   `@wrenkit/keynav/typeahead` as the `typeaheadHandler` unless you pass your own, and
+ *   `typeahead: false` turns it off. The plain core controller has no typeahead until you pass the
+ *   handler.
  * - Nothing reads `window` or `document` during render, so it renders on the server. The hook
  *   does not render DOM and does not set roles; you own the markup.
  *

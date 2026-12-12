@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KeynavLayout } from '@core/enums';
+import { createTypeahead } from '@core/typeahead';
 import {
   areCoreOptionsEqual,
   getInitialFocusedId,
@@ -51,7 +52,31 @@ describe('toCoreOptions', () => {
         onFocusedIdChange: () => {},
         getItemText,
       }),
-    ).toEqual({ ids: IDS, layout: KeynavLayout.Grid, columns: 2, getItemText });
+    ).toEqual({
+      ids: IDS,
+      layout: KeynavLayout.Grid,
+      columns: 2,
+      getItemText,
+      typeaheadHandler: createTypeahead,
+    });
+  });
+
+  it('adds createTypeahead as the typeaheadHandler when none is passed', () => {
+    expect(toCoreOptions({ ids: IDS }).typeaheadHandler).toBe(createTypeahead);
+    expect(
+      toCoreOptions({ ids: IDS, typeaheadHandler: undefined }).typeaheadHandler,
+    ).toBe(createTypeahead);
+  });
+
+  it('keeps a typeaheadHandler that is passed', () => {
+    const typeaheadHandler = () => createTypeahead();
+    expect(toCoreOptions({ ids: IDS, typeaheadHandler }).typeaheadHandler).toBe(
+      typeaheadHandler,
+    );
+  });
+
+  it('leaves typeahead false alone, so it can still turn typeahead off', () => {
+    expect(toCoreOptions({ ids: IDS, typeahead: false }).typeahead).toBe(false);
   });
 });
 

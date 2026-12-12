@@ -4,6 +4,7 @@ import { watchBrowserGlobals } from '@test/watchBrowserGlobals';
 import type { BrowserGlobalsWatch } from '@test/watchBrowserGlobals';
 import { getSpatialTargetId } from '../layouts/spatial';
 import { KeynavLayout } from '../enums';
+import { createTypeahead } from '../typeahead';
 import { createKeynav } from './createKeynav';
 
 describe('createKeynav without a DOM', () => {
@@ -54,6 +55,7 @@ describe('createKeynav with typeahead on the server', () => {
 
     const keynav = createKeynav({
       ids: ['a', 'b'],
+      typeaheadHandler: createTypeahead,
       typeahead: { timeoutMs: 100 },
       getItemText: (id) => id,
     });

@@ -6,7 +6,10 @@ import { KeyboardKey } from '@keys/KeyboardKey';
 import { Direction, KeynavLayout } from '@core/enums';
 import { MASONRY } from '@core/layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
 import { getSpatialTargetId } from '@spatial';
+import { createTypeahead } from '@core/typeahead';
+import type { Typeahead } from '@core/typeahead';
 import type { Keynav } from '@core/createKeynav';
+import * as keynavModule from '@core/createKeynav';
 import { useKeynav } from './useKeynav';
 import type { UseKeynavOptions, UseKeynavResult } from './types';
 
@@ -16,7 +19,7 @@ vi.mock('@core/createKeynav', async (importOriginal) => {
   const original = await importOriginal<typeof import('@core/createKeynav')>();
   return {
     ...original,
-    createKeynav: (...args: Parameters<typeof original.createKeynav>): Keynav => {
+    createKeynav: vi.fn((...args: Parameters<typeof original.createKeynav>): Keynav => {
       const keynav = original.createKeynav(...args);
       const register = keynav.register.bind(keynav);
       keynav.register = (id, element) => {
@@ -31,7 +34,7 @@ vi.mock('@core/createKeynav', async (importOriginal) => {
         };
       };
       return keynav;
-    },
+    }),
   };
 });
 
@@ -505,6 +508,89 @@ describe('ids changes', () => {
     const container = screen.getByTestId('container');
     expect(fireEvent.keyDown(container, { key: KeyboardKey.ArrowDown })).toBe(true);
     expect(latest.focusedId).toBe('c');
+  });
+});
+
+describe('typeahead', () => {
+  const FRUIT = ['apple', 'banana', 'blueberry', 'cherry'];
+
+  it('is on by default, without passing a typeaheadHandler', async () => {
+    const user = userEvent.setup();
+    render(<Collection ids={FRUIT} />);
+    await user.tab();
+    await user.keyboard('b');
+    expect(screen.getByTestId('banana')).toHaveFocus();
+    await user.keyboard('l');
+    expect(screen.getByTestId('blueberry')).toHaveFocus();
+  });
+
+  it('passes createTypeahead to the controller as the typeaheadHandler', () => {
+    const createKeynav = vi.mocked(keynavModule.createKeynav);
+    createKeynav.mockClear();
+    render(<Collection ids={FRUIT} />);
+    expect(createKeynav).toHaveBeenCalledTimes(1);
+    expect(createKeynav.mock.calls[0][0].typeaheadHandler).toBe(createTypeahead);
+  });
+
+  it('is off with typeahead false', async () => {
+    const user = userEvent.setup();
+    render(<Collection ids={FRUIT} typeahead={false} />);
+    await user.tab();
+    await user.keyboard('b');
+    expect(screen.getByTestId('apple')).toHaveFocus();
+  });
+
+  it('uses the timeout from the typeahead option', () => {
+    vi.useFakeTimers();
+    try {
+      render(<Collection ids={FRUIT} typeahead={{ timeoutMs: 1000 }} />);
+      const container = screen.getByTestId('container');
+      fireEvent.keyDown(container, { key: 'b' });
+      vi.advanceTimersByTime(900);
+      fireEvent.keyDown(container, { key: 'l' });
+      expect(screen.getByTestId('blueberry')).toHaveFocus();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reads item names from getItemText', async () => {
+    const user = userEvent.setup();
+    render(
+      <Collection
+        ids={FRUIT}
+        getItemText={(id) => (id === 'cherry' ? 'Zucchini' : id)}
+      />,
+    );
+    await user.tab();
+    await user.keyboard('z');
+    expect(screen.getByTestId('cherry')).toHaveFocus();
+  });
+
+  it('lets a typeaheadHandler of your own replace the default', async () => {
+    const user = userEvent.setup();
+    const instance: Typeahead = {
+      getTargetId: vi.fn(() => 'cherry'),
+      reset: vi.fn(),
+      destroy: vi.fn(),
+    };
+    render(<Collection ids={FRUIT} typeaheadHandler={() => instance} />);
+    await user.tab();
+    await user.keyboard('b');
+    expect(screen.getByTestId('cherry')).toHaveFocus();
+    expect(instance.getTargetId).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the move in controlled mode and types once per key press', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ControlledCollection ids={FRUIT} initial='apple' onChange={onChange} />);
+    await user.tab();
+    await user.keyboard('b');
+    expect(onChange).toHaveBeenLastCalledWith('banana');
+    await user.keyboard('l');
+    expect(onChange).toHaveBeenLastCalledWith('blueberry');
+    expect(screen.getByTestId('blueberry')).toHaveFocus();
   });
 });
 
