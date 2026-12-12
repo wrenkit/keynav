@@ -54,6 +54,30 @@ const keynav = createKeynav({
 });
 `;
 
+export const useKeynavKeysExample = `import {
+  isActivationKey,
+  isMenuKey,
+  isRenameKey,
+  isSelectAllKey,
+  isToggleModifier,
+  isRangeModifier,
+} from '@wrenkit/keynav/keys';
+
+// The same definitions the library uses, for the handlers you write on an item.
+function onItemKeyDown(event: React.KeyboardEvent<HTMLElement>, id: string) {
+  if (isActivationKey(event)) open(id); // Enter, including the numeric keypad
+  else if (isRenameKey(event)) rename(id); // F2
+  else if (isMenuKey(event)) openMenu(id); // ContextMenu or Shift+F10
+  else if (isSelectAllKey(event)) selectAll(); // Cmd+A on macOS, Ctrl+A elsewhere
+}
+
+function onItemClick(event: React.MouseEvent<HTMLElement>, id: string) {
+  if (isRangeModifier(event)) selectRangeTo(id); // Shift+click
+  else if (isToggleModifier(event)) toggle(id); // Cmd+click on macOS, Ctrl+click elsewhere
+  else select(id);
+}
+`;
+
 export const useKeynavControlledExample = `const [focusedId, setFocusedId] = useState<string | null>(null);
 
 const { containerProps, getItemProps } = useKeynav({

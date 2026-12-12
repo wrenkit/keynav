@@ -5,6 +5,7 @@ import {
   useKeynavCoreExample,
   useKeynavGridExample,
   useKeynavListExample,
+  useKeynavKeysExample,
   useKeynavSpatialExample,
   useKeynavTypeaheadCoreExample,
 } from './example';
@@ -72,6 +73,21 @@ Typing a letter moves focus to the next item whose name starts with it, and typi
 **Where the code lives.** Typeahead ships in its own entry, `@wrenkit/keynav/typeahead`, so the core stays small. `useKeynav` from `@wrenkit/keynav` includes it and turns it on by default, so React users do nothing. `typeahead: false` turns it off at run time, but the code is still in the `@wrenkit/keynav` bundle; to leave it out of your bundle, build on `@wrenkit/keynav/core` instead. With `createKeynav` you opt in by passing `createTypeahead` as `typeaheadHandler`; without it no key is treated as typeahead, whatever `typeahead` says.
 
 <Source code={useKeynavTypeaheadCoreExample} language='ts' />
+
+### Key predicates
+
+`@wrenkit/keynav/keys` exports the pure predicates the library uses to read keys, so your own item handlers agree with it. They take a `KeyboardEvent`, a `MouseEvent` or a React synthetic event, read nothing else, and the entry does not import the core or React.
+
+- `isActivationKey`: Enter, on the main keyboard or the numeric keypad (both `key` and `code` are read). Space is not an activation key.
+- `isRenameKey`: F2.
+- `isMenuKey`: the ContextMenu key, or Shift+F10 with no Ctrl, Meta or Alt. F10 alone is not a menu key.
+- `isToggleModifier`: Meta on macOS and iOS, Ctrl elsewhere. Works for key presses and clicks.
+- `isRangeModifier`: Shift. Works for key presses and clicks.
+- `isSelectAllKey`: the toggle modifier with the letter A, and no Shift or Alt.
+
+`isToggleModifier` and `isSelectAllKey` read the platform from `navigator` when they are called, never when the module loads, so they are safe to import on the server. Pass `isMac` as the second argument to decide the platform yourself.
+
+<Source code={useKeynavKeysExample} language='tsx' />
 
 ### Controlled focus
 
