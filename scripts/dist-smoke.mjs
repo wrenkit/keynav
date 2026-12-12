@@ -68,6 +68,14 @@ const SUBPATHS = [
     exportsByName: {
       KeyboardKey: Object.fromEntries(KEYBOARD_KEYS.map((key) => [key, key])),
     },
+    functionNames: [
+      'isActivationKey',
+      'isMenuKey',
+      'isRangeModifier',
+      'isRenameKey',
+      'isSelectAllKey',
+      'isToggleModifier',
+    ],
     files: 'keys',
     client: false,
   },
@@ -218,6 +226,57 @@ for (const file of ['core.js', 'core.cjs', 'index.js', 'index.cjs']) {
 for (const file of ['spatial.js', 'spatial.cjs']) {
   test(`dist/${file} contains the spatial layout code`, async () => {
     assert.equal(SPATIAL_CODE_PATTERN.test(await readWithChunks(file)), true);
+  });
+}
+
+// The keys entry stands alone: it must not pull in the core or React, in either format. These
+// names only exist there (the enums, the controller, the units and the hook).
+const NON_KEYS_CODE_PATTERN =
+  /\b(createKeynav|createRegistry|createMeasure|createTypeahead|getSpatialTargetId|KeynavLayout|useKeynav)\b|["']react["']/;
+
+for (const file of ['keys.js', 'keys.cjs']) {
+  test(`dist/${file} and its chunks contain no core or React code`, async () => {
+    const source = await readWithChunks(file);
+    assert.equal(NON_KEYS_CODE_PATTERN.test(source), false);
+    assert.equal(source.includes('isToggleModifier'), true);
+  });
+}
+
+for (const { name, load } of FORMATS) {
+  test(`${name} the key predicates decide the platform from the navigator, and run without one`, async () => {
+    const { isToggleModifier, isSelectAllKey, isMenuKey, isActivationKey } =
+      await load('@wrenkit/keynav/keys');
+    const ctrl = { ctrlKey: true, metaKey: false, altKey: false, shiftKey: false };
+    const meta = { ...ctrl, ctrlKey: false, metaKey: true };
+    assert.equal(isToggleModifier(meta, true), true);
+    assert.equal(isToggleModifier(ctrl, true), false);
+    assert.equal(isSelectAllKey({ ...ctrl, key: 'a' }, false), true);
+    assert.equal(
+      isMenuKey({ ...ctrl, ctrlKey: false, shiftKey: true, key: 'F10', code: 'F10' }),
+      true,
+    );
+    assert.equal(
+      isActivationKey({ ...ctrl, ctrlKey: false, key: '', code: 'NumpadEnter' }),
+      true,
+    );
+
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    try {
+      for (const [navigator, expected] of [
+        [{ platform: 'MacIntel' }, true],
+        [{ platform: 'Win32' }, false],
+        [undefined, false],
+      ]) {
+        Object.defineProperty(globalThis, 'navigator', {
+          value: navigator,
+          configurable: true,
+        });
+        assert.equal(isToggleModifier(meta), expected);
+      }
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'navigator', original);
+      else Reflect.deleteProperty(globalThis, 'navigator');
+    }
   });
 }
 
