@@ -1,3 +1,4 @@
+import { hasCommandModifier } from '@keys/modifiers';
 import { PRINTABLE_KEY_LENGTH, SEARCH_STEP, SPACE_CHARACTER } from './constants';
 
 /**
@@ -10,7 +11,7 @@ export function isTypeaheadCharacter(
   event: KeyboardEvent,
   bufferIsEmpty: boolean,
 ): boolean {
-  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  if (hasCommandModifier(event)) return false;
   if ([...event.key].length !== PRINTABLE_KEY_LENGTH) return false;
   return !(bufferIsEmpty && event.key === SPACE_CHARACTER);
 }
