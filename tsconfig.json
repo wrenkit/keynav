@@ -23,6 +23,7 @@
       "@core/*": ["./src/core/*"],
       "@keys/*": ["./src/keys/*"],
       "@spatial": ["./src/spatial/index.ts"],
+      "@typeahead": ["./src/typeahead/index.ts"],
       "@test/*": ["./src/test/*"],
       "@content/*": ["./.storybook/content/*"]
     }

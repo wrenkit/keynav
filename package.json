@@ -58,6 +58,16 @@
         "types": "./dist/spatial.d.cts",
         "default": "./dist/spatial.cjs"
       }
+    },
+    "./typeahead": {
+      "import": {
+        "types": "./dist/typeahead.d.ts",
+        "default": "./dist/typeahead.js"
+      },
+      "require": {
+        "types": "./dist/typeahead.d.cts",
+        "default": "./dist/typeahead.cjs"
+      }
     }
   },
   "typesVersions": {
@@ -70,6 +80,9 @@
       ],
       "spatial": [
         "./dist/spatial.d.ts"
+      ],
+      "typeahead": [
+        "./dist/typeahead.d.ts"
       ]
     }
   },
