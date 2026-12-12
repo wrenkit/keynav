@@ -2,6 +2,7 @@ import type { KeynavLayout, KeynavSelection, SelectionModel } from '../enums';
 import type { GridAriaIndices } from '../layouts';
 import type { SpatialNavigationOptions } from '../layouts/spatial';
 import type { KeynavUnregister } from '../registry';
+import type { Typeahead } from '../typeahead';
 
 /**
  * Typeahead settings. Pass `true` or an object to turn typeahead on, `false` to turn it off.
@@ -40,10 +41,11 @@ export interface CreateKeynavOptions {
   /** How plain and modified key presses change a multiple selection. */
   selectionModel?: SelectionModel;
   /**
-   * Typeahead settings. Defaults to on, with a 500 ms timeout. Typing characters moves focus to
-   * the next enabled item whose name starts with them (case-insensitive); repeating one
-   * character cycles through the items that start with it. It is off while Ctrl, Meta or Alt is
-   * held, and the space bar only counts once something has been typed.
+   * Typeahead settings. Defaults to on, with a 500 ms timeout, but nothing happens without a
+   * `typeaheadHandler`. Typing characters moves focus to the next enabled item whose name starts
+   * with them (case-insensitive); repeating one character cycles through the items that start
+   * with it. It is off while Ctrl, Meta or Alt is held, and the space bar only counts once
+   * something has been typed.
    */
   typeahead?: boolean | KeynavTypeaheadOptions;
   /**
@@ -65,6 +67,16 @@ export interface CreateKeynavOptions {
    * is no warning. Other layouts ignore it.
    */
   spatialHandler?: KeynavSpatialHandler;
+  /**
+   * Turns typeahead on: pass `createTypeahead` from `@wrenkit/keynav/typeahead`. It lives in its
+   * own entry so apps that do not need typeahead do not ship it. The controller calls it once
+   * per handler, when the first character is typed, to make the buffer for this collection, and
+   * destroys that buffer when the handler changes or the controller is destroyed.
+   *
+   * Without it there is no typeahead, whatever `typeahead` says. `useKeynav` from
+   * `@wrenkit/keynav` passes `createTypeahead` for you.
+   */
+  typeaheadHandler?: KeynavTypeaheadHandler;
   /** Called with the new focused id when focus moves. */
   onFocusedIdChange?: (id: string | null) => void;
   /** Called with the new selection when it changes. */
@@ -86,6 +98,12 @@ export type KeynavSpatialHandler = (
   event: KeyboardEvent,
   options: SpatialNavigationOptions,
 ) => string | null;
+
+/**
+ * Makes the typed-prefix buffer of one collection. `createTypeahead` from
+ * `@wrenkit/keynav/typeahead` is the one to pass.
+ */
+export type KeynavTypeaheadHandler = () => Typeahead;
 
 /**
  * Typeahead settings after defaults are applied.

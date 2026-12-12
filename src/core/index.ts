@@ -6,6 +6,7 @@ export type {
   KeynavListener,
   KeynavSpatialHandler,
   KeynavTabIndex,
+  KeynavTypeaheadHandler,
   KeynavTypeaheadOptions,
   KeynavUnsubscribe,
 } from './createKeynav';

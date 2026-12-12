@@ -2,7 +2,7 @@ import { KeynavLayout } from '../enums';
 import { getGridAriaIndices, getGridTargetId, getLinearTargetId } from '../layouts';
 import { createMeasure } from '../measure';
 import { createRegistry } from '../registry';
-import { createTypeahead } from '../typeahead';
+import type { Typeahead } from '../typeahead';
 import { ACTIVE_TAB_INDEX, INACTIVE_TAB_INDEX } from './constants';
 import type { CreateKeynavOptions, Keynav, KeynavListener, KeynavState } from './types';
 import {
@@ -30,7 +30,9 @@ import {
  * on first paint, there are no boxes to read; see `Measure.hasGeometry`. The spatial layout
  * needs the `spatialHandler` option (`getSpatialTargetId` from `@wrenkit/keynav/spatial`); it falls
  * back to a vertical list (or a grid when `columns` is set) until it has boxes, and for good
- * without the handler.
+ * without the handler. Typeahead needs the `typeaheadHandler` option (`createTypeahead` from
+ * `@wrenkit/keynav/typeahead`); without it no key is a typeahead key, and with it the typed
+ * prefix and its timer are made when the first character is typed, never during creation.
  *
  * @example
  * ```ts
@@ -65,7 +67,8 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
   });
 
   const getElement = measure.getElement;
-  const typeahead = createTypeahead();
+  /** The buffer of the current `typeaheadHandler`, made when the first character is typed. */
+  let typeahead: Typeahead | undefined;
 
   const notify = () => {
     [...listeners].forEach((listener) => listener());
@@ -115,8 +118,9 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
 
   /** The id a typed character moves focus to; it adds the character to the typed prefix. */
   const getTypeaheadTargetId = (event: KeyboardEvent): string | null => {
-    const { ids, getItemText, typeahead: settings } = state.resolved;
-    if (!settings.enabled) return null;
+    const { ids, getItemText, typeahead: settings, typeaheadHandler } = state.resolved;
+    if (!settings.enabled || !typeaheadHandler) return null;
+    typeahead ??= typeaheadHandler();
     return typeahead.getTargetId(event, {
       ids,
       disabled: state.disabled,
@@ -139,10 +143,14 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
   };
 
   const applyOptions = (next: CreateKeynavOptions) => {
-    const previousIds = state.resolved.ids;
+    const { ids: previousIds, typeaheadHandler: previousHandler } = state.resolved;
     state.options = { ...next, ids: [...next.ids] };
     state.resolved = resolveOptions(state.options);
     state.disabled = new Set(state.resolved.disabledIds);
+    if (previousHandler !== state.resolved.typeaheadHandler) {
+      typeahead?.destroy();
+      typeahead = undefined;
+    }
     measure.invalidate();
     measure.sync();
     commitFocusedId(
@@ -222,7 +230,7 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
       listeners.clear();
       registry.clear();
       state.container = null;
-      typeahead.destroy();
+      typeahead?.destroy();
       measure.destroy();
     },
   };

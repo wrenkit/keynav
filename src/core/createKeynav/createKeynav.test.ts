@@ -7,6 +7,8 @@ import type { FixtureBoxes } from '@test/fixtureBoxes';
 import { Direction, KeynavLayout } from '../enums';
 import { getSpatialTargetId } from '../layouts/spatial';
 import { MASONRY } from '../layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
+import { createTypeahead } from '../typeahead';
+import type { Typeahead } from '../typeahead';
 import { createKeynav } from './createKeynav';
 import type { Keynav } from './types';
 
@@ -1326,7 +1328,11 @@ describe('typeahead', () => {
   const TIMEOUT_MS = 500;
 
   function createFruit(options: Partial<Parameters<typeof createKeynav>[0]> = {}) {
-    const keynav = createKeynav({ ids: FRUIT, ...options });
+    const keynav = createKeynav({
+      ids: FRUIT,
+      typeaheadHandler: createTypeahead,
+      ...options,
+    });
     const elements = renderItems(FRUIT);
     Object.entries(elements).forEach(([id, element]) => {
       element.textContent = `  ${NAMES[id]}\n`;
@@ -1463,6 +1469,132 @@ describe('typeahead', () => {
     expect(type(keynav, 'c')).toBe(true);
     keynav.setOptions({ typeahead: false });
     expect(type(keynav, 'a')).toBe(false);
+  });
+
+  describe('without a typeaheadHandler', () => {
+    it('has no typeahead, and creates no timer', () => {
+      const { keynav } = createFruit({ typeaheadHandler: undefined });
+      const setTimer = vi.spyOn(globalThis, 'setTimeout');
+      expect(type(keynav, 'b')).toBe(false);
+      expect(keynav.getTargetId(new KeyboardEvent('keydown', { key: 'c' }))).toBeNull();
+      expect(keynav.focusedId).toBeNull();
+      expect(setTimer).not.toHaveBeenCalled();
+    });
+
+    it('still navigates with the arrow keys', () => {
+      const { keynav } = createFruit({ typeaheadHandler: undefined });
+      expect(type(keynav, KeyboardKey.ArrowDown)).toBe(true);
+      expect(keynav.focusedId).toBe('banana');
+    });
+
+    it('starts working once a handler is set, and stops when it is removed', () => {
+      const { keynav } = createFruit({ typeaheadHandler: undefined });
+      keynav.setOptions({ typeaheadHandler: createTypeahead });
+      expect(type(keynav, 'c')).toBe(true);
+      expect(keynav.focusedId).toBe('cherry');
+      vi.advanceTimersByTime(TIMEOUT_MS);
+      keynav.setOptions({ typeaheadHandler: undefined });
+      expect(type(keynav, 'a')).toBe(false);
+      expect(keynav.focusedId).toBe('cherry');
+    });
+  });
+
+  describe('with a custom typeaheadHandler', () => {
+    function fakeHandler(targetId: string | null = 'cherry') {
+      const instance: Typeahead = {
+        getTargetId: vi.fn(() => targetId),
+        reset: vi.fn(),
+        destroy: vi.fn(),
+      };
+      return { instance, handler: vi.fn(() => instance) };
+    }
+
+    it('asks it for the target with everything it needs to search', () => {
+      const getItemText = (id: string) => NAMES[id];
+      const { instance, handler } = fakeHandler();
+      const { keynav, elements } = createFruit({
+        typeaheadHandler: handler,
+        getItemText,
+        disabledIds: ['banana'],
+        typeahead: { timeoutMs: 123 },
+      });
+      keynav.setFocusedId('apple');
+      const event = new KeyboardEvent('keydown', { key: 'c' });
+
+      expect(keynav.getTargetId(event)).toBe('cherry');
+
+      expect(instance.getTargetId).toHaveBeenCalledTimes(1);
+      const [receivedEvent, search] = vi.mocked(instance.getTargetId).mock.calls[0];
+      expect(receivedEvent).toBe(event);
+      expect(search).toMatchObject({
+        ids: FRUIT,
+        disabled: new Set(['banana']),
+        currentId: 'apple',
+        getItemText,
+        timeoutMs: 123,
+      });
+      expect(search.getElement('cherry')).toBe(elements.cherry);
+    });
+
+    it('creates the instance when the first character is typed, and only once', () => {
+      const { handler } = fakeHandler(null);
+      const { keynav } = createFruit({ typeaheadHandler: handler });
+      expect(handler).not.toHaveBeenCalled();
+      type(keynav, KeyboardKey.ArrowDown);
+      expect(handler).not.toHaveBeenCalled();
+      type(keynav, 'c');
+      type(keynav, 'h');
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not ask it when typeahead is false', () => {
+      const { instance, handler } = fakeHandler();
+      const { keynav } = createFruit({ typeaheadHandler: handler, typeahead: false });
+      expect(type(keynav, 'c')).toBe(false);
+      expect(handler).not.toHaveBeenCalled();
+      expect(instance.getTargetId).not.toHaveBeenCalled();
+    });
+
+    it('destroys the old instance when the handler changes, and the current one on destroy', () => {
+      const first = fakeHandler();
+      const second = fakeHandler();
+      const { keynav } = createFruit({ typeaheadHandler: first.handler });
+      type(keynav, 'c');
+      keynav.setOptions({ typeaheadHandler: second.handler });
+      type(keynav, 'c');
+      expect(first.instance.destroy).toHaveBeenCalledTimes(1);
+      expect(second.handler).toHaveBeenCalledTimes(1);
+      keynav.destroy();
+      expect(second.instance.destroy).toHaveBeenCalledTimes(1);
+      expect(first.instance.destroy).toHaveBeenCalledTimes(1);
+    });
+
+    it('destroys the instance when the handler is removed, so no timer is left running', () => {
+      const { instance, handler } = fakeHandler();
+      const { keynav } = createFruit({ typeaheadHandler: handler });
+      type(keynav, 'c');
+      keynav.setOptions({ typeaheadHandler: undefined });
+      type(keynav, 'c');
+      expect(instance.destroy).toHaveBeenCalledTimes(1);
+      expect(instance.getTargetId).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the instance, and its prefix, across option changes that keep the handler', () => {
+      const { handler } = fakeHandler(null);
+      const { keynav } = createFruit({ typeaheadHandler: handler });
+      type(keynav, 'c');
+      keynav.setOptions({ wrap: true });
+      type(keynav, 'h');
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not create an instance after destroy', () => {
+      const { handler } = fakeHandler();
+      const { keynav } = createFruit({ typeaheadHandler: handler });
+      keynav.destroy();
+      expect(type(keynav, 'c')).toBe(false);
+      expect(handler).not.toHaveBeenCalled();
+    });
   });
 
   it('lets an arrow key win and does not touch the buffer', () => {
