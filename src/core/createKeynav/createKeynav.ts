@@ -3,7 +3,6 @@ import { getGridAriaIndices, getGridTargetId, getLinearTargetId } from '../layou
 import { createMeasure } from '../measure';
 import { createRegistry } from '../registry';
 import { createTypeahead } from '../typeahead';
-import { readItemText } from '../typeahead/utils';
 import { ACTIVE_TAB_INDEX, INACTIVE_TAB_INDEX } from './constants';
 import type { CreateKeynavOptions, Keynav, KeynavListener, KeynavState } from './types';
 import {
@@ -122,7 +121,8 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
       ids,
       disabled: state.disabled,
       currentId: state.tabStopId,
-      getText: (id) => readItemText(id, getItemText, registry.get(id)),
+      getItemText,
+      getElement: registry.get,
       timeoutMs: settings.timeoutMs,
     });
   };

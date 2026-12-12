@@ -8,8 +8,13 @@ export interface TypeaheadSearch {
   disabled: ReadonlySet<string>;
   /** The focused id, or `null` when no item is current. The search starts from it. */
   currentId: string | null;
-  /** The name of an item, which the typed prefix is matched against. */
-  getText: (id: string) => string;
+  /**
+   * Returns the name of an item, which the typed prefix is matched against. Without it, the
+   * trimmed text content of the item's element is the name.
+   */
+  getItemText?: (id: string) => string;
+  /** The registered element of an item, or `undefined` when it has none. */
+  getElement: (id: string) => HTMLElement | undefined;
   /** How long a pause, in milliseconds, empties the typed prefix. */
   timeoutMs: number;
 }

@@ -24,7 +24,8 @@ function searchFrom(
     ids: IDS,
     disabled: new Set<string>(),
     currentId,
-    getText: (id) => FRUIT[id] ?? '',
+    getItemText: (id) => FRUIT[id] ?? '',
+    getElement: () => undefined,
     timeoutMs: TIMEOUT_MS,
     ...extra,
   };
@@ -71,7 +72,7 @@ describe('building the prefix', () => {
     expect(
       typeahead.getTargetId(
         keydown('c'),
-        searchFrom('apple', { getText: (id) => (id === 'cherry' ? 'CHERRY' : '') }),
+        searchFrom('apple', { getItemText: (id) => (id === 'cherry' ? 'CHERRY' : '') }),
       ),
     ).toBe('cherry');
   });
@@ -79,7 +80,7 @@ describe('building the prefix', () => {
   it('keeps matching a prefix with a space once the buffer has text', () => {
     const texts: Record<string, string> = { a: 'Red apple', b: 'Red bean', c: 'Green' };
     const search = (currentId: string | null) =>
-      searchFrom(currentId, { ids: ['a', 'b', 'c'], getText: (id) => texts[id] });
+      searchFrom(currentId, { ids: ['a', 'b', 'c'], getItemText: (id) => texts[id] });
     typeahead.getTargetId(keydown('r'), search('c'));
     typeahead.getTargetId(keydown('e'), search('a'));
     typeahead.getTargetId(keydown('d'), search('a'));
@@ -195,9 +196,46 @@ describe('what is not typeahead', () => {
     expect(
       typeahead.getTargetId(
         keydown('😀'),
-        searchFrom('a', { ids: ['a', 'b'], getText: (id) => texts[id] }),
+        searchFrom('a', { ids: ['a', 'b'], getItemText: (id) => texts[id] }),
       ),
     ).toBe('b');
+  });
+});
+
+describe('item names', () => {
+  const textOf = (text: string) => {
+    const element = document.createElement('li');
+    element.textContent = text;
+    return element;
+  };
+
+  it('reads the trimmed text of the element when there is no getItemText', () => {
+    expect(
+      typeahead.getTargetId(
+        keydown('b'),
+        searchFrom('apple', {
+          getItemText: undefined,
+          getElement: (id) => textOf(`  ${FRUIT[id]}\n`),
+        }),
+      ),
+    ).toBe('banana');
+  });
+
+  it('prefers getItemText over the element, and reads only what it needs', () => {
+    const getElement = vi.fn(() => textOf('Zebra'));
+    expect(
+      typeahead.getTargetId(keydown('b'), searchFrom('apple', { getElement })),
+    ).toBe('banana');
+    expect(getElement).not.toHaveBeenCalled();
+  });
+
+  it('never matches an id with neither getItemText nor an element', () => {
+    expect(
+      typeahead.getTargetId(
+        keydown('b'),
+        searchFrom('apple', { getItemText: undefined }),
+      ),
+    ).toBeNull();
   });
 });
 
@@ -233,7 +271,10 @@ describe('finding a match', () => {
 
   it('never matches an item with no text', () => {
     expect(
-      typeahead.getTargetId(keydown('b'), searchFrom('apple', { getText: () => '' })),
+      typeahead.getTargetId(
+        keydown('b'),
+        searchFrom('apple', { getItemText: () => '' }),
+      ),
     ).toBeNull();
   });
 

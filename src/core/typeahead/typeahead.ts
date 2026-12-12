@@ -3,6 +3,7 @@ import {
   getMatchPrefix,
   getSearchStart,
   isTypeaheadCharacter,
+  readItemText,
 } from './utils';
 import type { Typeahead, TypeaheadSearch } from './types';
 
@@ -43,7 +44,7 @@ export function createTypeahead(): Typeahead {
       startIndex,
       getMatchPrefix(buffer),
       search.disabled,
-      search.getText,
+      (id) => readItemText(id, search.getItemText, search.getElement),
     );
     lastEvent = event;
     return lastResult;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   findPrefixMatch,
   getMatchPrefix,
@@ -136,20 +136,36 @@ describe('readItemText', () => {
   };
 
   it('prefers getItemText', () => {
-    expect(readItemText('a', (id) => `name of ${id}`, element('Element'))).toBe(
-      'name of a',
-    );
+    expect(
+      readItemText(
+        'a',
+        (id) => `name of ${id}`,
+        () => element('Element'),
+      ),
+    ).toBe('name of a');
   });
 
   it('trims the text of the element when there is no getItemText', () => {
-    expect(readItemText('a', undefined, element('  Apple \n'))).toBe('Apple');
+    expect(readItemText('a', undefined, () => element('  Apple \n'))).toBe('Apple');
   });
 
   it('trims what getItemText returns', () => {
-    expect(readItemText('a', () => '  Pear ', undefined)).toBe('Pear');
+    expect(
+      readItemText(
+        'a',
+        () => '  Pear ',
+        () => undefined,
+      ),
+    ).toBe('Pear');
   });
 
   it('is empty without getItemText and without an element', () => {
-    expect(readItemText('a', undefined, undefined)).toBe('');
+    expect(readItemText('a', undefined, () => undefined)).toBe('');
+  });
+
+  it('does not look up the element when getItemText answers', () => {
+    const getElement = vi.fn(() => element('Element'));
+    readItemText('a', () => 'Name', getElement);
+    expect(getElement).not.toHaveBeenCalled();
   });
 });

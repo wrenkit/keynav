@@ -62,12 +62,13 @@ export function findPrefixMatch(
 
 /**
  * The name of an item: what `getItemText` returns for it, or else the text content of its
- * element, trimmed. Empty when there is neither.
+ * element, trimmed. The element is looked up only without `getItemText`. Empty when there is
+ * neither.
  */
 export function readItemText(
   id: string,
   getItemText: ((id: string) => string) | undefined,
-  element: HTMLElement | undefined,
+  getElement: (id: string) => HTMLElement | undefined,
 ): string {
-  return (getItemText ? getItemText(id) : (element?.textContent ?? '')).trim();
+  return (getItemText ? getItemText(id) : (getElement(id)?.textContent ?? '')).trim();
 }
