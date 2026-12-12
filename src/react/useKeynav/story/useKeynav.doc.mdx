@@ -6,6 +6,7 @@ import {
   useKeynavGridExample,
   useKeynavListExample,
   useKeynavSpatialExample,
+  useKeynavTypeaheadCoreExample,
 } from './example';
 
 <Meta of={UseKeynavStories} />
@@ -32,7 +33,8 @@ Pass the ids of your items in document order. Spread `containerProps` on the ele
 - `rowTolerance`: for the spatial layout, how far apart in pixels two items can sit and still share a row or column. It replaces the default of half the current item's height (Left and Right) or width (Up and Down).
 - `wrap`: whether moving past the last item goes to the first, and the reverse. In the spatial layout it jumps to the farthest item on the opposite edge of the same row or column.
 - `rtl`: whether the collection reads right to left, which swaps the horizontal arrows.
-- `typeahead`: on by default. Typing letters moves focus to the next item whose name starts with them. Pass `false` to turn it off, or `{ timeoutMs }` to change the pause that clears the typed prefix. See below.
+- `typeahead`: on by default in `useKeynav`. Typing letters moves focus to the next item whose name starts with them. Pass `false` to turn it off, or `{ timeoutMs }` to change the pause that clears the typed prefix. See below.
+- `typeaheadHandler`: the typeahead code, `createTypeahead` from `@wrenkit/keynav/typeahead`. `useKeynav` passes it for you, so you only set it to use your own. `createKeynav` from the core has no typeahead until you pass it.
 - `getItemText`: returns the name typeahead matches for an item. Without it, the trimmed text of the item's element is used.
 - `disabledIds`: ids that keep their place but never receive focus.
 - `focusedId`, `defaultFocusedId` and `onFocusedIdChange`: controlled and uncontrolled focus.
@@ -66,6 +68,10 @@ Typing a letter moves focus to the next item whose name starts with it, and typi
 - **Modifiers**: nothing happens while Ctrl, Meta or Alt is held, so shortcuts keep working. Shift is fine. Space only counts once something has been typed, so it stays free to activate an item.
 - **Names** come from `getItemText(id)` when you pass it, otherwise from the trimmed text of the item's element.
 - **The timeout**: the typed prefix is cleared after 500 ms without a keystroke. That figure is a default this library chose; the WAI-ARIA Authoring Practices do not give one. Change it with `typeahead: { timeoutMs }`.
+
+**Where the code lives.** Typeahead ships in its own entry, `@wrenkit/keynav/typeahead`, so the core stays small. `useKeynav` from `@wrenkit/keynav` includes it and turns it on by default, so React users do nothing. `typeahead: false` turns it off at run time, but the code is still in the `@wrenkit/keynav` bundle; to leave it out of your bundle, build on `@wrenkit/keynav/core` instead. With `createKeynav` you opt in by passing `createTypeahead` as `typeaheadHandler`; without it no key is treated as typeahead, whatever `typeahead` says.
+
+<Source code={useKeynavTypeaheadCoreExample} language='ts' />
 
 ### Controlled focus
 
