@@ -11,10 +11,12 @@ import {
  * whose type accepts text, a `textarea`, a `select`, or an element inside a `contenteditable`
  * host (the nearest `contenteditable` decides, so `false` inside `true` is not editable).
  * Checkboxes, radios, buttons and other inputs that take no text are not editable, and neither
- * is a target that is not an element, such as `document` or a text node.
+ * is a target that is not an element, such as `document` or a text node. It is safe to call
+ * where there is no DOM: every target is then not editable.
  */
 export function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
+  // Without a DOM (a server, a test host) no target is an element, and `Element` is not defined.
+  if (typeof Element === 'undefined' || !(target instanceof Element)) return false;
   if (EDITABLE_TAG_NAMES.includes(target.localName)) return true;
   if (target instanceof HTMLInputElement && target.localName === INPUT_TAG_NAME) {
     return EDITABLE_INPUT_TYPES.includes(target.type);
