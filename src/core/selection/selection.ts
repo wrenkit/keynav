@@ -46,17 +46,18 @@ export function createSelection(initialIds: readonly string[] = []): Selection {
       if (selection !== KeynavSelection.Multiple) return undefined;
       const toggleModel = selectionModel === SelectionModel.Toggle;
       const toggleModifier = isToggleModifier(event);
-      const range = isRangeModifier(event);
+      // The toggle modifier wins over Shift.
+      const range = isRangeModifier(event) && !toggleModifier;
       /** The range from the anchor, or from the item the key starts from when there is none. */
       const selectRange = (id: string) => {
         if (anchorId === null || !ids.includes(anchorId)) anchorId = currentId;
         return unit.select(id, SelectMode.Range, context);
       };
       if (targetId !== null) {
-        if (toggleModifier) return toggleModel ? undefined : selectedIds;
         if (range) return selectRange(targetId);
-        return toggleModel
-          ? undefined
+        if (toggleModel) return undefined;
+        return toggleModifier
+          ? selectedIds
           : unit.select(targetId, SelectMode.Replace, context);
       }
       if (!toggleModel && isSelectAllKey(event)) return unit.selectAll(context);
@@ -64,7 +65,7 @@ export function createSelection(initialIds: readonly string[] = []): Selection {
       if (event.code !== KeyboardKey.Space || event.altKey || currentId === null) {
         return undefined;
       }
-      if (toggleModel && range && !toggleModifier) return selectRange(currentId);
+      if (toggleModel && range) return selectRange(currentId);
       return toggleModel || range || toggleModifier
         ? unit.select(currentId, SelectMode.Toggle, context)
         : undefined;
