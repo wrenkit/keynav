@@ -44,7 +44,9 @@ describe('getTabbables', () => {
 
   it('is empty for an empty container and for one with no tabbable element', () => {
     expect(getTabbables(render(''))).toEqual([]);
-    expect(getTabbables(render('<p id="text">Text</p><div id="plain"></div>'))).toEqual([]);
+    expect(getTabbables(render('<p id="text">Text</p><div id="plain"></div>'))).toEqual(
+      [],
+    );
   });
 
   it('does not include the container itself', () => {
@@ -150,7 +152,13 @@ describe('getTabbables', () => {
       <button id="one" tabindex="1">1</button>
       <button id="threeAgain" tabindex="3">3</button>
     `);
-    expect(ids(getTabbables(container))).toEqual(['one', 'three', 'threeAgain', 'a', 'b']);
+    expect(ids(getTabbables(container))).toEqual([
+      'one',
+      'three',
+      'threeAgain',
+      'a',
+      'b',
+    ]);
   });
 });
 

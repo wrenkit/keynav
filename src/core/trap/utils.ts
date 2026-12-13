@@ -58,7 +58,9 @@ export function getTabbables(container: HTMLElement): HTMLElement[] {
   const positive = tabbables
     .filter((element) => getTabIndex(element) > NATURAL_TAB_ORDER)
     .sort((a, b) => getTabIndex(a) - getTabIndex(b));
-  const natural = tabbables.filter((element) => getTabIndex(element) === NATURAL_TAB_ORDER);
+  const natural = tabbables.filter(
+    (element) => getTabIndex(element) === NATURAL_TAB_ORDER,
+  );
   return [...positive, ...natural];
 }
 
