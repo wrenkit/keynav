@@ -3,7 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KeyboardKey } from '@keys/KeyboardKey';
-import { Direction, KeynavLayout, KeynavSelection, SelectMode } from '@core/enums';
+import {
+  Direction,
+  KeynavLayout,
+  KeynavSelection,
+  SelectionModel,
+  SelectMode,
+} from '@core/enums';
 import { MASONRY } from '@core/layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
 import { getSpatialTargetId } from '@spatial';
 import { createSelection } from '@core/selection';
@@ -829,5 +835,183 @@ describe('selection', () => {
     );
     act(() => latest.select('b'));
     expect(selected()).toEqual(['false', 'true', 'false']);
+  });
+});
+
+describe('selection keys', () => {
+  const PLATFORMS = [
+    { name: 'macOS', platform: 'MacIntel', command: 'Meta' },
+    { name: 'Windows', platform: 'Win32', command: 'Control' },
+  ];
+  const LIST = ['a', 'b', 'c', 'd', 'e'];
+
+  const selected = (ids: readonly string[]) =>
+    ids.filter((id) => screen.getByTestId(id).getAttribute('aria-selected') === 'true');
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  describe.each(PLATFORMS)('on $name', ({ platform, command }) => {
+    beforeEach(() => {
+      vi.stubGlobal('navigator', { platform });
+    });
+
+    it('walks Shift+Down twice, the command key with Down, then the command key with Space', async () => {
+      const user = userEvent.setup();
+      render(
+        <Collection
+          ids={LIST}
+          selection={KeynavSelection.Multiple}
+          defaultSelectedIds={['a']}
+        />,
+      );
+      await user.tab();
+      await user.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
+      expect(selected(LIST)).toEqual(['a', 'b', 'c']);
+      await user.keyboard(`{${command}>}{ArrowDown}{/${command}}`);
+      expect(screen.getByTestId('d')).toHaveFocus();
+      expect(selected(LIST)).toEqual(['a', 'b', 'c']);
+      await user.keyboard(`{${command}>} {/${command}}`);
+      expect(selected(LIST)).toEqual(['a', 'b', 'c', 'd']);
+    });
+
+    it('replaces the selection with the focused item on a plain move after a range', async () => {
+      const user = userEvent.setup();
+      const onSelectedIdsChange = vi.fn();
+      render(
+        <Collection
+          ids={LIST}
+          selection={KeynavSelection.Multiple}
+          onSelectedIdsChange={onSelectedIdsChange}
+        />,
+      );
+      await user.tab();
+      await user.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}{ArrowDown}');
+      expect(selected(LIST)).toEqual(['d']);
+      expect(onSelectedIdsChange).toHaveBeenLastCalledWith(['d']);
+    });
+
+    it('selects every enabled item with the command key and A, without moving focus', async () => {
+      const user = userEvent.setup();
+      render(
+        <Collection
+          ids={LIST}
+          disabledIds={['b']}
+          selection={KeynavSelection.Multiple}
+        />,
+      );
+      await user.tab();
+      await user.keyboard(`{${command}>}a{/${command}}`);
+      expect(selected(LIST)).toEqual(['a', 'c', 'd', 'e']);
+      expect(screen.getByTestId('a')).toHaveFocus();
+    });
+
+    it('toggles with Shift+Space', async () => {
+      const user = userEvent.setup();
+      render(<Collection ids={LIST} selection={KeynavSelection.Multiple} />);
+      await user.tab();
+      await user.keyboard('{Shift>} {/Shift}');
+      expect(selected(LIST)).toEqual(['a']);
+      await user.keyboard('{Shift>} {/Shift}');
+      expect(selected(LIST)).toEqual([]);
+    });
+
+    it('selects the range in id order with Shift+Down in a grid', async () => {
+      const user = userEvent.setup();
+      render(
+        <Collection
+          ids={GRID_IDS}
+          layout={KeynavLayout.Grid}
+          columns={3}
+          selection={KeynavSelection.Multiple}
+          defaultSelectedIds={['2']}
+        />,
+      );
+      await user.tab();
+      await user.keyboard(keyboard(KeyboardKey.ArrowRight));
+      await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+      expect(screen.getByTestId('5')).toHaveFocus();
+      expect(selected(GRID_IDS)).toEqual(['2', '3', '4', '5']);
+    });
+
+    it('selects the range in id order with Shift+Right in the spatial layout', async () => {
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+        function (this: HTMLElement) {
+          const box = MASONRY.boxes[this.textContent ?? ''];
+          return box
+            ? DOMRect.fromRect({
+                x: box.left,
+                y: box.top,
+                width: box.width,
+                height: box.height,
+              })
+            : DOMRect.fromRect();
+        },
+      );
+      const user = userEvent.setup();
+      render(
+        <Collection
+          ids={MASONRY.ids}
+          layout={KeynavLayout.Spatial}
+          spatialHandler={getSpatialTargetId}
+          selection={KeynavSelection.Multiple}
+          defaultSelectedIds={[MASONRY.ids[0]]}
+        />,
+      );
+      await user.tab();
+      await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+      const target = MASONRY.results[Direction.Right][MASONRY.ids[0]] ?? '';
+      expect(screen.getByTestId(target)).toHaveFocus();
+      expect(selected(MASONRY.ids)).toEqual(
+        MASONRY.ids.slice(0, MASONRY.ids.indexOf(target) + 1),
+      );
+    });
+
+    it('works when the parent owns focus: the selection keys apply and focus follows the parent', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <ControlledCollection
+          ids={LIST}
+          initial='a'
+          onChange={onChange}
+          selection={KeynavSelection.Multiple}
+          defaultSelectedIds={['a']}
+        />,
+      );
+      await user.tab();
+      await user.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
+      expect(selected(LIST)).toEqual(['a', 'b', 'c']);
+      expect(onChange).toHaveBeenLastCalledWith('c');
+      await user.keyboard(`{${command}>}a{/${command}}`);
+      expect(selected(LIST)).toEqual(LIST);
+      await user.keyboard('{Shift>} {/Shift}');
+      expect(selected(LIST)).toEqual(['a', 'b', 'd', 'e']);
+    });
+  });
+
+  it('leaves single selection to selection following focus', async () => {
+    const user = userEvent.setup();
+    render(<Collection ids={LIST} selection={KeynavSelection.Single} />);
+    await user.tab();
+    await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+    expect(selected(LIST)).toEqual(['b']);
+  });
+
+  it('does not select with arrows in the toggle model', async () => {
+    const user = userEvent.setup();
+    render(
+      <Collection
+        ids={LIST}
+        selection={KeynavSelection.Multiple}
+        selectionModel={SelectionModel.Toggle}
+      />,
+    );
+    await user.tab();
+    await user.keyboard('{Shift>}{ArrowDown}{/Shift}{ArrowDown}');
+    expect(selected(LIST)).toEqual([]);
+    expect(screen.getByTestId('c')).toHaveFocus();
   });
 });

@@ -33,6 +33,8 @@ import {
  *   `@wrenkit/keynav/typeahead` as the `typeaheadHandler` unless you pass your own, and
  *   `typeahead: false` turns it off. The plain core controller has no typeahead until you pass the
  *   handler.
+ * - With controlled focus, the selection keys (see `handleSelectionKey`) apply on the key press,
+ *   before the parent decides where focus goes.
  * - Selection is the core's (`selectedIds`, `defaultSelectedIds`, `select`, `selectAll`,
  *   `clearSelection`). With `selection` set, `getItemProps` adds `aria-selected`; the hook does
  *   not set roles, so use roles that support it (`option` in a `listbox`, for example).
@@ -129,8 +131,13 @@ export function useKeynav(options: UseKeynavOptions): UseKeynavResult {
         if (keynav.handleKeyDown(event.nativeEvent)) event.preventDefault();
         return;
       }
+      if (keynav.handleSelectionKey(event.nativeEvent)) {
+        event.preventDefault();
+        return;
+      }
       const targetId = keynav.getTargetId(event.nativeEvent);
       if (targetId === null) return;
+      keynav.handleSelectionKey(event.nativeEvent, targetId);
       event.preventDefault();
       if (targetId !== keynav.focusedId) current.onFocusedIdChange?.(targetId);
     },
