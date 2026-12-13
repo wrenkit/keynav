@@ -439,7 +439,6 @@ describe('handleKey', () => {
       const selection = createSelection();
       pick(selection, 'e', SelectMode.Replace, multiple());
       const shorter = keyContext({ ids: ['a', 'b', 'c', 'd'], currentId: 'b' });
-      selection.reconcile(shorter);
       expect(
         move(selection, keydown('ArrowDown', { shiftKey: true }), 'c', shorter),
       ).toEqual(['b', 'c']);
