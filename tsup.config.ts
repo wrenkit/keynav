@@ -16,6 +16,14 @@ const reactOptions: Options = {
   banner: { js: '"use client";' },
 };
 
+/** The React hook entry: it uses hooks, so it carries the directive like the package root. */
+const reactEntryOptions: Options = {
+  ...sharedOptions,
+  entry: { 'use-focus-trap': 'src/use-focus-trap/index.ts' },
+  clean: false,
+  banner: { js: '"use client";' },
+};
+
 /** Framework-agnostic subpaths. They must stay free of the "use client" directive. */
 const frameworkAgnosticOptions: Options = {
   ...sharedOptions,
@@ -30,4 +38,8 @@ const frameworkAgnosticOptions: Options = {
   clean: false,
 };
 
-export default defineConfig([reactOptions, frameworkAgnosticOptions]);
+export default defineConfig([
+  reactOptions,
+  reactEntryOptions,
+  frameworkAgnosticOptions,
+]);

@@ -6,5 +6,3 @@ export type {
   UseKeynavOptions,
   UseKeynavResult,
 } from './useKeynav';
-export { useFocusTrap } from './useFocusTrap';
-export type { UseFocusTrapOptions, UseFocusTrapResult } from './useFocusTrap';

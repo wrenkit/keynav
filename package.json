@@ -88,6 +88,16 @@
         "types": "./dist/trap.d.cts",
         "default": "./dist/trap.cjs"
       }
+    },
+    "./use-focus-trap": {
+      "import": {
+        "types": "./dist/use-focus-trap.d.ts",
+        "default": "./dist/use-focus-trap.js"
+      },
+      "require": {
+        "types": "./dist/use-focus-trap.d.cts",
+        "default": "./dist/use-focus-trap.cjs"
+      }
     }
   },
   "typesVersions": {
@@ -109,6 +119,9 @@
       ],
       "trap": [
         "./dist/trap.d.ts"
+      ],
+      "use-focus-trap": [
+        "./dist/use-focus-trap.d.ts"
       ]
     }
   },
