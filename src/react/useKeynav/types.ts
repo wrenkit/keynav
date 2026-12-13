@@ -1,4 +1,5 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { SelectMode } from '@core/enums';
 import type {
   CreateKeynavOptions,
   KeynavAriaIndices,
@@ -56,6 +57,11 @@ export interface KeynavItemProps extends Partial<KeynavAriaIndices> {
   tabIndex: KeynavTabIndex;
   /** Present (as an empty string) on the focused item only, for styling. */
   'data-focused': '' | undefined;
+  /**
+   * Whether the item is selected. Left out when `selection` is not set or none. Only roles that
+   * support it (`option`, `gridcell`, `row`, `tab`, `treeitem`) should carry it.
+   */
+  'aria-selected': boolean | undefined;
 }
 
 /**
@@ -65,8 +71,8 @@ export interface UseKeynavResult {
   /** Props for the container element. */
   containerProps: KeynavContainerProps;
   /**
-   * Props for the item with `id`: its ref, `tabIndex`, `data-focused`, and in the grid layout
-   * `aria-rowindex` and `aria-colindex`.
+   * Props for the item with `id`: its ref, `tabIndex`, `data-focused`, `aria-selected` when
+   * selection is on, and in the grid layout `aria-rowindex` and `aria-colindex`.
    */
   getItemProps: (id: string) => KeynavItemProps;
   /** The focused id, or `null` when no item is focused. */
@@ -76,4 +82,15 @@ export interface UseKeynavResult {
    * Controlled, it only calls `onFocusedIdChange`.
    */
   setFocusedId: (id: string | null) => void;
+  /** The selected ids, in the order the selection produced them. */
+  selectedIds: readonly string[];
+  /**
+   * Selects an item; `mode` defaults to replace. Like the core `select`: with `selectedIds`
+   * passed, it only calls `onSelectedIdsChange`.
+   */
+  select: (id: string, mode?: SelectMode) => void;
+  /** Selects every enabled item in multiple mode. */
+  selectAll: () => void;
+  /** Clears the selection. */
+  clearSelection: () => void;
 }

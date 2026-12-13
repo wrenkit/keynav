@@ -1,7 +1,7 @@
 import { useCallback, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { createKeynav } from '@core/createKeynav';
 import type { KeynavUnregister } from '@core/registry';
-import { KeynavLayout } from '@core/enums';
+import { KeynavLayout, KeynavSelection } from '@core/enums';
 import type {
   KeynavContainerProps,
   KeynavItemProps,
@@ -33,6 +33,9 @@ import {
  *   `@wrenkit/keynav/typeahead` as the `typeaheadHandler` unless you pass your own, and
  *   `typeahead: false` turns it off. The plain core controller has no typeahead until you pass the
  *   handler.
+ * - Selection is the core's (`selectedIds`, `defaultSelectedIds`, `select`, `selectAll`,
+ *   `clearSelection`). With `selection` set, `getItemProps` adds `aria-selected`; the hook does
+ *   not set roles, so use roles that support it (`option` in a `listbox`, for example).
  * - Nothing reads `window` or `document` during render, so it renders on the server. The hook
  *   does not render DOM and does not set roles; you own the markup.
  *
@@ -84,14 +87,16 @@ export function useKeynav(options: UseKeynavOptions): UseKeynavResult {
     keynav.setFocusedId(focusedIdOption);
   }, [keynav, focusedIdOption]);
 
-  useIsomorphicLayoutEffect(
-    () =>
-      keynav.subscribe(() => {
-        const { focusedId, onFocusedIdChange } = latestOptions.current;
-        if (keynav.focusedId !== focusedId) onFocusedIdChange?.(keynav.focusedId);
-      }),
-    [keynav],
-  );
+  useIsomorphicLayoutEffect(() => {
+    // The controller also notifies for selection changes, which are not focus moves.
+    let reportedId = keynav.focusedId;
+    return keynav.subscribe(() => {
+      if (keynav.focusedId === reportedId) return;
+      reportedId = keynav.focusedId;
+      const { focusedId, onFocusedIdChange } = latestOptions.current;
+      if (keynav.focusedId !== focusedId) onFocusedIdChange?.(keynav.focusedId);
+    });
+  }, [keynav]);
 
   const subscribe = useCallback(
     (onStoreChange: () => void) => keynav.subscribe(onStoreChange),
@@ -99,6 +104,11 @@ export function useKeynav(options: UseKeynavOptions): UseKeynavResult {
   );
   const getSnapshot = useCallback(() => keynav.focusedId, [keynav]);
   const focusedId = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const getSelectedIds = useCallback(() => keynav.selectedIds, [keynav]);
+  const selectedIds = useSyncExternalStore(subscribe, getSelectedIds, getSelectedIds);
+  const selectedSet = new Set(selectedIds);
+  const showSelected =
+    options.selection !== undefined && options.selection !== KeynavSelection.None;
 
   const setFocusedId = useCallback(
     (id: string | null) => {
@@ -150,9 +160,14 @@ export function useKeynav(options: UseKeynavOptions): UseKeynavResult {
       ref: getItemRef(id),
       tabIndex: keynav.getTabIndex(id),
       'data-focused': focusedId === id ? '' : undefined,
+      'aria-selected': showSelected ? selectedSet.has(id) : undefined,
       ...keynav.getAriaIndices(id),
     }),
     focusedId,
     setFocusedId,
+    selectedIds,
+    select: keynav.select,
+    selectAll: keynav.selectAll,
+    clearSelection: keynav.clearSelection,
   };
 }

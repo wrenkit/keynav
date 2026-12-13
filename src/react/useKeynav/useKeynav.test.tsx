@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KeyboardKey } from '@keys/KeyboardKey';
-import { Direction, KeynavLayout } from '@core/enums';
+import { Direction, KeynavLayout, KeynavSelection, SelectMode } from '@core/enums';
 import { MASONRY } from '@core/layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
 import { getSpatialTargetId } from '@spatial';
 import { createTypeahead } from '@core/typeahead';
@@ -615,5 +615,184 @@ describe('props', () => {
     const { rerender } = render(<Collection ids={IDS} />);
     rerender(<Collection ids={['a', 'c']} />);
     expect(Object.fromEntries(registrations.active)).toEqual({ a: 1, b: 0, c: 1 });
+  });
+});
+
+describe('selection', () => {
+  const selected = () =>
+    IDS.map((id) => screen.getByTestId(id).getAttribute('aria-selected'));
+
+  it('leaves out aria-selected when selection is not set or none', () => {
+    const { rerender } = render(<Collection ids={IDS} />);
+    expect(selected()).toEqual([null, null, null]);
+    rerender(<Collection ids={IDS} selection={KeynavSelection.None} />);
+    expect(selected()).toEqual([null, null, null]);
+  });
+
+  it('sets aria-selected to true or false on every item when selection is on', () => {
+    render(
+      <Collection
+        ids={IDS}
+        selection={KeynavSelection.Multiple}
+        defaultSelectedIds={['b']}
+      />,
+    );
+    expect(selected()).toEqual(['false', 'true', 'false']);
+    expect(latest.selectedIds).toEqual(['b']);
+  });
+
+  it('renders again and updates aria-selected when select, selectAll and clearSelection run', () => {
+    render(<Collection ids={IDS} selection={KeynavSelection.Multiple} />);
+    act(() => latest.select('a', SelectMode.Replace));
+    act(() => latest.select('c', SelectMode.Range));
+    expect(selected()).toEqual(['true', 'true', 'true']);
+    expect(latest.selectedIds).toEqual(['a', 'b', 'c']);
+    act(() => latest.clearSelection());
+    expect(selected()).toEqual(['false', 'false', 'false']);
+    act(() => latest.selectAll());
+    expect(latest.selectedIds).toEqual(['a', 'b', 'c']);
+  });
+
+  it('keeps the same selectedIds array between renders until it changes', () => {
+    const { rerender } = render(
+      <Collection
+        ids={IDS}
+        selection={KeynavSelection.Multiple}
+        defaultSelectedIds={['a']}
+      />,
+    );
+    const first = latest.selectedIds;
+    rerender(
+      <Collection
+        ids={IDS}
+        selection={KeynavSelection.Multiple}
+        defaultSelectedIds={['a']}
+      />,
+    );
+    expect(latest.selectedIds).toBe(first);
+  });
+
+  it('selects the focused item in single mode as focus moves', async () => {
+    const user = userEvent.setup();
+    const onSelectedIdsChange = vi.fn();
+    render(
+      <Collection
+        ids={IDS}
+        selection={KeynavSelection.Single}
+        onSelectedIdsChange={onSelectedIdsChange}
+      />,
+    );
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(selected()).toEqual(['false', 'true', 'false']);
+    expect(onSelectedIdsChange).toHaveBeenLastCalledWith(['b']);
+  });
+
+  it('does not call onFocusedIdChange when only the selection changes', () => {
+    const onFocusedIdChange = vi.fn();
+    render(
+      <Collection
+        ids={IDS}
+        selection={KeynavSelection.Multiple}
+        onFocusedIdChange={onFocusedIdChange}
+      />,
+    );
+    act(() => latest.select('b'));
+    act(() => latest.selectAll());
+    expect(onFocusedIdChange).not.toHaveBeenCalled();
+  });
+
+  it('does not call onFocusedIdChange when only the selection changes with focus controlled', () => {
+    const onFocusedIdChange = vi.fn();
+    render(
+      <Collection
+        ids={IDS}
+        focusedId='a'
+        selection={KeynavSelection.Multiple}
+        onFocusedIdChange={onFocusedIdChange}
+      />,
+    );
+    act(() => latest.select('b'));
+    expect(onFocusedIdChange).not.toHaveBeenCalled();
+  });
+
+  it('still reports a focus move that also selects', () => {
+    const onFocusedIdChange = vi.fn();
+    render(
+      <Collection
+        ids={IDS}
+        selection={KeynavSelection.Single}
+        onFocusedIdChange={onFocusedIdChange}
+      />,
+    );
+    act(() => latest.setFocusedId('c'));
+    expect(onFocusedIdChange).toHaveBeenCalledExactlyOnceWith('c');
+    expect(latest.selectedIds).toEqual(['c']);
+  });
+
+  it('follows a controlled selectedIds and asks the parent through onSelectedIdsChange', () => {
+    function Parent() {
+      const [ids, setIds] = useState<readonly string[]>(['a']);
+      return (
+        <Collection
+          ids={IDS}
+          selection={KeynavSelection.Multiple}
+          selectedIds={ids}
+          onSelectedIdsChange={(next) => setIds(next.filter((id) => id !== 'c'))}
+        />
+      );
+    }
+    render(<Parent />);
+    expect(selected()).toEqual(['true', 'false', 'false']);
+    act(() => latest.select('b', SelectMode.Toggle));
+    expect(selected()).toEqual(['true', 'true', 'false']);
+    act(() => latest.select('c', SelectMode.Toggle));
+    expect(selected()).toEqual(['true', 'true', 'false']);
+  });
+
+  it('shows a controlled selectedIds the parent changes', () => {
+    const { rerender } = render(
+      <Collection ids={IDS} selection={KeynavSelection.Multiple} selectedIds={['a']} />,
+    );
+    rerender(
+      <Collection
+        ids={IDS}
+        selection={KeynavSelection.Multiple}
+        selectedIds={['b', 'c']}
+      />,
+    );
+    expect(selected()).toEqual(['false', 'true', 'true']);
+  });
+
+  it('drops selected ids that leave ids and reports them', () => {
+    const onSelectedIdsChange = vi.fn();
+    const { rerender } = render(
+      <Collection
+        ids={IDS}
+        selection={KeynavSelection.Multiple}
+        defaultSelectedIds={['a', 'c']}
+        onSelectedIdsChange={onSelectedIdsChange}
+      />,
+    );
+    rerender(
+      <Collection
+        ids={['a', 'b']}
+        selection={KeynavSelection.Multiple}
+        defaultSelectedIds={['a', 'c']}
+        onSelectedIdsChange={onSelectedIdsChange}
+      />,
+    );
+    expect(latest.selectedIds).toEqual(['a']);
+    expect(onSelectedIdsChange).toHaveBeenCalledExactlyOnceWith(['a']);
+  });
+
+  it('keeps selection working under Strict Mode', () => {
+    render(
+      <StrictMode>
+        <Collection ids={IDS} selection={KeynavSelection.Multiple} />
+      </StrictMode>,
+    );
+    act(() => latest.select('b'));
+    expect(selected()).toEqual(['false', 'true', 'false']);
   });
 });
