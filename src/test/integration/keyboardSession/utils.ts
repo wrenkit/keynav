@@ -7,6 +7,7 @@ import {
   SELECTED_ARIA_VALUE,
   TAB_STOP_TAB_INDEX,
 } from './constants';
+import type { KeyModifier } from './enums';
 import type { CollectionSnapshot } from './types';
 
 /** The ids of the items under a container, in document order, with their elements. */
@@ -78,4 +79,37 @@ export async function click(
   if (!item) throw new Error(`No item with id "${id}" in the collection`);
   await user.click(item.element);
   return expectSingleTabStop(container);
+}
+
+/**
+ * The user-event text for one key pressed while modifiers are held, for example
+ * `chord('ArrowDown', Shift)` is `{Shift>}{ArrowDown}{/Shift}`. Pass `key` as user-event names
+ * it: a `KeyboardKey` value, or a character such as `a` or a space.
+ */
+export function chord(key: string, ...modifiers: KeyModifier[]): string {
+  const down = modifiers.map((modifier) => `{${modifier}>}`).join('');
+  const up = [...modifiers]
+    .reverse()
+    .map((modifier) => `{/${modifier}}`)
+    .join('');
+  const pressed = key.length === 1 ? key : `{${key}}`;
+  return `${down}${pressed}${up}`;
+}
+
+/** Asserts that DOM focus and the one tab stop are both on this item. */
+export function expectFocusAt(snapshot: CollectionSnapshot, id: string): void {
+  expect(snapshot.focusedId).toBe(id);
+  expect(snapshot.tabStopIds).toEqual([id]);
+}
+
+/**
+ * Asserts that every item carries `aria-selected`, and that exactly these ids are the selected
+ * ones, in document order.
+ */
+export function expectSelection(
+  snapshot: CollectionSnapshot,
+  selectedIds: string[],
+): void {
+  expect(snapshot.selectableIds).toEqual(snapshot.ids);
+  expect(snapshot.selectedIds).toEqual(selectedIds);
 }

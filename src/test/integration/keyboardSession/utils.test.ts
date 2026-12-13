@@ -2,7 +2,16 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KeyboardKey } from '@keys/KeyboardKey';
 import { ITEM_ID_ATTRIBUTE } from './constants';
-import { click, expectSingleTabStop, press, readCollection } from './utils';
+import { KeyModifier } from './enums';
+import {
+  chord,
+  click,
+  expectFocusAt,
+  expectSelection,
+  expectSingleTabStop,
+  press,
+  readCollection,
+} from './utils';
 
 function render(html: string): HTMLElement {
   const container = document.createElement('div');
@@ -132,5 +141,79 @@ describe('click', () => {
   it('fails after the click when the collection has no single tab stop', async () => {
     const container = render(`${item('a', 'tabindex="-1"')}`);
     await expect(click(userEvent.setup(), container, 'a')).rejects.toThrow();
+  });
+});
+
+describe('chord', () => {
+  it('holds one modifier around a named key', () => {
+    expect(chord(KeyboardKey.ArrowDown, KeyModifier.Shift)).toBe(
+      '{Shift>}{ArrowDown}{/Shift}',
+    );
+  });
+
+  it('holds several modifiers and releases them in the reverse order', () => {
+    expect(chord(KeyboardKey.Home, KeyModifier.Control, KeyModifier.Shift)).toBe(
+      '{Control>}{Shift>}{Home}{/Shift}{/Control}',
+    );
+  });
+
+  it('writes a single character as itself, not as a named key', () => {
+    expect(chord('a', KeyModifier.Meta)).toBe('{Meta>}a{/Meta}');
+    expect(chord(' ', KeyModifier.Control)).toBe('{Control>} {/Control}');
+  });
+
+  it('sends the modifier with the key, which the page sees on the event', async () => {
+    const container = render(item('a', 'tabindex="0"'));
+    container.querySelector('button')?.focus();
+    const seen: boolean[] = [];
+    container.addEventListener('keydown', (event) => {
+      if (event.key === KeyboardKey.ArrowDown) seen.push(event.shiftKey);
+    });
+    await userEvent.setup().keyboard(chord(KeyboardKey.ArrowDown, KeyModifier.Shift));
+    expect(seen).toEqual([true]);
+  });
+});
+
+describe('expectFocusAt', () => {
+  it('passes when focus and the tab stop are on the item', () => {
+    const container = render(
+      `${item('a', 'tabindex="0"')}${item('b', 'tabindex="-1"')}`,
+    );
+    container.querySelectorAll('button')[0].focus();
+    expect(() => expectFocusAt(readCollection(container), 'a')).not.toThrow();
+  });
+
+  it('fails when focus is on the item but the tab stop is not', () => {
+    const container = render(
+      `${item('a', 'tabindex="0"')}${item('b', 'tabindex="-1"')}`,
+    );
+    container.querySelectorAll('button')[1].focus();
+    expect(() => expectFocusAt(readCollection(container), 'b')).toThrow();
+  });
+
+  it('fails when the tab stop is on the item but focus is elsewhere', () => {
+    const container = render(
+      `${item('a', 'tabindex="0"')}${item('b', 'tabindex="-1"')}`,
+    );
+    expect(() => expectFocusAt(readCollection(container), 'a')).toThrow();
+  });
+});
+
+describe('expectSelection', () => {
+  const selected = `${item('a', 'aria-selected="true"')}${item('b', 'aria-selected="false"')}`;
+
+  it('passes when every item has aria-selected and the selected ids match', () => {
+    expect(() =>
+      expectSelection(readCollection(render(selected)), ['a']),
+    ).not.toThrow();
+  });
+
+  it('fails when the selected ids differ', () => {
+    expect(() => expectSelection(readCollection(render(selected)), ['b'])).toThrow();
+  });
+
+  it('fails when an item has no aria-selected at all', () => {
+    const container = render(`${item('a', 'aria-selected="true"')}${item('b')}`);
+    expect(() => expectSelection(readCollection(container), ['a'])).toThrow();
   });
 });
