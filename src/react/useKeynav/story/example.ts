@@ -96,12 +96,14 @@ const unregister = keynav.register('inbox', inboxElement);
 container.addEventListener('keydown', (event) => keynav.handleKeyDown(event));
 `;
 
-export const useKeynavSelectionExample = `import { KeynavSelection, SelectMode, useKeynav } from '@wrenkit/keynav';
+export const useKeynavSelectionExample = `import { KeynavSelection, SelectionModel, useKeynav } from '@wrenkit/keynav';
 
 export function Mailboxes({ items, label }: { items: { id: string; label: string }[]; label: string }) {
-  const { containerProps, getItemProps, selectedIds, select } = useKeynav({
+  const { containerProps, getItemProps } = useKeynav({
     ids: items.map((item) => item.id),
     selection: KeynavSelection.Multiple,
+    // The checkbox model: arrows move focus, Space toggles. Leave it out for the desktop model.
+    selectionModel: SelectionModel.Toggle,
     defaultSelectedIds: [],
     onSelectedIdsChange: (ids) => console.log(ids),
   });
@@ -113,9 +115,8 @@ export function Mailboxes({ items, label }: { items: { id: string; label: string
           key={item.id}
           type='button'
           role='option'
-          onClick={(event) =>
-            select(item.id, event.shiftKey ? SelectMode.Range : SelectMode.Toggle)
-          }
+          // getItemProps carries onClick: click selects, Cmd or Ctrl click toggles, Shift click
+          // selects a range. Call your own handler from a wrapper if you need to.
           {...getItemProps(item.id)}
         >
           {item.label}
