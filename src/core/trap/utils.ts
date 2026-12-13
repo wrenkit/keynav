@@ -1,10 +1,11 @@
 import {
   DISPLAY_NONE,
   EXCLUDED_SELECTORS,
-  FOCUSABLE_SELECTOR,
+  FOCUSABLE_SELECTORS,
   INERT_SELECTOR,
   INVISIBLE_VISIBILITY_VALUES,
   NATURAL_TAB_ORDER,
+  SELECTOR_SEPARATOR,
   TABINDEX_ATTRIBUTE,
 } from './constants';
 import type { TrapStack } from './types';
@@ -51,7 +52,9 @@ function isTabbable(element: HTMLElement): boolean {
  */
 export function getTabbables(container: HTMLElement): HTMLElement[] {
   const tabbables = Array.from(
-    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+    container.querySelectorAll<HTMLElement>(
+      FOCUSABLE_SELECTORS.join(SELECTOR_SEPARATOR),
+    ),
   ).filter(isTabbable);
   const positive = tabbables
     .filter((element) => getTabIndex(element) > NATURAL_TAB_ORDER)

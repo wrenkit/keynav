@@ -18,8 +18,8 @@ export const FOCUSABLE_SELECTORS: string[] = [
   '[tabindex]',
 ];
 
-/** The focusable selectors as one selector list, for `querySelectorAll`. */
-export const FOCUSABLE_SELECTOR = FOCUSABLE_SELECTORS.join(',');
+/** Joins selectors into one selector list, for `querySelectorAll`. */
+export const SELECTOR_SEPARATOR = ',';
 
 /**
  * Matches an element that is never tabbable, whatever its tabindex: a disabled control (also

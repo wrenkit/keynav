@@ -7,8 +7,11 @@ import {
 import type { FocusTrap, FocusTrapOptions } from './types';
 import { createTrapStack, getTabbables } from './utils';
 
-/** The traps that are active now, across every container. Only the last one handles keys. */
-const activeTraps = createTrapStack<FocusTrap>();
+/**
+ * The traps that are active now, across every container. Only the last one handles keys. The
+ * pure annotation lets a bundler drop it from an app that never creates a trap.
+ */
+const activeTraps = /* @__PURE__ */ createTrapStack<FocusTrap>();
 
 /**
  * Creates a focus trap for a container: while it is active, Tab and Shift+Tab cycle through the
