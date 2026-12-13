@@ -54,6 +54,7 @@ const SUBPATHS = [
   {
     specifier: '@wrenkit/keynav/core',
     exportsByName: CORE_ENUMS,
+    functionNames: ['createKeynav'],
     files: 'core',
     client: false,
   },
@@ -72,20 +73,29 @@ const FORMATS = [
   { name: 'CJS', load: (specifier) => require(specifier), extension: 'cjs' },
 ];
 
-function assertExports(moduleNamespace, exportsByName) {
+function assertExports(moduleNamespace, exportsByName, functionNames) {
   assert.deepEqual(
     Object.keys(moduleNamespace).sort(),
-    Object.keys(exportsByName).sort(),
+    [...Object.keys(exportsByName), ...functionNames].sort(),
   );
+  for (const name of functionNames) {
+    assert.equal(typeof moduleNamespace[name], 'function', name);
+  }
   for (const [name, members] of Object.entries(exportsByName)) {
     assert.deepEqual({ ...moduleNamespace[name] }, members, name);
   }
 }
 
-for (const { specifier, exportsByName, files, client } of SUBPATHS) {
+for (const {
+  specifier,
+  exportsByName,
+  functionNames = [],
+  files,
+  client,
+} of SUBPATHS) {
   for (const { name, load, extension } of FORMATS) {
     test(`${name} ${specifier} exports the expected names`, async () => {
-      assertExports(await load(specifier), exportsByName);
+      assertExports(await load(specifier), exportsByName, functionNames);
     });
 
     test(`dist/${files}.${extension} ${client ? 'starts with' : 'has no'} "use client"`, async () => {
@@ -97,4 +107,15 @@ for (const { specifier, exportsByName, files, client } of SUBPATHS) {
       assert.equal(source.slice(1).includes('"use client"'), false);
     });
   }
+}
+
+// Node has no window or document, so this also checks the core is safe to create on a server.
+for (const { name, load } of FORMATS) {
+  test(`${name} @wrenkit/keynav/core creates a controller without a DOM`, async () => {
+    const { createKeynav } = await load('@wrenkit/keynav/core');
+    const keynav = createKeynav({ ids: ['a', 'b'], disabledIds: ['a'] });
+    assert.equal(keynav.getTabIndex('a'), -1);
+    assert.equal(keynav.getTabIndex('b'), 0);
+    keynav.destroy();
+  });
 }
