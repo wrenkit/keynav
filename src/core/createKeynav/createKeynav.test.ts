@@ -755,6 +755,169 @@ describe('item action keys', () => {
   });
 });
 
+describe('pausing while editing', () => {
+  const FRUIT = ['apple', 'banana', 'blueberry', 'cherry'];
+  const NAMES: Record<string, string> = {
+    apple: 'Apple',
+    banana: 'Banana',
+    blueberry: 'Blueberry',
+    cherry: 'Cherry',
+  };
+
+  function createFruit(options: Partial<Parameters<typeof createKeynav>[0]> = {}) {
+    const callbacks = { onActivate: vi.fn(), onRename: vi.fn(), onMenu: vi.fn() };
+    const onSelectedIdsChange = vi.fn();
+    const keynav = createKeynav({
+      ids: FRUIT,
+      typeaheadHandler: createTypeahead,
+      selection: KeynavSelection.Multiple,
+      selectionHandler: createSelection,
+      onSelectedIdsChange,
+      ...callbacks,
+      ...options,
+    });
+    const elements = renderItems(FRUIT);
+    Object.entries(elements).forEach(([id, element]) => {
+      element.textContent = NAMES[id];
+      keynav.register(id, element);
+    });
+    const input = document.createElement('input');
+    elements.banana.append(input);
+    return { keynav, elements, input, callbacks, onSelectedIdsChange };
+  }
+
+  /** A key press dispatched on `target`, as the browser does before the handler reads it. */
+  function pressOn(target: HTMLElement, key: string, init: KeyboardEventInit = {}) {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      code: key === ' ' ? KeyboardKey.Space : key,
+      bubbles: true,
+      ...init,
+    });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  const PAUSED_KEYS = [
+    { name: 'an arrow', key: 'ArrowDown', init: {} },
+    { name: 'Home', key: 'Home', init: {} },
+    { name: 'a letter', key: 'c', init: {} },
+    { name: 'Space', key: ' ', init: {} },
+    { name: 'Enter', key: 'Enter', init: {} },
+    { name: 'F2', key: 'F2', init: {} },
+    { name: 'Shift+F10', key: 'F10', init: { shiftKey: true } },
+    { name: 'Shift+ArrowDown', key: 'ArrowDown', init: { shiftKey: true } },
+  ];
+
+  it.each(PAUSED_KEYS)(
+    'ignores $name in an input inside an item: no move, no callback, no selection',
+    ({ key, init }) => {
+      const { keynav, input, callbacks, onSelectedIdsChange } = createFruit();
+      keynav.setFocusedId('banana');
+      const event = pressOn(input, key, init);
+      expect(keynav.handleKeyDown(event)).toBe(false);
+      expect(keynav.focusedId).toBe('banana');
+      expect(keynav.selectedIds).toEqual([]);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+      Object.values(callbacks).forEach((callback) =>
+        expect(callback).not.toHaveBeenCalled(),
+      );
+    },
+  );
+
+  it('ignores the keys in the toggle model too', () => {
+    const { keynav, input } = createFruit({ selectionModel: SelectionModel.Toggle });
+    keynav.setFocusedId('banana');
+    expect(keynav.handleKeyDown(pressOn(input, ' '))).toBe(false);
+    expect(keynav.selectedIds).toEqual([]);
+  });
+
+  it('pauses the three methods a host calls itself', () => {
+    const { keynav, input, callbacks } = createFruit();
+    keynav.setFocusedId('banana');
+    expect(keynav.getTargetId(pressOn(input, 'ArrowDown'))).toBeNull();
+    expect(keynav.handleSelectionKey(pressOn(input, 'ArrowDown'), 'blueberry')).toBe(
+      false,
+    );
+    expect(keynav.handleSelectionKey(pressOn(input, ' ', { shiftKey: true }))).toBe(
+      false,
+    );
+    expect(keynav.handleActionKey(pressOn(input, 'Enter'))).toBe(false);
+    expect(callbacks.onActivate).not.toHaveBeenCalled();
+    expect(keynav.selectedIds).toEqual([]);
+  });
+
+  it('does not feed the typeahead buffer while editing', () => {
+    vi.useFakeTimers();
+    const { keynav, elements, input } = createFruit();
+    keynav.setFocusedId('apple');
+    keynav.handleKeyDown(pressOn(input, 'c'));
+    keynav.handleKeyDown(pressOn(input, 'c'));
+    expect(keynav.focusedId).toBe('apple');
+    // A fed buffer would hold "ccb" here and match nothing.
+    keynav.handleKeyDown(pressOn(elements.apple, 'b'));
+    expect(keynav.focusedId).toBe('banana');
+    vi.useRealTimers();
+  });
+
+  it('leaves Escape to the app: it is not consumed and not paused', () => {
+    const { keynav, input } = createFruit();
+    keynav.setFocusedId('banana');
+    expect(keynav.handleKeyDown(pressOn(input, 'Escape'))).toBe(false);
+    expect(keynav.focusedId).toBe('banana');
+  });
+
+  it('still handles a checkbox, a radio and a button inside an item', () => {
+    for (const type of ['checkbox', 'radio', 'button']) {
+      const { keynav, elements } = createFruit();
+      const control = document.createElement('input');
+      control.type = type;
+      elements.banana.append(control);
+      keynav.setFocusedId('banana');
+      expect(keynav.handleKeyDown(pressOn(control, 'ArrowDown'))).toBe(true);
+      expect(keynav.focusedId).toBe('blueberry');
+    }
+    const { keynav, elements } = createFruit();
+    const button = document.createElement('button');
+    elements.banana.append(button);
+    keynav.setFocusedId('banana');
+    expect(keynav.handleKeyDown(pressOn(button, 'ArrowDown'))).toBe(true);
+  });
+
+  it('handles keys again once the target is no longer editable', () => {
+    const { keynav, elements, input } = createFruit();
+    keynav.setFocusedId('banana');
+    expect(keynav.handleKeyDown(pressOn(input, 'ArrowDown'))).toBe(false);
+    expect(keynav.handleKeyDown(pressOn(elements.banana, 'ArrowDown'))).toBe(true);
+    expect(keynav.focusedId).toBe('blueberry');
+  });
+
+  it('pauses in a textarea, a select and a contenteditable element', () => {
+    const { keynav, elements } = createFruit();
+    const editable = document.createElement('span');
+    editable.setAttribute('contenteditable', 'true');
+    const fields = [
+      document.createElement('textarea'),
+      document.createElement('select'),
+      editable,
+    ];
+    fields.forEach((field) => elements.banana.append(field));
+    keynav.setFocusedId('banana');
+    for (const field of fields) {
+      expect(keynav.handleKeyDown(pressOn(field, 'ArrowDown'))).toBe(false);
+    }
+    expect(keynav.focusedId).toBe('banana');
+  });
+
+  it('still handles a key press that has no target', () => {
+    const { keynav } = createFruit();
+    keynav.setFocusedId('banana');
+    expect(
+      keynav.handleKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown' })),
+    ).toBe(true);
+  });
+});
+
 describe('getTargetId', () => {
   it('returns the id handleKeyDown would move to, without moving', () => {
     const keynav = createKeynav({ ids: IDS });

@@ -1,4 +1,5 @@
 import { isActivationKey, isMenuKey, isRenameKey } from '@keys/actionKeys';
+import { isEditingKey } from '../editing';
 import { KeynavLayout, SelectMode } from '../enums';
 import { getGridAriaIndices, getGridTargetId, getLinearTargetId } from '../layouts';
 import { createMeasure } from '../measure';
@@ -130,11 +131,13 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
    * `targetId` is the item focus moves to, or `null` for a key that does not move focus.
    */
   const selectByKey = (event: KeyboardEvent, targetId: string | null) => {
-    const next = selectionState?.handleKey(event, targetId, {
-      ...getSelectionContext(),
-      selectionModel: state.resolved.selectionModel,
-      currentId: state.tabStopId,
-    });
+    const next = isEditingKey(event)
+      ? undefined
+      : selectionState?.handleKey(event, targetId, {
+          ...getSelectionContext(),
+          selectionModel: state.resolved.selectionModel,
+          currentId: state.tabStopId,
+        });
     if (next) applySelection(next);
     return next !== undefined;
   };
@@ -166,7 +169,14 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
         : isMenuKey(event)
           ? onMenu
           : undefined;
-    if (state.destroyed || !callback || state.tabStopId === null) return false;
+    if (
+      state.destroyed ||
+      isEditingKey(event) ||
+      !callback ||
+      state.tabStopId === null
+    ) {
+      return false;
+    }
     callback(state.tabStopId);
     return true;
   };
@@ -220,7 +230,7 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
    * controlled React hook, still types; the same event object is only counted once.
    */
   const getTargetId = (event: KeyboardEvent): string | null => {
-    if (state.destroyed) return null;
+    if (state.destroyed || isEditingKey(event)) return null;
     measure.startFrame();
     return getLayoutTargetId(event) ?? getTypeaheadTargetId(event);
   };
