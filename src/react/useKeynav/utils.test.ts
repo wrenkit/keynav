@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KeynavLayout } from '@core/enums';
+import { createSelection } from '@core/selection';
 import { createTypeahead } from '@core/typeahead';
 import {
   areCoreOptionsEqual,
@@ -58,6 +59,7 @@ describe('toCoreOptions', () => {
       columns: 2,
       getItemText,
       typeaheadHandler: createTypeahead,
+      selectionHandler: createSelection,
     });
   });
 
@@ -72,6 +74,20 @@ describe('toCoreOptions', () => {
     const typeaheadHandler = () => createTypeahead();
     expect(toCoreOptions({ ids: IDS, typeaheadHandler }).typeaheadHandler).toBe(
       typeaheadHandler,
+    );
+  });
+
+  it('adds createSelection as the selectionHandler when none is passed', () => {
+    expect(toCoreOptions({ ids: IDS }).selectionHandler).toBe(createSelection);
+    expect(
+      toCoreOptions({ ids: IDS, selectionHandler: undefined }).selectionHandler,
+    ).toBe(createSelection);
+  });
+
+  it('keeps a selectionHandler that is passed', () => {
+    const selectionHandler = (ids: readonly string[]) => createSelection(ids);
+    expect(toCoreOptions({ ids: IDS, selectionHandler }).selectionHandler).toBe(
+      selectionHandler,
     );
   });
 

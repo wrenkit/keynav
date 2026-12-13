@@ -6,6 +6,7 @@ import {
   useKeynavGridExample,
   useKeynavListExample,
   useKeynavKeysExample,
+  useKeynavSelectionCoreExample,
   useKeynavSelectionExample,
   useKeynavSpatialExample,
   useKeynavTypeaheadCoreExample,
@@ -42,6 +43,7 @@ Pass the ids of your items in document order. Spread `containerProps` on the ele
 - `focusedId`, `defaultFocusedId` and `onFocusedIdChange`: controlled and uncontrolled focus.
 - `selection`: `KeynavSelection.None` (the default), `KeynavSelection.Single` or `KeynavSelection.Multiple`. See below.
 - `selectionFollowsFocus`, `selectedIds`, `defaultSelectedIds` and `onSelectedIdsChange`: see below.
+- `selectionHandler`: the selection code, `createSelection` from `@wrenkit/keynav/selection`. `useKeynav` passes it for you, so you only set it to use your own. `createKeynav` from the core has no selection until you pass it.
 
 <Source code={useKeynavGridExample} language='tsx' />
 
@@ -108,6 +110,10 @@ Set `selection` to let items be selected. `useKeynav` then returns `selectedIds`
 `aria-selected` is only valid on some roles. Use `role='option'` inside `role='listbox'` (with `aria-multiselectable` for multiple selection), `gridcell` or `row` inside `role='grid'`, or `tab`, and not on the buttons of a toolbar. The Playground switches its list to a listbox when selection is on.
 
 <Source code={useKeynavSelectionExample} language='tsx' />
+
+**Where the code lives.** Selection ships in its own entry, `@wrenkit/keynav/selection`, so the core stays small. `useKeynav` from `@wrenkit/keynav` includes it, so React users do nothing; with `selection` left unset or none it is never used, but its code is still in the `@wrenkit/keynav` bundle. To leave it out, build on `@wrenkit/keynav/core`. With `createKeynav` you opt in by passing `createSelection` as `selectionHandler`; without it nothing can be selected, whatever `selection` says: `selectedIds` stays empty and `select`, `selectAll` and `clearSelection` do nothing. The handler is called once when the controller is created; if you change it later, the current selection moves to the new one, and removing it drops the selection.
+
+<Source code={useKeynavSelectionCoreExample} language='ts' />
 
 ### Controlled focus
 

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect } from 'react';
+import { createSelection } from '@core/selection';
 import { createTypeahead } from '@core/typeahead';
 import type { UseKeynavCoreOptions, UseKeynavOptions } from './types';
 
@@ -24,8 +25,10 @@ export function getInitialFocusedId(options: UseKeynavOptions): string | null {
 
 /**
  * The options for the core controller, without the focus options the hook owns, and with
- * `createTypeahead` as the `typeaheadHandler` unless one is passed. The React root carries the
- * typeahead code so typeahead stays on by default; `typeahead: false` turns it off.
+ * `createTypeahead` as the `typeaheadHandler` and `createSelection` as the `selectionHandler`
+ * unless they are passed. The React root carries the typeahead and selection code so both work
+ * by default; `typeahead: false` turns typeahead off, and selection stays off until `selection`
+ * is set.
  */
 export function toCoreOptions(options: UseKeynavOptions): UseKeynavCoreOptions {
   const {
@@ -34,7 +37,11 @@ export function toCoreOptions(options: UseKeynavOptions): UseKeynavCoreOptions {
     onFocusedIdChange: _onFocusedIdChange,
     ...core
   } = options;
-  return { ...core, typeaheadHandler: core.typeaheadHandler ?? createTypeahead };
+  return {
+    ...core,
+    typeaheadHandler: core.typeaheadHandler ?? createTypeahead,
+    selectionHandler: core.selectionHandler ?? createSelection,
+  };
 }
 
 function isSameOptionValue(previous: unknown, next: unknown): boolean {

@@ -6,6 +6,7 @@ import { KeyboardKey } from '@keys/KeyboardKey';
 import { Direction, KeynavLayout, KeynavSelection, SelectMode } from '@core/enums';
 import { MASONRY } from '@core/layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
 import { getSpatialTargetId } from '@spatial';
+import { createSelection } from '@core/selection';
 import { createTypeahead } from '@core/typeahead';
 import type { Typeahead } from '@core/typeahead';
 import type { Keynav } from '@core/createKeynav';
@@ -796,6 +797,28 @@ describe('selection', () => {
       />,
     );
     expect(selected()).toEqual(['false', 'false', 'true']);
+  });
+
+  it('passes createSelection to the controller as the selectionHandler', () => {
+    const createKeynav = vi.mocked(keynavModule.createKeynav);
+    createKeynav.mockClear();
+    render(<Collection ids={IDS} selection={KeynavSelection.Single} />);
+    expect(createKeynav).toHaveBeenCalledTimes(1);
+    expect(createKeynav.mock.calls[0][0].selectionHandler).toBe(createSelection);
+  });
+
+  it('lets a selectionHandler of your own replace the default', () => {
+    const selectionHandler = vi.fn(createSelection);
+    render(
+      <Collection
+        ids={IDS}
+        selection={KeynavSelection.Multiple}
+        defaultSelectedIds={['b']}
+        selectionHandler={selectionHandler}
+      />,
+    );
+    expect(selectionHandler).toHaveBeenCalledExactlyOnceWith(['b']);
+    expect(latest.selectedIds).toEqual(['b']);
   });
 
   it('keeps selection working under Strict Mode', () => {

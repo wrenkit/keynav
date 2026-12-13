@@ -125,3 +125,16 @@ export function Mailboxes({ items, label }: { items: { id: string; label: string
   );
 }
 `;
+
+export const useKeynavSelectionCoreExample = `import { createKeynav, KeynavSelection } from '@wrenkit/keynav/core';
+import { createSelection } from '@wrenkit/keynav/selection';
+
+// Selection is its own entry. useKeynav from '@wrenkit/keynav' passes it for you; with
+// createKeynav you opt in by passing the handler.
+const keynav = createKeynav({
+  ids,
+  selection: KeynavSelection.Multiple,
+  selectionHandler: createSelection,
+  defaultSelectedIds: [],
+});
+`;
