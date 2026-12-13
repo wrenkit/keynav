@@ -1,12 +1,5 @@
-import {
-  A11Y_REPORT_TYPE,
-  AXE_DID_NOT_RUN_MESSAGE,
-  BLOCKING_IMPACTS,
-  LOG_INDENT,
-  NODES_WORD,
-  NODE_WORD,
-} from './constants';
-import type { AxeResult, AxeViolation, StoryReport, ViolationSplit } from './types';
+import { BLOCKING_IMPACTS, LOG_INDENT, NODES_WORD, NODE_WORD } from './constants';
+import type { AxeViolation, ViolationSplit } from './types';
 
 /** Whether a violation fails the run: its impact is serious or critical. */
 export function isBlocking({ impact }: AxeViolation): boolean {
@@ -35,37 +28,17 @@ export function formatViolations(storyId: string, violations: AxeViolation[]): s
   return [storyId, ...violations.map(formatViolation)].join('\n');
 }
 
-function isAxeResult(result: unknown): result is AxeResult {
-  return (
-    typeof result === 'object' &&
-    result !== null &&
-    Array.isArray((result as AxeResult).violations)
-  );
-}
-
 /**
- * The axe result the Storybook a11y addon put in the story's reports. Throws when there is none,
- * or when the report carries an error, so a check that did not run is never read as a pass.
- */
-export function findAxeResult(reports: StoryReport[]): AxeResult {
-  const report = reports.find(({ type }) => type === A11Y_REPORT_TYPE);
-  const error = (report?.result as { error?: unknown } | undefined)?.error;
-  if (error) throw error instanceof Error ? error : new Error(String(error));
-  if (!report || !isAxeResult(report.result)) throw new Error(AXE_DID_NOT_RUN_MESSAGE);
-  return report.result;
-}
-
-/**
- * Checks the reports of one finished story. Moderate, minor and unrated violations are passed to
+ * Checks the violations found in one story. Moderate, minor and unrated violations are passed to
  * `log` as one block; any serious or critical violation throws an error that names the story and
- * lists only those violations. Throws too when axe did not run (see {@link findAxeResult}).
+ * lists only those violations.
  */
-export function checkAxeReports(
+export function checkAxeViolations(
   storyId: string,
-  reports: StoryReport[],
+  violations: AxeViolation[],
   log: (message: string) => void,
 ): void {
-  const { blocking, reported } = splitViolations(findAxeResult(reports).violations);
+  const { blocking, reported } = splitViolations(violations);
   if (reported.length > 0) log(formatViolations(storyId, reported));
   if (blocking.length > 0) throw new Error(formatViolations(storyId, blocking));
 }

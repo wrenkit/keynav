@@ -173,6 +173,7 @@
     "@vitest/browser": "5.1.2",
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
+    "axe-core": "4.14.1",
     "commitizen": "^6.0.0",
     "cz-conventional-changelog": "^6.1.1",
     "eslint": "latest",
