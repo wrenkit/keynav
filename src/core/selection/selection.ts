@@ -43,31 +43,31 @@ export function createSelection(initialIds: readonly string[] = []): Selection {
     },
     handleKey(event, targetId, context) {
       const { ids, selection, selectionModel, currentId } = context;
-      if (
-        selection !== KeynavSelection.Multiple ||
-        selectionModel === SelectionModel.Toggle
-      ) {
+      if (selection !== KeynavSelection.Multiple) return undefined;
+      const toggleModel = selectionModel === SelectionModel.Toggle;
+      const toggleModifier = isToggleModifier(event);
+      const range = isRangeModifier(event);
+      /** The range from the anchor, or from the item the key starts from when there is none. */
+      const selectRange = (id: string) => {
+        if (anchorId === null || !ids.includes(anchorId)) anchorId = currentId;
+        return unit.select(id, SelectMode.Range, context);
+      };
+      if (targetId !== null) {
+        if (toggleModifier) return toggleModel ? undefined : selectedIds;
+        if (range) return selectRange(targetId);
+        return toggleModel
+          ? undefined
+          : unit.select(targetId, SelectMode.Replace, context);
+      }
+      if (!toggleModel && isSelectAllKey(event)) return unit.selectAll(context);
+      // Space is read from `code`: `key` is a plain space character.
+      if (event.code !== KeyboardKey.Space || event.altKey || currentId === null) {
         return undefined;
       }
-      if (targetId !== null) {
-        if (isToggleModifier(event)) return selectedIds;
-        if (!isRangeModifier(event))
-          return unit.select(targetId, SelectMode.Replace, context);
-        if (anchorId === null || !ids.includes(anchorId)) anchorId = currentId;
-        return unit.select(targetId, SelectMode.Range, context);
-      }
-      if (isSelectAllKey(event)) return unit.selectAll(context);
-      // Space is read from `code`: `key` is a plain space character.
-      const toggles = isToggleModifier(event) || isRangeModifier(event);
-      if (
-        event.code === KeyboardKey.Space &&
-        !event.altKey &&
-        toggles &&
-        currentId !== null
-      ) {
-        return unit.select(currentId, SelectMode.Toggle, context);
-      }
-      return undefined;
+      if (toggleModel && range && !toggleModifier) return selectRange(currentId);
+      return toggleModel || range || toggleModifier
+        ? unit.select(currentId, SelectMode.Toggle, context)
+        : undefined;
     },
     selectAll({ ids, disabled, selection }) {
       return selection === KeynavSelection.Multiple
