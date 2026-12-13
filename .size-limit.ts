@@ -47,6 +47,12 @@ const config: SizeLimitConfig = [
     gzip: true,
     limit: '1000 B',
   },
+  {
+    name: 'use-focus-trap (@wrenkit/keynav/use-focus-trap)',
+    path: 'dist/use-focus-trap.js',
+    gzip: true,
+    limit: '1250 B',
+  },
 ];
 
 export default config;
