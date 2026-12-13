@@ -60,7 +60,7 @@ const SUBPATHS = [
   {
     specifier: '@wrenkit/keynav/core',
     exportsByName: CORE_ENUMS,
-    functionNames: ['createFocusTrap', 'createKeynav'],
+    functionNames: ['createKeynav'],
     files: 'core',
     client: false,
   },
@@ -99,6 +99,13 @@ const SUBPATHS = [
     exportsByName: {},
     functionNames: ['createSelection'],
     files: 'selection',
+    client: false,
+  },
+  {
+    specifier: '@wrenkit/keynav/trap',
+    exportsByName: {},
+    functionNames: ['createFocusTrap'],
+    files: 'trap',
     client: false,
   },
 ];
@@ -361,22 +368,22 @@ for (const file of ['typeahead.js', 'typeahead.cjs']) {
   });
 }
 
-// The focus trap is exported from the core entry only. Nothing in createKeynav imports it, so
-// the React root, which is built from createKeynav, must not carry it, and a bundler can drop it
-// from an app that imports createKeynav alone. These names only exist in the trap unit.
+// The focus trap ships in its own entry, so neither the core entry nor the React root may carry
+// it, and an app that imports createKeynav alone gets none of it. These names only exist in the
+// trap unit.
 const TRAP_CODE_PATTERN = /\b(createFocusTrap|getTabbables|createTrapStack)\b/;
 
 const TRAP_SELECTOR_PATTERN = /audio\[controls\]/;
 
-for (const file of ['core.js', 'core.cjs']) {
-  test(`dist/${file} contains the focus trap code`, async () => {
-    assert.equal(TRAP_CODE_PATTERN.test(await readWithChunks(file)), true);
+for (const file of ['core.js', 'core.cjs', 'index.js', 'index.cjs']) {
+  test(`dist/${file} and its chunks contain no focus trap code`, async () => {
+    assert.equal(TRAP_CODE_PATTERN.test(await readWithChunks(file)), false);
   });
 }
 
-for (const file of ['index.js', 'index.cjs']) {
-  test(`dist/${file} and its chunks contain no focus trap code`, async () => {
-    assert.equal(TRAP_CODE_PATTERN.test(await readWithChunks(file)), false);
+for (const file of ['trap.js', 'trap.cjs']) {
+  test(`dist/${file} contains the focus trap code`, async () => {
+    assert.equal(TRAP_CODE_PATTERN.test(await readWithChunks(file)), true);
   });
 }
 
