@@ -3,6 +3,7 @@ export { ITEM_ID_ATTRIBUTE } from './constants';
 export {
   chord,
   click,
+  clickWith,
   expectFocusAt,
   expectSelection,
   expectSingleTabStop,

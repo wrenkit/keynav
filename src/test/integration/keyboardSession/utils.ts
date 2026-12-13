@@ -113,3 +113,26 @@ export function expectSelection(
   expect(snapshot.selectableIds).toEqual(snapshot.ids);
   expect(snapshot.selectedIds).toEqual(selectedIds);
 }
+
+/**
+ * Clicks the item with this id while holding modifiers, the way a Ctrl click or a Shift click is
+ * made, releases them, then asserts the single tab stop and returns the snapshot.
+ */
+export async function clickWith(
+  user: UserEvent,
+  container: HTMLElement,
+  id: string,
+  ...modifiers: KeyModifier[]
+): Promise<CollectionSnapshot> {
+  const held = modifiers.map((modifier) => `{${modifier}>}`).join('');
+  const released = [...modifiers]
+    .reverse()
+    .map((modifier) => `{/${modifier}}`)
+    .join('');
+  await user.keyboard(held);
+  try {
+    return await click(user, container, id);
+  } finally {
+    await user.keyboard(released);
+  }
+}
