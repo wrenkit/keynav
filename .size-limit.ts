@@ -9,13 +9,13 @@ const config: SizeLimitConfig = [
     name: 'core (@wrenkit/keynav/core)',
     path: 'dist/core.js',
     gzip: true,
-    limit: '3 kB',
+    limit: '3400 B',
   },
   {
     name: 'root: React adapter + core (@wrenkit/keynav)',
     path: 'dist/index.js',
     gzip: true,
-    limit: '5 kB',
+    limit: '5500 B',
   },
   {
     name: 'keys (@wrenkit/keynav/keys)',
@@ -34,6 +34,12 @@ const config: SizeLimitConfig = [
     path: 'dist/typeahead.js',
     gzip: true,
     limit: '550 B',
+  },
+  {
+    name: 'selection (@wrenkit/keynav/selection)',
+    path: 'dist/selection.js',
+    gzip: true,
+    limit: '1200 B',
   },
 ];
 

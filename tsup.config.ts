@@ -24,6 +24,7 @@ const frameworkAgnosticOptions: Options = {
     keys: 'src/keys/index.ts',
     spatial: 'src/spatial/index.ts',
     typeahead: 'src/typeahead/index.ts',
+    selection: 'src/selection/index.ts',
   },
   clean: false,
 };

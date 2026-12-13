@@ -93,6 +93,13 @@ const SUBPATHS = [
     files: 'typeahead',
     client: false,
   },
+  {
+    specifier: '@wrenkit/keynav/selection',
+    exportsByName: {},
+    functionNames: ['createSelection'],
+    files: 'selection',
+    client: false,
+  },
 ];
 
 const FORMATS = [
@@ -277,6 +284,56 @@ for (const { name, load } of FORMATS) {
       if (original) Object.defineProperty(globalThis, 'navigator', original);
       else Reflect.deleteProperty(globalThis, 'navigator');
     }
+  });
+}
+
+for (const { name, load } of FORMATS) {
+  const ITEMS = ['a', 'b', 'c', 'd'];
+
+  test(`${name} the selection entry plugs into a core controller`, async () => {
+    const { createKeynav } = await load('@wrenkit/keynav/core');
+    const { createSelection } = await load('@wrenkit/keynav/selection');
+    const keynav = createKeynav({
+      ids: ITEMS,
+      selection: 'multiple',
+      selectionHandler: createSelection,
+    });
+    keynav.select('b', 'replace');
+    keynav.select('d', 'range');
+    assert.deepEqual(keynav.selectedIds, ['b', 'c', 'd']);
+    keynav.destroy();
+  });
+
+  test(`${name} a core controller without the selection handler selects nothing`, async () => {
+    const { createKeynav } = await load('@wrenkit/keynav/core');
+    const keynav = createKeynav({ ids: ITEMS, selection: 'multiple' });
+    keynav.select('b', 'replace');
+    keynav.selectAll();
+    assert.deepEqual(keynav.selectedIds, []);
+    keynav.destroy();
+  });
+}
+
+// Selection ships in its own entry, and the React root carries it as its default. These names
+// only exist in the selection unit.
+const SELECTION_CODE_PATTERN =
+  /\b(createSelection|pruneSelection|getRangeIds|getOrderedIds|canSelect)\b/;
+
+for (const file of ['core.js', 'core.cjs']) {
+  test(`dist/${file} and its chunks contain no selection code`, async () => {
+    assert.equal(SELECTION_CODE_PATTERN.test(await readWithChunks(file)), false);
+  });
+}
+
+for (const file of ['index.js', 'index.cjs']) {
+  test(`dist/${file} carries the selection code the React root injects by default`, async () => {
+    assert.equal(SELECTION_CODE_PATTERN.test(await readWithChunks(file)), true);
+  });
+}
+
+for (const file of ['selection.js', 'selection.cjs']) {
+  test(`dist/${file} contains the selection code`, async () => {
+    assert.equal(SELECTION_CODE_PATTERN.test(await readWithChunks(file)), true);
   });
 }
 
