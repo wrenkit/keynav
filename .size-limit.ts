@@ -41,6 +41,12 @@ const config: SizeLimitConfig = [
     gzip: true,
     limit: '1200 B',
   },
+  {
+    name: 'trap (@wrenkit/keynav/trap)',
+    path: 'dist/trap.js',
+    gzip: true,
+    limit: '1000 B',
+  },
 ];
 
 export default config;
