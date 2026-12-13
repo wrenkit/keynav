@@ -1,4 +1,4 @@
-import type { KeynavSelection, SelectMode } from '../enums';
+import type { KeynavSelection, SelectionModel, SelectMode } from '../enums';
 
 /**
  * What a selection change reads from the collection.
@@ -10,6 +10,19 @@ export interface SelectionContext {
   disabled: ReadonlySet<string>;
   /** How many items can be selected. */
   selection: KeynavSelection;
+}
+
+/**
+ * What a key press reads from the collection, on top of {@link SelectionContext}.
+ */
+export interface SelectionKeyContext extends SelectionContext {
+  /** The selection model. Defaults to {@link SelectionModel.Replace}. */
+  selectionModel?: SelectionModel;
+  /**
+   * The item the key press starts from: the focused item, or the one in the tab order when
+   * nothing is focused. `null` when no item is enabled.
+   */
+  currentId: string | null;
 }
 
 /**
@@ -35,6 +48,23 @@ export interface Selection {
    *   the anchor stays. With no anchor in the list this is a replace.
    */
   select(id: string, mode: SelectMode, context: SelectionContext): readonly string[];
+  /**
+   * The selected ids a key press asks for in the replace model of multiple selection, or
+   * `undefined` when the key is not a selection key or the model does not use it (single and
+   * none selection, and the toggle model). `targetId` is the item focus moves to, or `null` for
+   * a key that does not move focus. Like `select`, it only proposes, and sets the anchor.
+   *
+   * | Key | Result |
+   * | --- | --- |
+   * | A movement key | Only the target; with Shift, the range from the anchor (or from `currentId` when there is none) to the target; with the toggle modifier (Cmd on macOS, Ctrl elsewhere), the current selection |
+   * | Toggle modifier + A | Every enabled id |
+   * | Toggle modifier + Space, or Shift + Space | Toggles `currentId` and makes it the anchor |
+   */
+  handleKey(
+    event: KeyboardEvent,
+    targetId: string | null,
+    context: SelectionKeyContext,
+  ): readonly string[] | undefined;
   /** Every enabled id in multiple mode, the current ids otherwise. The anchor stays. */
   selectAll(context: SelectionContext): readonly string[];
   /** No ids, and the anchor is forgotten. */
