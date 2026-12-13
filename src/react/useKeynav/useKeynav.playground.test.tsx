@@ -374,13 +374,26 @@ describe('Playground story: selection', () => {
     expect(selectedLabels()).toEqual([items[2].label]);
   });
 
-  it('marks the listbox multiselectable in multiple mode, where focus does not select', async () => {
-    const user = userEvent.setup();
+  it('marks the listbox multiselectable in multiple mode', () => {
     render(<Playground selection={KeynavSelection.Multiple} />);
     expect(screen.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true');
+    expect(selectedLabels()).toEqual([]);
+  });
+
+  it('selects with the keys in multiple mode: arrows replace, Shift extends a range', async () => {
+    const user = userEvent.setup();
+    render(<Playground selection={KeynavSelection.Multiple} />);
     await user.tab();
     await user.keyboard(keyboard(KeyboardKey.ArrowDown));
-    expect(selectedLabels()).toEqual([]);
+    expect(selectedLabels()).toEqual([SECOND.label]);
+    await user.keyboard(`{Shift>}${keyboard(KeyboardKey.ArrowDown)}{/Shift}`);
+    expect(selectedLabels()).toEqual([SECOND.label, items[2].label]);
+    const readouts = screen.getAllByRole('status');
+    expect(readouts[1]).toHaveTextContent(
+      `${selectedReadout.label}: ${SECOND.id}, ${items[2].id}`,
+    );
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(selectedLabels()).toEqual([items[3].label]);
   });
 
   it('puts aria-selected on grid cells', async () => {

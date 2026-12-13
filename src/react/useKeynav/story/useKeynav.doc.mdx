@@ -42,6 +42,7 @@ Pass the ids of your items in document order. Spread `containerProps` on the ele
 - `disabledIds`: ids that keep their place but never receive focus.
 - `focusedId`, `defaultFocusedId` and `onFocusedIdChange`: controlled and uncontrolled focus.
 - `selection`: `KeynavSelection.None` (the default), `KeynavSelection.Single` or `KeynavSelection.Multiple`. See below.
+- `selectionModel`: `SelectionModel.Replace` (the default) is the desktop model described below. `SelectionModel.Toggle` makes no key change the selection yet.
 - `selectionFollowsFocus`, `selectedIds`, `defaultSelectedIds` and `onSelectedIdsChange`: see below.
 - `selectionHandler`: the selection code, `createSelection` from `@wrenkit/keynav/selection`. `useKeynav` passes it for you, so you only set it to use your own. `createKeynav` from the core has no selection until you pass it.
 
@@ -105,9 +106,27 @@ Set `selection` to let items be selected. `useKeynav` then returns `selectedIds`
 - **Selection follows focus** by default in single mode: moving focus replaces the selection with the focused item. Turn it off with `selectionFollowsFocus: false`, or on for multiple selection, where it replaces the whole selection. The first item focused through `defaultFocusedId` is selected the same way and wins over `defaultSelectedIds`.
 - **Controlled and uncontrolled**: pass `defaultSelectedIds` for a selection the hook owns, read once when it is created. Pass `selectedIds` to own it yourself: every change is sent to `onSelectedIdsChange` and the selection only changes when you pass the new ids back. The anchor is always kept by the hook.
 - **When the items change**, ids that left `ids` are removed from the selection, single selection keeps its first id and `selection: None` clears it. `onSelectedIdsChange` is called with the result, also for a controlled selection.
-- **Keys and pointer gestures** (Shift and Ctrl or Cmd clicks, Shift+Arrow, Ctrl+A) are not wired yet. Until they are, call `select` and `selectAll` from your own handlers; `@wrenkit/keynav/keys` has the predicates.
+- **Pointer gestures** (Shift and Ctrl or Cmd clicks) are not wired yet. Until they are, call `select` and `selectAll` from your own click handlers; `@wrenkit/keynav/keys` has the predicates.
 
 `aria-selected` is only valid on some roles. Use `role='option'` inside `role='listbox'` (with `aria-multiselectable` for multiple selection), `gridcell` or `row` inside `role='grid'`, or `tab`, and not on the buttons of a toolbar. The Playground switches its list to a listbox when selection is on.
+
+#### Selection keys
+
+In multiple selection with the replace model (the default), these keys change the selection. `Mod` is Cmd on macOS and Ctrl everywhere else.
+
+| Key                              | Result                                                                                                                                         |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Arrow, Home, End (and typeahead) | Moves focus and replaces the selection with the focused item, which becomes the anchor                                                         |
+| Shift + Arrow, Home or End       | Moves focus and selects the range, in id order, from the anchor to the new item. With no anchor, the range starts at the item focus moved from |
+| Mod + Arrow, Home or End         | Moves focus only; the selection and the anchor stay                                                                                            |
+| Mod + Space, or Shift + Space    | Toggles the focused item and makes it the anchor                                                                                               |
+| Mod + A                          | Selects every enabled item                                                                                                                     |
+
+The range follows the order of `ids`, in every layout: in a grid it is the ids between the anchor and the new cell, not a rectangle. Disabled items are never selected. Plain Space does nothing here. Single selection uses `selectionFollowsFocus` instead, and the toggle model has no key behavior yet. Only the toggle modifier of the platform counts: on macOS, Ctrl+Arrow is a plain move, and on other systems Cmd (Meta) is.
+
+With `selectionFollowsFocus` on, the keys above still decide for key presses, and a focus move that comes from `setFocusedId` replaces the selection.
+
+With controlled focus, `useKeynav` applies the selection keys on the key press, before the parent decides where focus goes. In your own host, call `handleSelectionKey` on the core controller the same way.
 
 <Source code={useKeynavSelectionExample} language='tsx' />
 
