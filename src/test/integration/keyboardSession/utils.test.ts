@@ -6,12 +6,15 @@ import { KeyModifier } from './enums';
 import {
   chord,
   click,
+  clickElement,
   clickWith,
   expectFocusAt,
   expectSelection,
   expectSingleTabStop,
   press,
   readCollection,
+  tab,
+  type,
 } from './utils';
 
 function render(html: string): HTMLElement {
@@ -247,5 +250,70 @@ describe('clickWith', () => {
     ).rejects.toThrow();
     await click(user, container, 'a');
     expect(seen).toEqual([false]);
+  });
+});
+
+describe('tab', () => {
+  it('moves focus with Tab and with Shift+Tab, then returns the snapshot', async () => {
+    const container = render(
+      `${item('a', 'tabindex="0"')}<button id="next">next</button>`,
+    );
+    const user = userEvent.setup();
+    container.querySelectorAll('button')[0].focus();
+    await tab(user, container);
+    expect(document.activeElement?.id).toBe('next');
+    const back = await tab(user, container, true);
+    expect(back.focusedId).toBe('a');
+  });
+
+  it('fails when the collection has no single tab stop afterwards', async () => {
+    const container = render(item('a', 'tabindex="-1"'));
+    await expect(tab(userEvent.setup(), container)).rejects.toThrow();
+  });
+});
+
+describe('type', () => {
+  it('sends every character as its own key and asserts after each', async () => {
+    const container = render(`${item('a', 'tabindex="0"')}<input />`);
+    const user = userEvent.setup();
+    container.querySelector('input')?.focus();
+    const keys: string[] = [];
+    container.addEventListener('keydown', (event) => keys.push(event.key));
+    await type(user, container, 'a b');
+    expect(keys).toEqual(['a', ' ', 'b']);
+    expect(container.querySelector('input')).toHaveValue('a b');
+  });
+
+  it('fails after the first key when the tab stop is lost', async () => {
+    const container = render(`${item('a', 'tabindex="0"')}<input />`);
+    const user = userEvent.setup();
+    container.querySelector('input')?.focus();
+    container.addEventListener('keydown', () => {
+      container.querySelector('button')?.setAttribute('tabindex', '-1');
+    });
+    await expect(type(user, container, 'ab')).rejects.toThrow();
+  });
+
+  it('refuses empty text, which would assert nothing', async () => {
+    const container = render(item('a', 'tabindex="0"'));
+    await expect(type(userEvent.setup(), container, '')).rejects.toThrow(
+      /nothing to type/,
+    );
+  });
+});
+
+describe('clickElement', () => {
+  it('clicks the element, which need not be an item, then asserts the tab stop', async () => {
+    const container = render(`${item('a', 'tabindex="0"')}<input />`);
+    const input = container.querySelector('input') as HTMLInputElement;
+    const snapshot = await clickElement(userEvent.setup(), container, input);
+    expect(input).toHaveFocus();
+    expect(snapshot.tabStopIds).toEqual(['a']);
+  });
+
+  it('fails when the collection has no single tab stop afterwards', async () => {
+    const container = render(`${item('a', 'tabindex="-1"')}<input />`);
+    const input = container.querySelector('input') as HTMLInputElement;
+    await expect(clickElement(userEvent.setup(), container, input)).rejects.toThrow();
   });
 });

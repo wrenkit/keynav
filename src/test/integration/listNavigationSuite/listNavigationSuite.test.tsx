@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KeyboardKey } from '@keys/KeyboardKey';
 import { KeynavLayout } from '@react';
-import { press, readCollection } from '../keyboardSession';
+import { press, readCollection, tab } from '../keyboardSession';
 import {
   disableItems,
   FRUIT_IDS,
@@ -35,7 +35,7 @@ describe('list: roving tab stop', () => {
     const { list, user, after, enter } = setup();
     await enter();
     expect(readCollection(list).focusedId).toBe(FIRST);
-    await user.tab();
+    await tab(user, list);
     expect(after).toHaveFocus();
     expect(readCollection(list).focusedId).toBeNull();
   });
@@ -45,9 +45,9 @@ describe('list: roving tab stop', () => {
     await enter();
     await press(user, list, key(KeyboardKey.ArrowDown));
     await press(user, list, key(KeyboardKey.ArrowDown));
-    await user.tab();
+    await tab(user, list);
     expect(after).toHaveFocus();
-    await user.tab({ shift: true });
+    await tab(user, list, true);
     const snapshot = readCollection(list);
     expect(snapshot.focusedId).toBe(FRUIT_IDS[2]);
     expect(snapshot.tabStopIds).toEqual([FRUIT_IDS[2]]);

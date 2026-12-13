@@ -11,6 +11,7 @@ import { Listbox } from '../Listbox';
 import type { ListboxItem, ListboxProps } from '../Listbox';
 import { Masonry } from '../Masonry';
 import type { MasonryProps } from '../Masonry';
+import { expectSingleTabStop } from '../keyboardSession';
 import { AFTER_LABEL, BEFORE_LABEL } from './constants';
 import type { RenderedCollection, RenderedDialog } from './types';
 
@@ -41,15 +42,17 @@ function renderBetween(
   );
   const user = userEvent.setup(userOptions);
   const before = screen.getByRole('button', { name: BEFORE_LABEL });
+  const list = screen.getByRole(role);
   return {
     ...result,
     user,
-    list: screen.getByRole(role),
+    list,
     before,
     after: screen.getByRole('button', { name: AFTER_LABEL }),
     enter: async () => {
       before.focus();
       await user.tab();
+      expectSingleTabStop(list);
     },
   };
 }

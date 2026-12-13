@@ -4,11 +4,13 @@ import { KeyboardKey } from '@keys/KeyboardKey';
 import { KeynavSelection, SelectionModel } from '@react';
 import {
   chord,
+  clickElement,
   expectFocusAt,
   expectSelection,
   KeyModifier,
   press,
   readCollection,
+  type,
 } from '../keyboardSession';
 import { FRUIT_IDS, FRUIT_ITEMS, LISTBOX_LABEL, renderListbox } from '../fixtures';
 import type { ListboxProps } from '../Listbox';
@@ -62,8 +64,8 @@ describe('pause while editing: a text field inside an item', () => {
     const { list, field, user, enter } = setup();
     await enter();
     await press(user, list, chord(ArrowDown));
-    await user.click(field);
-    await user.keyboard(TYPED_TEXT);
+    await clickElement(user, list, field);
+    await type(user, list, TYPED_TEXT);
     expect(field).toHaveValue(TYPED_TEXT);
     expect(field).toHaveFocus();
     expect(readCollection(list).tabStopIds).toEqual([APRICOT]);
@@ -73,7 +75,7 @@ describe('pause while editing: a text field inside an item', () => {
     const { list, field, user, enter } = setup();
     await enter();
     await press(user, list, chord(ArrowDown));
-    await user.click(field);
+    await clickElement(user, list, field);
     const snapshot = await press(user, list, chord(key));
     expect(field).toHaveFocus();
     expect(snapshot.focusedId).toBeNull();
@@ -84,7 +86,7 @@ describe('pause while editing: a text field inside an item', () => {
     const { list, field, user, enter, onActivate, onRename, onMenu } = setup();
     await enter();
     await press(user, list, chord(ArrowDown));
-    await user.click(field);
+    await clickElement(user, list, field);
     await press(user, list, chord(Enter));
     await press(user, list, chord(F2));
     await press(user, list, chord(ContextMenu));
@@ -98,7 +100,7 @@ describe('pause while editing: a text field inside an item', () => {
     const prevented = watchPrevented();
     await enter();
     await press(user, list, chord(ArrowDown));
-    await user.click(field);
+    await clickElement(user, list, field);
     prevented.clear();
     await press(user, list, chord(ArrowDown));
     await press(user, list, chord(Home));
@@ -112,8 +114,8 @@ describe('pause while editing: a text field inside an item', () => {
     const { list, field, user, enter } = setup();
     await enter();
     await press(user, list, chord(ArrowDown));
-    await user.click(field);
-    await user.keyboard('b');
+    await clickElement(user, list, field);
+    await type(user, list, 'b');
     act(() => {
       list.querySelector<HTMLElement>(`[data-item-id="${APRICOT}"]`)?.focus();
     });
@@ -130,7 +132,7 @@ describe('pause while editing: a text field inside an item', () => {
     await press(user, list, chord(ArrowDown));
     // Focus moves the way the docs describe a rename: the app focuses its own field.
     act(() => field.focus());
-    await user.keyboard(' ');
+    await press(user, list, ' ');
     expectSelection(await press(user, list, chord('a', KeyModifier.Control)), []);
     expectSelection(await press(user, list, chord(ArrowDown, KeyModifier.Shift)), []);
     expect(field).toHaveFocus();
@@ -141,7 +143,7 @@ describe('pause while editing: a text field inside an item', () => {
     const prevented = watchPrevented();
     await enter();
     await press(user, list, chord(ArrowDown));
-    await user.click(field);
+    await clickElement(user, list, field);
     prevented.clear();
     await press(user, list, chord(Escape));
     expect(prevented.get(Escape)).toEqual([false]);
@@ -151,7 +153,7 @@ describe('pause while editing: a text field inside an item', () => {
     const { list, field, user, enter, onActivate } = setup();
     await enter();
     await press(user, list, chord(ArrowDown));
-    await user.click(field);
+    await clickElement(user, list, field);
     await press(user, list, chord(ArrowDown));
     act(() => {
       list.querySelector<HTMLElement>(`[data-item-id="${APRICOT}"]`)?.focus();
@@ -167,7 +169,7 @@ describe('pause while editing: input types', () => {
     const { list, field, user, enter } = setup({}, type);
     await enter();
     await press(user, list, chord(ArrowDown));
-    await user.click(field);
+    await clickElement(user, list, field);
     await press(user, list, chord(ArrowDown));
     expect(field).toHaveFocus();
   });
@@ -178,7 +180,7 @@ describe('pause while editing: input types', () => {
       const { list, field, user, enter } = setup({}, type);
       await enter();
       await press(user, list, chord(ArrowDown));
-      await user.click(field);
+      await clickElement(user, list, field);
       expect(field).toHaveFocus();
       const snapshot = await press(user, list, chord(ArrowDown));
       expectFocusAt(snapshot, BANANA);

@@ -11,6 +11,8 @@ export interface DialogListProps {
   list: ListboxProps;
   /** Whether closing returns focus to the opener. Defaults to the hook's default, `true`. */
   returnFocus?: boolean;
+  /** Whether Escape leaves the dialog open, as an app that ignores `onDismiss` would. */
+  keepOpenOnDismiss?: boolean;
   /** Called each time Escape reaches the dialog, before it closes. */
   onDismiss?: () => void;
 }
