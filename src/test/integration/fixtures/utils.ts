@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { Options as UserEventOptions } from '@testing-library/user-event';
 import { createElement, Fragment } from 'react';
 import { Listbox } from '../Listbox';
 import type { ListboxItem, ListboxProps } from '../Listbox';
@@ -17,7 +18,10 @@ export function disableItems(items: ListboxItem[], ids: string[]): ListboxItem[]
  * Renders the listbox between a button before and a button after, so a test can Tab in and out,
  * and sets up a user. The listbox is the one `role="listbox"` element.
  */
-export function renderListbox(props: ListboxProps): RenderedListbox {
+export function renderListbox(
+  props: ListboxProps,
+  userOptions?: UserEventOptions,
+): RenderedListbox {
   const result = render(
     createElement(
       Fragment,
@@ -27,7 +31,7 @@ export function renderListbox(props: ListboxProps): RenderedListbox {
       createElement('button', null, AFTER_LABEL),
     ),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup(userOptions);
   const before = screen.getByRole('button', { name: BEFORE_LABEL });
   return {
     ...result,
