@@ -19,7 +19,12 @@ const reactOptions: Options = {
 /** Framework-agnostic subpaths. They must stay free of the "use client" directive. */
 const frameworkAgnosticOptions: Options = {
   ...sharedOptions,
-  entry: { core: 'src/core/index.ts', keys: 'src/keys/index.ts' },
+  entry: {
+    core: 'src/core/index.ts',
+    keys: 'src/keys/index.ts',
+    spatial: 'src/spatial/index.ts',
+    typeahead: 'src/typeahead/index.ts',
+  },
   clean: false,
 };
 

@@ -1,3 +1,5 @@
+import type { MeasuredElement } from '@core/measure';
+
 /**
  * How far one key press moves along a row or a column: 1 towards the end, -1 towards the start.
  */
@@ -42,8 +44,11 @@ export interface GridMeasureOptions {
   ids: readonly string[];
   /** The `columns` option. When it is missing or not a whole number of at least 1, columns are inferred. */
   columns?: number;
-  /** The element registered for an id, if any. Boxes are read from these elements. */
-  getElement: (id: string) => HTMLElement | undefined;
+  /**
+   * The element registered for an id, if any. Boxes are read from these elements, so the
+   * controller passes measured elements that serve each box from its cache.
+   */
+  getElement: (id: string) => MeasuredElement | undefined;
 }
 
 /**
@@ -57,5 +62,5 @@ export interface GridNavigationOptions extends GridMeasureOptions {
   /** Whether Left and Right continue into the next and previous row at a row edge. */
   wrap: boolean;
   /** The element that contains the items; its height sets the size of a Page Up or Page Down step. */
-  container: HTMLElement | null;
+  container: MeasuredElement | null;
 }

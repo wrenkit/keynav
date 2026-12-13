@@ -1,0 +1,110 @@
+import { Controls, Meta, Source, Story } from '@storybook/addon-docs/blocks';
+import * as UseKeynavStories from './useKeynav.stories';
+import {
+  useKeynavControlledExample,
+  useKeynavCoreExample,
+  useKeynavGridExample,
+  useKeynavListExample,
+  useKeynavKeysExample,
+  useKeynavSpatialExample,
+  useKeynavTypeaheadCoreExample,
+} from './example';
+
+<Meta of={UseKeynavStories} />
+
+# useKeynav
+
+`useKeynav` gives a collection of items arrow-key navigation with a roving tab stop. It returns props for the container and for each item, and keeps one item in the tab order at a time.
+
+<Story of={UseKeynavStories.Playground} />
+<Controls of={UseKeynavStories.Playground} />
+
+## Usage
+
+Pass the ids of your items in document order. Spread `containerProps` on the element that wraps them and `getItemProps(id)` on each item.
+
+<Source code={useKeynavListExample} language='tsx' />
+
+## Options
+
+- `ids` (required): every item id, in document order.
+- `layout`: `KeynavLayout.Vertical` (the default), `KeynavLayout.Horizontal`, `KeynavLayout.Grid` or `KeynavLayout.Spatial`.
+- `columns`: the number of columns in the grid layout. When it is left out, the columns are measured from the rendered items.
+- `spatialHandler`: for the spatial layout, the neighbor picking from `@wrenkit/keynav/spatial` (pass `getSpatialTargetId`). See below.
+- `rowTolerance`: for the spatial layout, how far apart in pixels two items can sit and still share a row or column. It replaces the default of half the current item's height (Left and Right) or width (Up and Down).
+- `wrap`: whether moving past the last item goes to the first, and the reverse. In the spatial layout it jumps to the farthest item on the opposite edge of the same row or column.
+- `rtl`: whether the collection reads right to left, which swaps the horizontal arrows.
+- `typeahead`: on by default in `useKeynav`. Typing letters moves focus to the next item whose name starts with them. Pass `false` to turn it off, or `{ timeoutMs }` to change the pause that clears the typed prefix. See below.
+- `typeaheadHandler`: the typeahead code, `createTypeahead` from `@wrenkit/keynav/typeahead`. `useKeynav` passes it for you, so you only set it to use your own. `createKeynav` from the core has no typeahead until you pass it.
+- `getItemText`: returns the name typeahead matches for an item. Without it, the trimmed text of the item's element is used.
+- `disabledIds`: ids that keep their place but never receive focus.
+- `focusedId`, `defaultFocusedId` and `onFocusedIdChange`: controlled and uncontrolled focus.
+
+<Source code={useKeynavGridExample} language='tsx' />
+
+### Spatial layout for uneven items
+
+Use `KeynavLayout.Spatial` when items differ in size and an index cannot say what lies to the right or below, such as a masonry wall of tiles with different heights. A grid needs equal cells; the spatial layout looks at where each item is on screen instead.
+
+The neighbor picking ships in its own entry, `@wrenkit/keynav/spatial`, so apps that never use this layout do not download it. Import `getSpatialTargetId` from there and pass it as the `spatialHandler` option. Without it, `KeynavLayout.Spatial` behaves as a vertical list (or as a grid when you set `columns`), measures nothing and logs no warning.
+
+<Story of={UseKeynavStories.Masonry} />
+
+- **Arrow keys** move to the nearest item in that direction among the items in the current item's row (or column), judged by the centers of the boxes. When that row has nothing that way, the nearest item in that direction is used, so a short tile can still reach a taller neighbor.
+- **Wrap**: with `wrap`, an arrow with nothing ahead jumps to the farthest item on the opposite edge of the same row or column.
+- **Home and End** go to the first and last enabled item in document order, as in a list.
+- **Disabled items** are skipped.
+- **Before the items have a layout** (first paint, or on the server), the layout behaves as a vertical list, or as a grid when you set `columns`, and switches to the spatial rules once the items have boxes.
+- Boxes are measured when a key is pressed, never during render, and cached until the container resizes or the items change.
+
+<Source code={useKeynavSpatialExample} language='tsx' />
+
+### Typeahead
+
+Typing a letter moves focus to the next item whose name starts with it, and typing more letters in quick succession narrows the match to a longer prefix. Matching ignores case.
+
+- **Repeating a letter** (`s`, `s`) cycles through the items that start with it, and the search wraps from the end of the list to the start.
+- **A longer prefix** (`s`, `t`) starts at the focused item, so focus stays when the item still matches.
+- **Disabled items** are skipped, and a prefix with no match moves nothing.
+- **Modifiers**: nothing happens while Ctrl, Meta or Alt is held, so shortcuts keep working. Shift is fine. Space only counts once something has been typed, so it stays free to activate an item.
+- **Names** come from `getItemText(id)` when you pass it, otherwise from the trimmed text of the item's element.
+- **The timeout**: the typed prefix is cleared after 500 ms without a keystroke. That figure is a default this library chose; the WAI-ARIA Authoring Practices do not give one. Change it with `typeahead: { timeoutMs }`.
+
+**Where the code lives.** Typeahead ships in its own entry, `@wrenkit/keynav/typeahead`, so the core stays small. `useKeynav` from `@wrenkit/keynav` includes it and turns it on by default, so React users do nothing. `typeahead: false` turns it off at run time, but the code is still in the `@wrenkit/keynav` bundle; to leave it out of your bundle, build on `@wrenkit/keynav/core` instead. With `createKeynav` you opt in by passing `createTypeahead` as `typeaheadHandler`; without it no key is treated as typeahead, whatever `typeahead` says.
+
+<Source code={useKeynavTypeaheadCoreExample} language='ts' />
+
+### Key predicates
+
+`@wrenkit/keynav/keys` exports the pure predicates the library uses to read keys, so your own item handlers agree with it. They take a `KeyboardEvent`, a `MouseEvent` or a React synthetic event, read nothing else, and the entry does not import the core or React.
+
+- `isActivationKey`: Enter, on the main keyboard or the numeric keypad (both `key` and `code` are read). Space is not an activation key.
+- `isRenameKey`: F2.
+- `isMenuKey`: the ContextMenu key, or Shift+F10 with no Ctrl, Meta or Alt. F10 alone is not a menu key.
+- `isToggleModifier`: Meta on macOS and iOS, Ctrl elsewhere. Works for key presses and clicks.
+- `isRangeModifier`: Shift. Works for key presses and clicks.
+- `isSelectAllKey`: the toggle modifier with the letter A, and no Shift or Alt.
+
+`isToggleModifier` and `isSelectAllKey` read the platform from `navigator` when they are called, never when the module loads, so they are safe to import on the server. Pass `isMac` as the second argument to decide the platform yourself.
+
+<Source code={useKeynavKeysExample} language='tsx' />
+
+### Controlled focus
+
+Pass `focusedId` to own the focused item yourself. A key press then calls `onFocusedIdChange` with the id focus should move to, and focus only moves once you pass that id back.
+
+<Source code={useKeynavControlledExample} language='tsx' />
+
+## Accessibility
+
+- Only one item is in the tab order (`tabIndex` 0). Every other item has `tabIndex` -1, so Tab enters and leaves the collection in one stop.
+- Give the container a role that matches what it is and an accessible name, for example `role='toolbar'` with `aria-label`, or `role='grid'` with rows and gridcells.
+- In the grid layout `getItemProps` also returns `aria-rowindex` and `aria-colindex`.
+- The focused item has a `data-focused` attribute for styling. Keep a visible `:focus-visible` outline as well.
+- Right to left collections need `dir='rtl'` on the container and the `rtl` option, so the arrows follow the reading direction.
+
+## Framework boundary
+
+The navigation logic lives in `@wrenkit/keynav/core`, which has no React dependency and no `use client` directive. `useKeynav` is a thin adapter over it, so the same behavior works in any framework.
+
+<Source code={useKeynavCoreExample} language='ts' />

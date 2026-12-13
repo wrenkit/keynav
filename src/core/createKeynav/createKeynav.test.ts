@@ -1,8 +1,14 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KeyboardKey } from '@keys/KeyboardKey';
+import { installFakeResizeObserver } from '@test/fakeResizeObserver';
+import type { FakeResizeObserverHandle } from '@test/fakeResizeObserver';
 import { stubBoundingRect, stubFixtureBoxes } from '@test/fixtureBoxes';
 import type { FixtureBoxes } from '@test/fixtureBoxes';
-import { KeynavLayout } from '../enums';
+import { Direction, KeynavLayout } from '../enums';
+import { getSpatialTargetId } from '../layouts/spatial';
+import { MASONRY } from '../layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
+import { createTypeahead } from '../typeahead';
+import type { Typeahead } from '../typeahead';
 import { createKeynav } from './createKeynav';
 import type { Keynav } from './types';
 
@@ -22,7 +28,11 @@ function tabIndexes(keynav: Keynav, ids: readonly string[]) {
   return ids.map((id) => keynav.getTabIndex(id));
 }
 
+let observers: FakeResizeObserverHandle | undefined;
+
 afterEach(() => {
+  observers?.restore();
+  observers = undefined;
   document.body.replaceChildren();
 });
 
@@ -496,15 +506,6 @@ describe('handleKeyDown', () => {
     expect(keynav.focusedId).toBe('b');
   });
 
-  it('returns false for every key in the spatial layout until its own handler exists', () => {
-    const keynav = createKeynav({ ids: IDS, layout: KeynavLayout.Spatial, wrap: true });
-    keynav.setFocusedId('b');
-    Object.values(KeyboardKey).forEach((key) => {
-      expect(keynav.handleKeyDown(keydown(key, { code: key }))).toBe(false);
-    });
-    expect(keynav.focusedId).toBe('b');
-  });
-
   it('returns false with no enabled items', () => {
     const keynav = createKeynav({ ids: IDS, disabledIds: IDS, wrap: true });
     Object.values(KeyboardKey).forEach((key) => {
@@ -725,6 +726,235 @@ describe('handleKeyDown in a grid', () => {
   });
 });
 
+const ARROW_KEYS: Record<Direction, KeyboardKey> = {
+  [Direction.Up]: KeyboardKey.ArrowUp,
+  [Direction.Down]: KeyboardKey.ArrowDown,
+  [Direction.Left]: KeyboardKey.ArrowLeft,
+  [Direction.Right]: KeyboardKey.ArrowRight,
+};
+
+/** A controller over the masonry fixture, registered in document order. */
+function createMasonry(
+  options: Partial<Parameters<typeof createKeynav>[0]> = {},
+  { laidOut = true }: { laidOut?: boolean } = {},
+) {
+  const keynav = createKeynav({
+    ids: MASONRY.ids,
+    layout: KeynavLayout.Spatial,
+    spatialHandler: getSpatialTargetId,
+    ...options,
+  });
+  const elements = renderItems(MASONRY.ids);
+  const restore = laidOut ? stubFixtureBoxes(MASONRY.boxes, elements) : () => {};
+  MASONRY.ids.forEach((id) => keynav.register(id, elements[id]));
+  return { keynav, elements, restore };
+}
+
+describe('handleKeyDown in the spatial layout', () => {
+  it('moves focus to the id pickNeighbor picks for each arrow from each item', () => {
+    Object.values(Direction).forEach((direction) => {
+      MASONRY.ids.forEach((id) => {
+        const { keynav, elements } = createMasonry();
+        keynav.setFocusedId(id);
+        const expected = MASONRY.results[direction][id];
+
+        expect(press(keynav, ARROW_KEYS[direction]), `${direction} from ${id}`).toBe(
+          expected !== null,
+        );
+        expect(keynav.focusedId).toBe(expected ?? id);
+        if (expected !== null) expect(document.activeElement).toBe(elements[expected]);
+      });
+    });
+  });
+
+  it('starts from the tab stop when nothing is focused', () => {
+    const { keynav } = createMasonry();
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.results[Direction.Right][MASONRY.ids[0]]);
+  });
+
+  it('skips disabled items', () => {
+    const { keynav } = createMasonry({ disabledIds: ['B1'] });
+    keynav.setFocusedId('A1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe('B2');
+  });
+
+  it('wraps to the farthest item of the same band at an edge when wrap is on', () => {
+    const { keynav } = createMasonry({ wrap: true });
+    keynav.setFocusedId('C1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe('A1');
+    expect(press(keynav, KeyboardKey.ArrowLeft)).toBe(true);
+    expect(keynav.focusedId).toBe('C1');
+  });
+
+  it('stops at an edge when wrap is off', () => {
+    const { keynav } = createMasonry();
+    keynav.setFocusedId('C1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(false);
+    expect(keynav.focusedId).toBe('C1');
+  });
+
+  it('goes to the first and last enabled item in document order for Home and End', () => {
+    const { keynav } = createMasonry({ disabledIds: ['A1'] });
+    keynav.setFocusedId('B2');
+    expect(press(keynav, KeyboardKey.Home)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[1]);
+    expect(press(keynav, KeyboardKey.End)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[MASONRY.ids.length - 1]);
+  });
+
+  it('swaps Left and Right when rtl is on', () => {
+    const { keynav } = createMasonry({ rtl: true });
+    keynav.setFocusedId('A1');
+    expect(press(keynav, KeyboardKey.ArrowLeft)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.results[Direction.Right].A1);
+  });
+
+  it('uses rowTolerance for the band, and follows setOptions', () => {
+    const { keynav } = createMasonry();
+    keynav.setFocusedId('A1');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.results[Direction.Down].A1);
+
+    keynav.setFocusedId('A1');
+    keynav.setOptions({ rowTolerance: 120 });
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('B2');
+  });
+
+  it('does not handle other keys or Alt, and getTargetId changes nothing', () => {
+    const { keynav } = createMasonry();
+    keynav.setFocusedId('B2');
+    expect(press(keynav, KeyboardKey.PageDown)).toBe(false);
+    expect(press(keynav, KeyboardKey.ArrowRight, { altKey: true })).toBe(false);
+    const listener = vi.fn();
+    keynav.subscribe(listener);
+    const event = new KeyboardEvent('keydown', { key: KeyboardKey.ArrowRight });
+    expect(keynav.getTargetId(event)).toBe(MASONRY.results[Direction.Right].B2);
+    expect(keynav.focusedId).toBe('B2');
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('reads each box at most once for a key press that wraps', () => {
+    const { keynav, elements } = createMasonry({ wrap: true });
+    const reads = countRects(elements);
+    keynav.setFocusedId('C1');
+
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    Object.entries(reads).forEach(([id, spy]) => {
+      expect(spy.mock.calls.length, `box of ${id}`).toBeLessThanOrEqual(1);
+    });
+  });
+
+  it('has no aria indices', () => {
+    const { keynav } = createMasonry();
+    expect(keynav.getAriaIndices('A1')).toBeNull();
+  });
+});
+
+describe('the spatial layout before the items have a layout', () => {
+  it('behaves like a vertical list: ArrowDown and ArrowUp, and not the horizontal arrows', () => {
+    const { keynav } = createMasonry({}, { laidOut: false });
+    keynav.setFocusedId('B1');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[2]);
+    expect(press(keynav, KeyboardKey.ArrowUp)).toBe(true);
+    expect(keynav.focusedId).toBe('B1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(false);
+    expect(press(keynav, KeyboardKey.ArrowLeft)).toBe(false);
+    expect(keynav.focusedId).toBe('B1');
+  });
+
+  it('wraps like a vertical list', () => {
+    const { keynav } = createMasonry({ wrap: true }, { laidOut: false });
+    keynav.setFocusedId(MASONRY.ids[MASONRY.ids.length - 1]);
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[0]);
+  });
+
+  it('behaves like a grid when columns is set', () => {
+    const { keynav } = createMasonry({ columns: 3 }, { laidOut: false });
+    keynav.setFocusedId(MASONRY.ids[0]);
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[3]);
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[4]);
+  });
+
+  it('uses the spatial layout as soon as an item has a box', () => {
+    const { keynav, elements } = createMasonry({}, { laidOut: false });
+    keynav.setFocusedId('B1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(false);
+
+    stubFixtureBoxes(MASONRY.boxes, elements);
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.results[Direction.Right].B1);
+  });
+
+  it('is used once any one item has a box, and items without a box sit at the origin', () => {
+    const { keynav, elements } = createMasonry({}, { laidOut: false });
+    stubBoundingRect(elements.A1, MASONRY.boxes.A1);
+    stubBoundingRect(elements.C1, MASONRY.boxes.C1);
+    keynav.setFocusedId('A1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(true);
+    expect(keynav.focusedId).toBe('C1');
+  });
+
+  it('does not measure anything for the other layouts', () => {
+    const keynav = createKeynav({ ids: MASONRY.ids, layout: KeynavLayout.Vertical });
+    const elements = renderItems(MASONRY.ids);
+    MASONRY.ids.forEach((id) => keynav.register(id, elements[id]));
+    const reads = countRects(elements);
+    keynav.setFocusedId('A1');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    Object.values(reads).forEach((spy) => expect(spy).not.toHaveBeenCalled());
+  });
+});
+
+describe('the spatial layout without a spatial handler', () => {
+  it('behaves like a vertical list even when the items have boxes, and measures nothing', () => {
+    const { keynav, elements } = createMasonry({ spatialHandler: undefined });
+    const reads = countRects(elements);
+    keynav.setFocusedId('A1');
+    expect(press(keynav, KeyboardKey.ArrowRight)).toBe(false);
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[1]);
+    expect(press(keynav, KeyboardKey.End)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[MASONRY.ids.length - 1]);
+    Object.values(reads).forEach((spy) => expect(spy).not.toHaveBeenCalled());
+  });
+
+  it('behaves like a grid when columns is set', () => {
+    const { keynav } = createMasonry({ spatialHandler: undefined, columns: 3 });
+    keynav.setFocusedId(MASONRY.ids[0]);
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe(MASONRY.ids[3]);
+  });
+
+  it('uses a handler passed later with setOptions, and calls it with the navigation state', () => {
+    const spatialHandler = vi.fn(() => 'C3');
+    const { keynav } = createMasonry({ spatialHandler: undefined, wrap: true });
+    keynav.setFocusedId('A1');
+    keynav.setOptions({ spatialHandler, rowTolerance: 12, rtl: true });
+    const event = new KeyboardEvent('keydown', { key: KeyboardKey.ArrowRight });
+    expect(keynav.handleKeyDown(event)).toBe(true);
+    expect(keynav.focusedId).toBe('C3');
+    expect(spatialHandler).toHaveBeenCalledTimes(1);
+    expect(spatialHandler).toHaveBeenCalledWith(
+      event,
+      expect.objectContaining({
+        ids: MASONRY.ids,
+        currentId: 'A1',
+        wrap: true,
+        rtl: true,
+        rowTolerance: 12,
+      }),
+    );
+  });
+});
+
 describe('getAriaIndices', () => {
   it.each([
     ['1', 1, 1],
@@ -822,5 +1052,602 @@ describe('destroy', () => {
     }).not.toThrow();
     expect(keynav.focusedId).toBe('b');
     expect(tabIndexes(keynav, IDS)).toEqual([-1, 0, -1]);
+  });
+});
+
+const FOUR_COLUMNS = 4;
+
+/** Counts every `getBoundingClientRect` call on the already stubbed grid elements. */
+function countRects(elements: Record<string, HTMLElement>) {
+  return Object.fromEntries(
+    Object.entries(elements).map(([id, element]) => {
+      const spy = vi.fn(element.getBoundingClientRect.bind(element));
+      element.getBoundingClientRect = spy;
+      return [id, spy];
+    }),
+  );
+}
+
+describe('measuring boxes', () => {
+  it('reads each box once in a Page key press, though it measures the row pitch', () => {
+    const { keynav, elements, container } = createGrid({ columns: undefined });
+    const reads = countRects(elements);
+    const containerRead = vi.spyOn(container, 'getBoundingClientRect');
+    keynav.setFocusedId('2');
+
+    expect(press(keynav, KeyboardKey.PageDown)).toBe(true);
+    expect(keynav.focusedId).toBe('8');
+
+    Object.entries(reads).forEach(([id, spy]) => {
+      expect(spy.mock.calls.length, `box of ${id}`).toBeLessThanOrEqual(1);
+    });
+    expect(reads['1']).toHaveBeenCalledTimes(1);
+    expect(containerRead).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    KeyboardKey.ArrowUp,
+    KeyboardKey.ArrowDown,
+    KeyboardKey.ArrowLeft,
+    KeyboardKey.ArrowRight,
+    KeyboardKey.Home,
+    KeyboardKey.End,
+    KeyboardKey.PageUp,
+    KeyboardKey.PageDown,
+  ])('reads each box at most once for %s, with disabled items to skip', (key) => {
+    const { keynav, elements, container } = createGrid({
+      columns: undefined,
+      disabledIds: ['3', '5', '8'],
+    });
+    const reads = countRects(elements);
+    const containerRead = vi.spyOn(container, 'getBoundingClientRect');
+    keynav.setFocusedId('4');
+
+    press(keynav, key);
+
+    Object.entries(reads).forEach(([id, spy]) => {
+      expect(spy.mock.calls.length, `box of ${id}`).toBeLessThanOrEqual(1);
+    });
+    expect(containerRead.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+
+  it('reads each box once when a key press only asks for the target', () => {
+    const { keynav, elements } = createGrid({ columns: undefined });
+    const reads = countRects(elements);
+    keynav.setFocusedId('2');
+    keynav.getTargetId(new KeyboardEvent('keydown', { key: KeyboardKey.PageUp }));
+    expect(reads['1']).toHaveBeenCalledTimes(1);
+  });
+
+  it('measures every key press afresh when there is no ResizeObserver', () => {
+    const { keynav, elements } = createGrid({ columns: undefined });
+    keynav.setFocusedId('1');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('4');
+
+    stubFixtureBoxes(gridBoxes(GRID_IDS, FOUR_COLUMNS), elements);
+    keynav.setFocusedId('1');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('5');
+  });
+
+  it('reads the boxes once for the aria indices of every item while observing', () => {
+    observers = installFakeResizeObserver();
+    const { keynav, elements } = createGrid({ columns: undefined });
+    const reads = countRects(elements);
+    GRID_IDS.forEach((id) => keynav.getAriaIndices(id));
+    expect(reads['1']).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the boxes for every aria index call when there is no observer', () => {
+    const { keynav, elements } = createGrid({ columns: undefined });
+    const reads = countRects(elements);
+    GRID_IDS.forEach((id) => keynav.getAriaIndices(id));
+    expect(reads['1']).toHaveBeenCalledTimes(GRID_IDS.length);
+  });
+});
+
+describe('the container observer', () => {
+  it('watches the container when the grid infers its columns', () => {
+    observers = installFakeResizeObserver();
+    const { container } = createGrid({ columns: undefined });
+    expect(observers.instances).toHaveLength(1);
+    expect(observers.instances[0].observed).toEqual([container]);
+  });
+
+  it('does not watch a grid with a fixed number of columns', () => {
+    observers = installFakeResizeObserver();
+    createGrid();
+    expect(observers.instances).toHaveLength(0);
+  });
+
+  it.each([KeynavLayout.Vertical, KeynavLayout.Horizontal])(
+    'does not watch the %s layout',
+    (layout) => {
+      observers = installFakeResizeObserver();
+      const keynav = createKeynav({ ids: IDS, layout });
+      keynav.setContainer(document.createElement('ul'));
+      expect(observers.instances).toHaveLength(0);
+    },
+  );
+
+  it('does not watch the spatial layout without a spatial handler', () => {
+    observers = installFakeResizeObserver();
+    const keynav = createKeynav({ ids: IDS, layout: KeynavLayout.Spatial });
+    keynav.setContainer(document.createElement('ul'));
+    expect(observers.instances).toHaveLength(0);
+  });
+
+  it('watches the spatial layout with a spatial handler', () => {
+    observers = installFakeResizeObserver();
+    const keynav = createKeynav({
+      ids: IDS,
+      layout: KeynavLayout.Spatial,
+      spatialHandler: getSpatialTargetId,
+    });
+    const container = document.createElement('ul');
+    keynav.setContainer(container);
+    expect(observers.instances[0].observed).toEqual([container]);
+  });
+
+  it('starts and stops with the layout options', () => {
+    observers = installFakeResizeObserver();
+    const keynav = createKeynav({ ids: GRID_IDS });
+    keynav.setContainer(document.createElement('div'));
+    expect(observers.instances).toHaveLength(0);
+
+    keynav.setOptions({ layout: KeynavLayout.Grid });
+    expect(observers.instances).toHaveLength(1);
+    expect(observers.instances[0].disconnectCount).toBe(0);
+
+    keynav.setOptions({ columns: GRID_COLUMNS });
+    expect(observers.instances[0].disconnectCount).toBe(1);
+  });
+
+  it('keeps reading the old boxes until the container resizes', () => {
+    observers = installFakeResizeObserver();
+    const { keynav, elements } = createGrid({ columns: undefined });
+    keynav.setFocusedId('1');
+    press(keynav, KeyboardKey.ArrowDown);
+    expect(keynav.focusedId).toBe('4');
+
+    stubFixtureBoxes(gridBoxes(GRID_IDS, FOUR_COLUMNS), elements);
+    keynav.setFocusedId('1');
+    press(keynav, KeyboardKey.ArrowDown);
+    expect(keynav.focusedId).toBe('4');
+
+    observers.instances[0].trigger();
+    keynav.setFocusedId('1');
+    press(keynav, KeyboardKey.ArrowDown);
+    expect(keynav.focusedId).toBe('5');
+  });
+
+  describe('invalidates the cache', () => {
+    function setupObserved() {
+      observers = installFakeResizeObserver();
+      const grid = createGrid({ columns: undefined });
+      const reads = countRects(grid.elements);
+      grid.keynav.setFocusedId('2');
+      press(grid.keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(1);
+      press(grid.keynav, KeyboardKey.ArrowUp);
+      expect(reads['1']).toHaveBeenCalledTimes(1);
+      return { ...grid, reads, observer: observers.instances[0] };
+    }
+
+    it('when the container resizes', () => {
+      const { keynav, reads, observer } = setupObserved();
+      observer.trigger();
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(2);
+    });
+
+    it('when an item registers', () => {
+      const { keynav, reads, elements } = setupObserved();
+      keynav.register('4', elements['4']);
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(2);
+    });
+
+    it('when an item unregisters', () => {
+      const { keynav, reads, elements } = setupObserved();
+      const unregister = keynav.register('4', elements['4']);
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(2);
+      unregister();
+      press(keynav, KeyboardKey.ArrowUp);
+      expect(reads['1']).toHaveBeenCalledTimes(3);
+    });
+
+    it('when the ids change', () => {
+      const { keynav, reads } = setupObserved();
+      keynav.setIds([...GRID_IDS]);
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(2);
+    });
+
+    it('when the options change', () => {
+      const { keynav, reads } = setupObserved();
+      keynav.setOptions({ wrap: true });
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(2);
+    });
+
+    it('when the container changes', () => {
+      const { keynav, reads } = setupObserved();
+      keynav.setContainer(document.createElement('div'));
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(reads['1']).toHaveBeenCalledTimes(2);
+    });
+
+    it('so a removed first item changes the inferred columns', () => {
+      const { keynav, elements } = setupObserved();
+      keynav.setFocusedId('3');
+      const unregister = keynav.register('1', elements['1']);
+      unregister();
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(keynav.focusedId).toBe('5');
+    });
+  });
+
+  it('disconnects on destroy', () => {
+    observers = installFakeResizeObserver();
+    const { keynav } = createGrid({ columns: undefined });
+    keynav.destroy();
+    expect(observers.instances[0].disconnectCount).toBe(1);
+    expect(observers.instances[0].observed).toEqual([]);
+  });
+
+  it('does not watch a container set after destroy', () => {
+    observers = installFakeResizeObserver();
+    const keynav = createKeynav({ ids: GRID_IDS, layout: KeynavLayout.Grid });
+    keynav.destroy();
+    keynav.setContainer(document.createElement('div'));
+    expect(observers.instances).toHaveLength(0);
+  });
+
+  it('still navigates with no ResizeObserver at all', () => {
+    expect(typeof ResizeObserver).toBe('undefined');
+    const { keynav } = createGrid({ columns: undefined });
+    keynav.setFocusedId('2');
+    expect(press(keynav, KeyboardKey.ArrowDown)).toBe(true);
+    expect(keynav.focusedId).toBe('5');
+    expect(press(keynav, KeyboardKey.PageUp)).toBe(true);
+    expect(keynav.focusedId).toBe('2');
+  });
+});
+
+describe('typeahead', () => {
+  const FRUIT = ['apple', 'banana', 'blueberry', 'cherry'];
+  const NAMES: Record<string, string> = {
+    apple: 'Apple',
+    banana: 'Banana',
+    blueberry: 'Blueberry',
+    cherry: 'Cherry',
+  };
+  const TIMEOUT_MS = 500;
+
+  function createFruit(options: Partial<Parameters<typeof createKeynav>[0]> = {}) {
+    const keynav = createKeynav({
+      ids: FRUIT,
+      typeaheadHandler: createTypeahead,
+      ...options,
+    });
+    const elements = renderItems(FRUIT);
+    Object.entries(elements).forEach(([id, element]) => {
+      element.textContent = `  ${NAMES[id]}\n`;
+      keynav.register(id, element);
+    });
+    return { keynav, elements };
+  }
+
+  function type(keynav: Keynav, key: string, init: KeyboardEventInit = {}) {
+    return keynav.handleKeyDown(new KeyboardEvent('keydown', { key, ...init }));
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('moves focus to the next item that starts with the typed character', () => {
+    const { keynav, elements } = createFruit();
+    keynav.setFocusedId('apple');
+    expect(type(keynav, 'b')).toBe(true);
+    expect(keynav.focusedId).toBe('banana');
+    expect(document.activeElement).toBe(elements.banana);
+  });
+
+  it('reads item names from the trimmed text of the elements', () => {
+    const { keynav } = createFruit();
+    expect(type(keynav, 'c')).toBe(true);
+    expect(keynav.focusedId).toBe('cherry');
+  });
+
+  it('prefers getItemText over the text of the element', () => {
+    const { keynav } = createFruit({
+      getItemText: (id) => (id === 'cherry' ? 'Zucchini' : NAMES[id]),
+    });
+    expect(type(keynav, 'c')).toBe(false);
+    expect(type(keynav, 'z')).toBe(false);
+    vi.advanceTimersByTime(TIMEOUT_MS);
+    expect(type(keynav, 'z')).toBe(true);
+    expect(keynav.focusedId).toBe('cherry');
+  });
+
+  it('builds a prefix, cycles on a repeated character, and wraps', () => {
+    const { keynav } = createFruit();
+    type(keynav, 'b');
+    type(keynav, 'l');
+    expect(keynav.focusedId).toBe('blueberry');
+    vi.advanceTimersByTime(TIMEOUT_MS);
+    type(keynav, 'b');
+    expect(keynav.focusedId).toBe('banana');
+    type(keynav, 'b');
+    expect(keynav.focusedId).toBe('blueberry');
+    type(keynav, 'b');
+    expect(keynav.focusedId).toBe('banana');
+  });
+
+  it('returns false and keeps focus when nothing matches', () => {
+    const { keynav } = createFruit();
+    keynav.setFocusedId('apple');
+    expect(type(keynav, 'z')).toBe(false);
+    expect(keynav.focusedId).toBe('apple');
+  });
+
+  it('skips disabled items', () => {
+    const { keynav } = createFruit({ disabledIds: ['banana'] });
+    type(keynav, 'b');
+    expect(keynav.focusedId).toBe('blueberry');
+  });
+
+  it('starts after the tab stop when nothing is focused yet', () => {
+    const { keynav } = createFruit({ ids: ['banana', 'blueberry', 'cherry'] });
+    expect(keynav.focusedId).toBeNull();
+    type(keynav, 'b');
+    expect(keynav.focusedId).toBe('blueberry');
+  });
+
+  it('starts after the focused item, which is where focus last moved', () => {
+    const { keynav } = createFruit();
+    keynav.setFocusedId('blueberry');
+    type(keynav, 'b');
+    expect(keynav.focusedId).toBe('banana');
+  });
+
+  it.each([{ ctrlKey: true }, { metaKey: true }, { altKey: true }])(
+    'does nothing with %o held',
+    (modifier) => {
+      const { keynav } = createFruit();
+      expect(type(keynav, 'b', modifier)).toBe(false);
+      expect(keynav.focusedId).toBeNull();
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
+  it('accepts Shift', () => {
+    const { keynav } = createFruit();
+    expect(type(keynav, 'B', { shiftKey: true })).toBe(true);
+    expect(keynav.focusedId).toBe('banana');
+  });
+
+  it('leaves Space alone while nothing is typed', () => {
+    const { keynav } = createFruit();
+    expect(type(keynav, ' ')).toBe(false);
+  });
+
+  it('does not run when typeahead is false, and creates no timer', () => {
+    const { keynav } = createFruit({ typeahead: false });
+    expect(type(keynav, 'b')).toBe(false);
+    expect(keynav.focusedId).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('uses the timeout from the typeahead option', () => {
+    const { keynav } = createFruit({ typeahead: { timeoutMs: 1000 } });
+    type(keynav, 'b');
+    vi.advanceTimersByTime(TIMEOUT_MS + 100);
+    type(keynav, 'l');
+    expect(keynav.focusedId).toBe('blueberry');
+  });
+
+  it('uses the default timeout when typeahead is true', () => {
+    const { keynav } = createFruit({ typeahead: true });
+    type(keynav, 'b');
+    vi.advanceTimersByTime(TIMEOUT_MS);
+    type(keynav, 'l');
+    expect(keynav.focusedId).toBe('banana');
+  });
+
+  it('turns on and off through setOptions', () => {
+    const { keynav } = createFruit({ typeahead: false });
+    keynav.setOptions({ typeahead: true });
+    expect(type(keynav, 'c')).toBe(true);
+    keynav.setOptions({ typeahead: false });
+    expect(type(keynav, 'a')).toBe(false);
+  });
+
+  describe('without a typeaheadHandler', () => {
+    it('has no typeahead, and creates no timer', () => {
+      const { keynav } = createFruit({ typeaheadHandler: undefined });
+      const setTimer = vi.spyOn(globalThis, 'setTimeout');
+      expect(type(keynav, 'b')).toBe(false);
+      expect(keynav.getTargetId(new KeyboardEvent('keydown', { key: 'c' }))).toBeNull();
+      expect(keynav.focusedId).toBeNull();
+      expect(setTimer).not.toHaveBeenCalled();
+    });
+
+    it('still navigates with the arrow keys', () => {
+      const { keynav } = createFruit({ typeaheadHandler: undefined });
+      expect(type(keynav, KeyboardKey.ArrowDown)).toBe(true);
+      expect(keynav.focusedId).toBe('banana');
+    });
+
+    it('starts working once a handler is set, and stops when it is removed', () => {
+      const { keynav } = createFruit({ typeaheadHandler: undefined });
+      keynav.setOptions({ typeaheadHandler: createTypeahead });
+      expect(type(keynav, 'c')).toBe(true);
+      expect(keynav.focusedId).toBe('cherry');
+      vi.advanceTimersByTime(TIMEOUT_MS);
+      keynav.setOptions({ typeaheadHandler: undefined });
+      expect(type(keynav, 'a')).toBe(false);
+      expect(keynav.focusedId).toBe('cherry');
+    });
+  });
+
+  describe('with a custom typeaheadHandler', () => {
+    function fakeHandler(targetId: string | null = 'cherry') {
+      const instance: Typeahead = {
+        getTargetId: vi.fn(() => targetId),
+        reset: vi.fn(),
+        destroy: vi.fn(),
+      };
+      return { instance, handler: vi.fn(() => instance) };
+    }
+
+    it('asks it for the target with everything it needs to search', () => {
+      const getItemText = (id: string) => NAMES[id];
+      const { instance, handler } = fakeHandler();
+      const { keynav, elements } = createFruit({
+        typeaheadHandler: handler,
+        getItemText,
+        disabledIds: ['banana'],
+        typeahead: { timeoutMs: 123 },
+      });
+      keynav.setFocusedId('apple');
+      const event = new KeyboardEvent('keydown', { key: 'c' });
+
+      expect(keynav.getTargetId(event)).toBe('cherry');
+
+      expect(instance.getTargetId).toHaveBeenCalledTimes(1);
+      const [receivedEvent, search] = vi.mocked(instance.getTargetId).mock.calls[0];
+      expect(receivedEvent).toBe(event);
+      expect(search).toMatchObject({
+        ids: FRUIT,
+        disabled: new Set(['banana']),
+        currentId: 'apple',
+        getItemText,
+        timeoutMs: 123,
+      });
+      expect(search.getElement('cherry')).toBe(elements.cherry);
+    });
+
+    it('creates the instance when the first character is typed, and only once', () => {
+      const { handler } = fakeHandler(null);
+      const { keynav } = createFruit({ typeaheadHandler: handler });
+      expect(handler).not.toHaveBeenCalled();
+      type(keynav, KeyboardKey.ArrowDown);
+      expect(handler).not.toHaveBeenCalled();
+      type(keynav, 'c');
+      type(keynav, 'h');
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not ask it when typeahead is false', () => {
+      const { instance, handler } = fakeHandler();
+      const { keynav } = createFruit({ typeaheadHandler: handler, typeahead: false });
+      expect(type(keynav, 'c')).toBe(false);
+      expect(handler).not.toHaveBeenCalled();
+      expect(instance.getTargetId).not.toHaveBeenCalled();
+    });
+
+    it('destroys the old instance when the handler changes, and the current one on destroy', () => {
+      const first = fakeHandler();
+      const second = fakeHandler();
+      const { keynav } = createFruit({ typeaheadHandler: first.handler });
+      type(keynav, 'c');
+      keynav.setOptions({ typeaheadHandler: second.handler });
+      type(keynav, 'c');
+      expect(first.instance.destroy).toHaveBeenCalledTimes(1);
+      expect(second.handler).toHaveBeenCalledTimes(1);
+      keynav.destroy();
+      expect(second.instance.destroy).toHaveBeenCalledTimes(1);
+      expect(first.instance.destroy).toHaveBeenCalledTimes(1);
+    });
+
+    it('destroys the instance when the handler is removed, so no timer is left running', () => {
+      const { instance, handler } = fakeHandler();
+      const { keynav } = createFruit({ typeaheadHandler: handler });
+      type(keynav, 'c');
+      keynav.setOptions({ typeaheadHandler: undefined });
+      type(keynav, 'c');
+      expect(instance.destroy).toHaveBeenCalledTimes(1);
+      expect(instance.getTargetId).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the instance, and its prefix, across option changes that keep the handler', () => {
+      const { handler } = fakeHandler(null);
+      const { keynav } = createFruit({ typeaheadHandler: handler });
+      type(keynav, 'c');
+      keynav.setOptions({ wrap: true });
+      type(keynav, 'h');
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not create an instance after destroy', () => {
+      const { handler } = fakeHandler();
+      const { keynav } = createFruit({ typeaheadHandler: handler });
+      keynav.destroy();
+      expect(type(keynav, 'c')).toBe(false);
+      expect(handler).not.toHaveBeenCalled();
+    });
+  });
+
+  it('lets an arrow key win and does not touch the buffer', () => {
+    const { keynav } = createFruit();
+    type(keynav, 'b');
+    type(keynav, KeyboardKey.ArrowDown);
+    expect(keynav.focusedId).toBe('blueberry');
+    type(keynav, 'l');
+    expect(keynav.focusedId).toBe('blueberry');
+  });
+
+  it('types a character once when getTargetId and handleKeyDown see the same event', () => {
+    const { keynav } = createFruit();
+    const event = new KeyboardEvent('keydown', { key: 'b' });
+    expect(keynav.getTargetId(event)).toBe('banana');
+    expect(keynav.focusedId).toBeNull();
+    expect(keynav.handleKeyDown(event)).toBe(true);
+    expect(keynav.focusedId).toBe('banana');
+    type(keynav, 'l');
+    expect(keynav.focusedId).toBe('blueberry');
+  });
+
+  it('works in the grid and horizontal layouts', () => {
+    const horizontal = createFruit({ layout: KeynavLayout.Horizontal });
+    type(horizontal.keynav, 'c');
+    expect(horizontal.keynav.focusedId).toBe('cherry');
+    document.body.replaceChildren();
+    const grid = createFruit({ layout: KeynavLayout.Grid, columns: 2 });
+    type(grid.keynav, 'c');
+    expect(grid.keynav.focusedId).toBe('cherry');
+  });
+
+  it('searches the new ids after they change', () => {
+    const { keynav } = createFruit();
+    keynav.setIds(['cherry', 'banana']);
+    expect(type(keynav, 'a')).toBe(false);
+    vi.advanceTimersByTime(TIMEOUT_MS);
+    expect(type(keynav, 'b')).toBe(true);
+    expect(keynav.focusedId).toBe('banana');
+  });
+
+  it('clears its timer on destroy and ignores later characters', () => {
+    const { keynav } = createFruit();
+    const setTimer = vi.spyOn(globalThis, 'setTimeout');
+    const clearTimer = vi.spyOn(globalThis, 'clearTimeout');
+    type(keynav, 'b');
+    expect(setTimer).toHaveBeenCalledTimes(1);
+    const typeaheadTimer = setTimer.mock.results[0].value;
+
+    keynav.destroy();
+
+    expect(clearTimer).toHaveBeenCalledWith(typeaheadTimer);
+    expect(type(keynav, 'c')).toBe(false);
+    expect(setTimer).toHaveBeenCalledTimes(1);
   });
 });

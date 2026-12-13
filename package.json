@@ -48,6 +48,26 @@
         "types": "./dist/keys.d.cts",
         "default": "./dist/keys.cjs"
       }
+    },
+    "./spatial": {
+      "import": {
+        "types": "./dist/spatial.d.ts",
+        "default": "./dist/spatial.js"
+      },
+      "require": {
+        "types": "./dist/spatial.d.cts",
+        "default": "./dist/spatial.cjs"
+      }
+    },
+    "./typeahead": {
+      "import": {
+        "types": "./dist/typeahead.d.ts",
+        "default": "./dist/typeahead.js"
+      },
+      "require": {
+        "types": "./dist/typeahead.d.cts",
+        "default": "./dist/typeahead.cjs"
+      }
     }
   },
   "typesVersions": {
@@ -57,6 +77,12 @@
       ],
       "keys": [
         "./dist/keys.d.ts"
+      ],
+      "spatial": [
+        "./dist/spatial.d.ts"
+      ],
+      "typeahead": [
+        "./dist/typeahead.d.ts"
       ]
     }
   },
@@ -74,14 +100,16 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "build": "tsup",
-    "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run typecheck && npm run test && npm run build && npm run smoke:dist && npm run check:exports && npm run size",
+    "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run typecheck && npm run test && npm run build && npm run smoke:dist && npm run check:exports && npm run size && npm run build-storybook",
     "lint:units": "node ./scripts/check-unit-structure.mjs",
     "new:unit": "node ./scripts/new-unit.mjs",
     "prepare": "husky",
     "commit": "cz",
     "check:exports": "publint --strict --pack npm && attw --pack .",
     "size": "size-limit",
-    "smoke:dist": "node --test scripts/dist-smoke.mjs"
+    "smoke:dist": "node --test scripts/dist-smoke.mjs",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
@@ -93,6 +121,7 @@
     "@commitlint/config-conventional": "^21.3.0",
     "@size-limit/esbuild": "^14.3.0",
     "@size-limit/file": "^14.3.0",
+    "@storybook/addon-a11y": "^11.0.3",
     "@storybook/addon-docs": "latest",
     "@storybook/react-vite": "latest",
     "@testing-library/dom": "^10.4.2",
@@ -112,6 +141,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "size-limit": "^14.3.0",
+    "storybook": "^11.0.3",
     "tsup": "^9.0.0",
     "typescript": "latest",
     "typescript-eslint": "^8.75.0",

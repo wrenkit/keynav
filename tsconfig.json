@@ -22,8 +22,11 @@
       "@stores/*": ["./src/*"],
       "@core/*": ["./src/core/*"],
       "@keys/*": ["./src/keys/*"],
-      "@test/*": ["./src/test/*"]
+      "@spatial": ["./src/spatial/index.ts"],
+      "@typeahead": ["./src/typeahead/index.ts"],
+      "@test/*": ["./src/test/*"],
+      "@content/*": ["./.storybook/content/*"]
     }
   },
-  "include": ["src", "*.ts", ".size-limit.ts"]
+  "include": ["src", "*.ts", ".size-limit.ts", ".storybook"]
 }

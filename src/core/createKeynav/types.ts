@@ -1,12 +1,17 @@
 import type { KeynavLayout, KeynavSelection, SelectionModel } from '../enums';
 import type { GridAriaIndices } from '../layouts';
+import type { SpatialNavigationOptions } from '../layouts/spatial';
 import type { KeynavUnregister } from '../registry';
+import type { Typeahead } from '../typeahead';
 
 /**
  * Typeahead settings. Pass `true` or an object to turn typeahead on, `false` to turn it off.
  */
 export interface KeynavTypeaheadOptions {
-  /** How long a pause, in milliseconds, clears the typed prefix. Defaults to 500. */
+  /**
+   * How long a pause, in milliseconds, clears the typed prefix. Defaults to 500, a value chosen
+   * for this library; the WAI-ARIA Authoring Practices do not give one.
+   */
   timeoutMs?: number;
 }
 
@@ -35,14 +40,43 @@ export interface CreateKeynavOptions {
   selectionFollowsFocus?: boolean;
   /** How plain and modified key presses change a multiple selection. */
   selectionModel?: SelectionModel;
-  /** Typeahead settings. Defaults to on, with a 500 ms timeout. */
+  /**
+   * Typeahead settings. Defaults to on, with a 500 ms timeout, but nothing happens without a
+   * `typeaheadHandler`. Typing characters moves focus to the next enabled item whose name starts
+   * with them (case-insensitive); repeating one character cycles through the items that start
+   * with it. It is off while Ctrl, Meta or Alt is held, and the space bar only counts once
+   * something has been typed.
+   */
   typeahead?: boolean | KeynavTypeaheadOptions;
-  /** Returns the text typeahead matches for an item. */
+  /**
+   * Returns the name typeahead matches for an item. Without it, the trimmed text content of the
+   * item's registered element is used. Read only while the user is typing.
+   */
   getItemText?: (id: string) => string;
   /** Ids that keep their place but never receive focus. */
   disabledIds?: readonly string[];
   /** For {@link KeynavLayout.Spatial}: how far apart, in pixels, two items can sit and still share a row. */
   rowTolerance?: number;
+  /**
+   * For {@link KeynavLayout.Spatial}: the handler that picks neighbors from the item boxes. Pass
+   * `getSpatialTargetId` from `@wrenkit/keynav/spatial`. It lives in its own entry so apps that
+   * never use the spatial layout do not ship it.
+   *
+   * Without it the spatial layout keeps its first-paint behavior for good: a grid when `columns`
+   * is a whole number of at least 1, otherwise a vertical list, and nothing is measured. There
+   * is no warning. Other layouts ignore it.
+   */
+  spatialHandler?: KeynavSpatialHandler;
+  /**
+   * Turns typeahead on: pass `createTypeahead` from `@wrenkit/keynav/typeahead`. It lives in its
+   * own entry so apps that do not need typeahead do not ship it. The controller calls it once
+   * per handler, when the first character is typed, to make the buffer for this collection, and
+   * destroys that buffer when the handler changes or the controller is destroyed.
+   *
+   * Without it there is no typeahead, whatever `typeahead` says. `useKeynav` from
+   * `@wrenkit/keynav` passes `createTypeahead` for you.
+   */
+  typeaheadHandler?: KeynavTypeaheadHandler;
   /** Called with the new focused id when focus moves. */
   onFocusedIdChange?: (id: string | null) => void;
   /** Called with the new selection when it changes. */
@@ -54,6 +88,22 @@ export interface CreateKeynavOptions {
   /** Called when the focused item asks for its context menu. */
   onMenu?: (id: string) => void;
 }
+
+/**
+ * Finds the item a key press moves to in the spatial layout, or `null` when the key is not
+ * handled. `getSpatialTargetId` from `@wrenkit/keynav/spatial` is the one to pass; the
+ * controller calls it with the measured item elements.
+ */
+export type KeynavSpatialHandler = (
+  event: KeyboardEvent,
+  options: SpatialNavigationOptions,
+) => string | null;
+
+/**
+ * Makes the typed-prefix buffer of one collection. `createTypeahead` from
+ * `@wrenkit/keynav/typeahead` is the one to pass.
+ */
+export type KeynavTypeaheadHandler = () => Typeahead;
 
 /**
  * Typeahead settings after defaults are applied.
@@ -142,16 +192,24 @@ export interface Keynav {
    * following the WAI-ARIA Authoring Practices listbox pattern; see `getLinearTargetId`.
    * The grid layout handles the four arrows, Home and End (with Ctrl or Cmd for the grid
    * corners) and Page Up and Page Down, following the grid pattern; see `getGridTargetId`.
+   * The spatial layout handles the four arrows from the item boxes, with a wrap to the opposite
+   * edge of the same row or column, and Home and End in document order; see
+   * `getSpatialTargetId`, passed as the `spatialHandler` option. Until an item has a layout, and
+   * always without the handler, it behaves as a vertical list, or as a grid when `columns` is set.
    * Movement starts from the focused item, or from the tab stop when nothing is focused. A key
    * that would move past the edge with `wrap` off returns `false`, so the page can scroll.
-   * Keys with Alt held, keys of the other axis and every key of the spatial layout return `false`.
+   * Keys with Alt held and keys of the other axis return `false`. A key that is no navigation key
+   * is tried as a typeahead character (see `typeahead`); it returns `false` when no item matches.
    */
   handleKeyDown(event: KeyboardEvent): boolean;
   /**
    * The id that {@link Keynav.handleKeyDown} would move focus to for this key press, or `null`
-   * when it would not handle the key. It changes nothing: no state, no notification and no DOM
-   * focus. A host that owns the focused id (for example a controlled React component) uses it to
-   * ask for the move first, and calls {@link Keynav.setFocusedId} once the move is accepted.
+   * when it would not handle the key. It changes no focus state, sends no notification and moves
+   * no DOM focus. The one thing it does change is the typed prefix of typeahead: a typed
+   * character is added to it (once per event object, so asking again with the same event does not
+   * type it twice), which is why a host that only calls this method still gets typeahead. A host
+   * that owns the focused id (for example a controlled React component) uses it to ask for the
+   * move first, and calls {@link Keynav.setFocusedId} once the move is accepted.
    */
   getTargetId(event: KeyboardEvent): string | null;
   /**

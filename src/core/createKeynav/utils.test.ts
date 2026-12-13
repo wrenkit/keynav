@@ -1,15 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { KeynavLayout, KeynavSelection } from '../enums';
 import { KEYNAV_DEFAULTS } from './constants';
+import type { KeynavSpatialHandler } from './types';
 import {
   findNearestEnabledId,
+  getEffectiveLayout,
   getTabStopId,
+  needsGeometry,
   reconcileFocusedId,
   resolveOptions,
   resolveTypeahead,
 } from './utils';
 
 const none = new Set<string>();
+
+/** A stand-in for the handler of `@wrenkit/keynav/spatial`. */
+const spatialHandler: KeynavSpatialHandler = () => null;
 
 describe('resolveTypeahead', () => {
   it('uses the defaults for undefined and true', () => {
@@ -125,5 +131,131 @@ describe('getTabStopId', () => {
   it('is null when no id is enabled', () => {
     expect(getTabStopId(null, [], none)).toBeNull();
     expect(getTabStopId(null, ['a'], new Set(['a']))).toBeNull();
+  });
+});
+
+describe('needsGeometry', () => {
+  const resolve = (options: Parameters<typeof resolveOptions>[0]) =>
+    resolveOptions(options);
+
+  it('is false for the spatial layout without a spatial handler', () => {
+    expect(needsGeometry(resolve({ ids: [], layout: KeynavLayout.Spatial }))).toBe(
+      false,
+    );
+  });
+
+  it('is true for the spatial layout with a handler, with or without columns', () => {
+    expect(
+      needsGeometry(resolve({ ids: [], layout: KeynavLayout.Spatial, spatialHandler })),
+    ).toBe(true);
+    expect(
+      needsGeometry(
+        resolve({ ids: [], layout: KeynavLayout.Spatial, spatialHandler, columns: 3 }),
+      ),
+    ).toBe(true);
+  });
+
+  it('is true for a grid whose columns are not set', () => {
+    expect(needsGeometry(resolve({ ids: [], layout: KeynavLayout.Grid }))).toBe(true);
+  });
+
+  it.each([0, -1, 1.5, Number.NaN])(
+    'is true for a grid whose columns (%s) are not a whole number of at least 1',
+    (columns) => {
+      expect(
+        needsGeometry(resolve({ ids: [], layout: KeynavLayout.Grid, columns })),
+      ).toBe(true);
+    },
+  );
+
+  it('is false for a grid with a valid number of columns', () => {
+    expect(
+      needsGeometry(resolve({ ids: [], layout: KeynavLayout.Grid, columns: 3 })),
+    ).toBe(false);
+  });
+
+  it('is false for the list layouts, and for the default layout', () => {
+    expect(needsGeometry(resolve({ ids: [], layout: KeynavLayout.Vertical }))).toBe(
+      false,
+    );
+    expect(needsGeometry(resolve({ ids: [], layout: KeynavLayout.Horizontal }))).toBe(
+      false,
+    );
+    expect(needsGeometry(resolve({ ids: [] }))).toBe(false);
+  });
+});
+
+describe('getEffectiveLayout', () => {
+  const resolve = (options: Parameters<typeof resolveOptions>[0]) =>
+    resolveOptions(options);
+  const never = () => false;
+  const always = () => true;
+
+  it.each([KeynavLayout.Vertical, KeynavLayout.Horizontal, KeynavLayout.Grid])(
+    'is %s itself, without asking for geometry',
+    (layout) => {
+      const asked = vi.fn(always);
+      expect(getEffectiveLayout(resolve({ ids: [], layout }), asked)).toBe(layout);
+      expect(asked).not.toHaveBeenCalled();
+    },
+  );
+
+  it('is spatial once there is geometry', () => {
+    expect(
+      getEffectiveLayout(
+        resolve({ ids: [], layout: KeynavLayout.Spatial, spatialHandler }),
+        always,
+      ),
+    ).toBe(KeynavLayout.Spatial);
+    expect(
+      getEffectiveLayout(
+        resolve({ ids: [], layout: KeynavLayout.Spatial, spatialHandler, columns: 3 }),
+        always,
+      ),
+    ).toBe(KeynavLayout.Spatial);
+  });
+
+  it('is vertical while there is no geometry and no columns', () => {
+    expect(
+      getEffectiveLayout(
+        resolve({ ids: [], layout: KeynavLayout.Spatial, spatialHandler }),
+        never,
+      ),
+    ).toBe(KeynavLayout.Vertical);
+  });
+
+  it.each([0, -1, 1.5, Number.NaN])(
+    'is vertical while there is no geometry and columns (%s) are not a whole number of at least 1',
+    (columns) => {
+      expect(
+        getEffectiveLayout(
+          resolve({ ids: [], layout: KeynavLayout.Spatial, spatialHandler, columns }),
+          never,
+        ),
+      ).toBe(KeynavLayout.Vertical);
+    },
+  );
+
+  it('falls back without a spatial handler, without asking for geometry', () => {
+    const asked = vi.fn(always);
+    expect(
+      getEffectiveLayout(resolve({ ids: [], layout: KeynavLayout.Spatial }), asked),
+    ).toBe(KeynavLayout.Vertical);
+    expect(
+      getEffectiveLayout(
+        resolve({ ids: [], layout: KeynavLayout.Spatial, columns: 3 }),
+        asked,
+      ),
+    ).toBe(KeynavLayout.Grid);
+    expect(asked).not.toHaveBeenCalled();
+  });
+
+  it('is a grid while there is no geometry and columns are set', () => {
+    expect(
+      getEffectiveLayout(
+        resolve({ ids: [], layout: KeynavLayout.Spatial, spatialHandler, columns: 3 }),
+        never,
+      ),
+    ).toBe(KeynavLayout.Grid);
   });
 });

@@ -1,0 +1,14 @@
+import playground from './playground.json';
+import type { PlaygroundContent } from './types';
+
+/** The typed Playground content. The compiler checks the JSON against {@link PlaygroundContent}. */
+export const playgroundContent: PlaygroundContent = playground;
+
+export type {
+  PlaygroundContent,
+  PlaygroundControls,
+  PlaygroundDemoContent,
+  PlaygroundItem,
+  PlaygroundReadout,
+  PlaygroundTile,
+} from './types';
