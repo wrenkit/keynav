@@ -1,3 +1,4 @@
+import { getLinearTargetId } from '../layouts';
 import { createRegistry } from '../registry';
 import { ACTIVE_TAB_INDEX, INACTIVE_TAB_INDEX } from './constants';
 import type { CreateKeynavOptions, Keynav, KeynavListener, KeynavState } from './types';
@@ -102,8 +103,19 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
         listeners.delete(listener);
       };
     },
-    handleKeyDown() {
-      return false;
+    handleKeyDown(event) {
+      if (state.destroyed) return false;
+      const targetId = getLinearTargetId(event, {
+        ids: state.resolved.ids,
+        disabled: state.disabled,
+        currentId: state.tabStopId,
+        layout: state.resolved.layout,
+        wrap: state.resolved.wrap,
+        rtl: state.resolved.rtl,
+      });
+      if (targetId === null) return false;
+      moveFocus(targetId);
+      return true;
     },
     getTabIndex(id) {
       return id === state.tabStopId ? ACTIVE_TAB_INDEX : INACTIVE_TAB_INDEX;
