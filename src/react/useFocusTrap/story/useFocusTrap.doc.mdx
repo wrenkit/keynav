@@ -40,6 +40,6 @@ Keeping focus inside a dialog is allowed only when keyboard users can leave it (
 
 ## Where the code lives
 
-The trap itself is `createFocusTrap` in its own entry, `@wrenkit/keynav/trap`, and has no React in it. `useFocusTrap` is a thin wrapper over it and is exported from `@wrenkit/keynav`. An app that imports `useKeynav` without `useFocusTrap` does not bundle the trap code, as long as the bundler tree-shakes (the package declares `sideEffects: false`).
+The trap itself is `createFocusTrap` in its own entry, `@wrenkit/keynav/trap`, and has no React in it. `useFocusTrap` is a thin wrapper over it and is exported from its own entry, `@wrenkit/keynav/use-focus-trap`, so an app that only uses `useKeynav` from the package root does not download it. An app that imports `useKeynav` without `useFocusTrap` does not bundle the trap code, as long as the bundler tree-shakes (the package declares `sideEffects: false`).
 
 <Source code={useFocusTrapCoreExample} language='ts' />

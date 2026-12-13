@@ -26,6 +26,7 @@
       "@typeahead": ["./src/typeahead/index.ts"],
       "@selection": ["./src/selection/index.ts"],
       "@trap": ["./src/trap/index.ts"],
+      "@use-focus-trap": ["./src/use-focus-trap/index.ts"],
       "@test/*": ["./src/test/*"],
       "@content/*": ["./.storybook/content/*"]
     }

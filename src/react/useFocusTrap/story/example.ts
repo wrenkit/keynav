@@ -1,5 +1,5 @@
 export const useFocusTrapExample = `import { useRef, useState } from 'react';
-import { useFocusTrap } from '@wrenkit/keynav';
+import { useFocusTrap } from '@wrenkit/keynav/use-focus-trap';
 
 export function RenameDialog({ labels }: { labels: { open: string; title: string; close: string } }) {
   const [open, setOpen] = useState(false);
