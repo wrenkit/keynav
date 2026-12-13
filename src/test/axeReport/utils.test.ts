@@ -1,13 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BLOCKING_IMPACTS } from './constants';
 import {
-  checkAxeReports,
-  findAxeResult,
+  checkAxeViolations,
   formatViolations,
   isBlocking,
   splitViolations,
 } from './utils';
-import type { AxeViolation, StoryReport } from './types';
+import type { AxeViolation } from './types';
 
 function violation(
   id: string,
@@ -96,54 +95,23 @@ describe('formatViolations', () => {
   });
 });
 
-describe('findAxeResult', () => {
-  it('returns the result of the a11y report', () => {
-    const result = { violations: [violation('rule', 'minor')] };
-    expect(
-      findAxeResult([
-        { type: 'other', result: {} },
-        { type: 'a11y', result },
-      ]),
-    ).toBe(result);
-  });
-
-  it('throws when no a11y report exists, so a run where axe never ran cannot pass', () => {
-    expect(() => findAxeResult([])).toThrow(/axe did not run/i);
-    expect(() => findAxeResult([{ type: 'other', result: {} }])).toThrow(
-      /axe did not run/i,
-    );
-  });
-
-  it('throws the error an a11y report carries, instead of reading it as a pass', () => {
-    expect(() =>
-      findAxeResult([{ type: 'a11y', result: { error: new Error('axe crashed') } }]),
-    ).toThrow(/axe crashed/);
-  });
-
-  it('throws when the report has no violations list', () => {
-    expect(() => findAxeResult([{ type: 'a11y', result: {} }])).toThrow(
-      /axe did not run/i,
-    );
-  });
-});
-
-describe('checkAxeReports', () => {
-  function reportsWith(...violations: AxeViolation[]): StoryReport[] {
-    return [{ type: 'a11y', result: { violations } }];
+describe('checkAxeViolations', () => {
+  function violationsOf(...violations: AxeViolation[]): AxeViolation[] {
+    return violations;
   }
 
   it('passes and logs nothing when there are no violations', () => {
     const log = vi.fn();
-    expect(() => checkAxeReports('story', reportsWith(), log)).not.toThrow();
+    expect(() => checkAxeViolations('story', violationsOf(), log)).not.toThrow();
     expect(log).not.toHaveBeenCalled();
   });
 
   it('logs moderate and minor violations without failing', () => {
     const log = vi.fn();
     expect(() =>
-      checkAxeReports(
+      checkAxeViolations(
         'story',
-        reportsWith(
+        violationsOf(
           violation('color-contrast', 'moderate'),
           violation('tabindex', 'minor'),
         ),
@@ -157,9 +125,9 @@ describe('checkAxeReports', () => {
 
   it.each(BLOCKING_IMPACTS)('fails on a %s violation and names it', (impact) => {
     expect(() =>
-      checkAxeReports(
+      checkAxeViolations(
         'story-id',
-        reportsWith(violation('button-name', impact)),
+        violationsOf(violation('button-name', impact)),
         vi.fn(),
       ),
     ).toThrow(/story-id[\s\S]*button-name/);
@@ -168,28 +136,30 @@ describe('checkAxeReports', () => {
   it('still logs the non-blocking ones when it fails on the blocking ones', () => {
     const log = vi.fn();
     expect(() =>
-      checkAxeReports(
+      checkAxeViolations(
         'story',
-        reportsWith(violation('minor-rule', 'minor'), violation('bad-rule', 'serious')),
+        violationsOf(
+          violation('minor-rule', 'minor'),
+          violation('bad-rule', 'serious'),
+        ),
         log,
       ),
     ).toThrow(/bad-rule/);
     expect(log.mock.calls[0][0]).toContain('minor-rule');
   });
 
-  it('keeps blocking rules out of the thrown message when they are not blocking', () => {
+  it('lists only the blocking violations in the thrown message', () => {
     expect(() =>
-      checkAxeReports(
+      checkAxeViolations(
         'story',
-        reportsWith(violation('minor-rule', 'minor'), violation('bad-rule', 'serious')),
+        violationsOf(
+          violation('minor-rule', 'minor'),
+          violation('bad-rule', 'serious'),
+        ),
         vi.fn(),
       ),
     ).toThrow(
       expect.objectContaining({ message: expect.not.stringContaining('minor-rule') }),
     );
-  });
-
-  it('fails when axe did not run', () => {
-    expect(() => checkAxeReports('story', [], vi.fn())).toThrow(/axe did not run/i);
   });
 });

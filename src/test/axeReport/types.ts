@@ -16,17 +16,6 @@ export interface AxeViolation {
   nodes: AxeNode[];
 }
 
-/** The part of an axe-core run result these checks read. */
-export interface AxeResult {
-  violations: AxeViolation[];
-}
-
-/** A story report as the Storybook a11y addon adds it, which carries the axe result. */
-export interface StoryReport {
-  type: string;
-  result: unknown;
-}
-
 /** Violations split by whether they fail the run. */
 export interface ViolationSplit {
   /** Serious and critical: these fail the story. */
