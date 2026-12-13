@@ -1222,3 +1222,138 @@ describe('pointer selection', () => {
     expect(latest.getItemProps('a').onClick).toBeUndefined();
   });
 });
+
+describe('item callbacks', () => {
+  const LIST = ['a', 'b', 'c'];
+
+  function createCallbacks() {
+    return { onActivate: vi.fn(), onRename: vi.fn(), onMenu: vi.fn() };
+  }
+
+  it.each([
+    { name: 'onActivate', keys: ['{Enter}', '{NumpadEnter}'] },
+    { name: 'onRename', keys: ['{F2}'] },
+    { name: 'onMenu', keys: ['{ContextMenu}', '{Shift>}{F10}{/Shift}'] },
+  ] as const)(
+    'calls $name once with the focused id for each of its keys',
+    async ({ name, keys }) => {
+      const user = userEvent.setup();
+      for (const key of keys) {
+        const callbacks = createCallbacks();
+        const { unmount } = render(<Collection ids={LIST} {...callbacks} />);
+        await user.tab();
+        await user.keyboard('{ArrowDown}');
+        await user.keyboard(key);
+        expect(callbacks[name]).toHaveBeenCalledTimes(1);
+        expect(callbacks[name]).toHaveBeenCalledWith('b');
+        unmount();
+      }
+    },
+  );
+
+  it('calls onActivate with the first item when focus has not moved yet', async () => {
+    const user = userEvent.setup();
+    const { onActivate } = createCallbacks();
+    render(<Collection ids={LIST} onActivate={onActivate} />);
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(onActivate).toHaveBeenCalledWith('a');
+  });
+
+  it('prevents the default action only for a key whose callback is set', () => {
+    const { onActivate } = createCallbacks();
+    render(<Collection ids={LIST} onActivate={onActivate} />);
+    const enter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    const rename = new KeyboardEvent('keydown', {
+      key: 'F2',
+      bubbles: true,
+      cancelable: true,
+    });
+    screen.getByTestId('a').dispatchEvent(enter);
+    screen.getByTestId('a').dispatchEvent(rename);
+    expect(enter.defaultPrevented).toBe(true);
+    expect(rename.defaultPrevented).toBe(false);
+  });
+
+  it('does not call a callback for a disabled item', async () => {
+    const user = userEvent.setup();
+    const callbacks = createCallbacks();
+    render(<Collection ids={LIST} disabledIds={['a']} {...callbacks} />);
+    await user.tab();
+    await user.keyboard('{Enter}{F2}{ContextMenu}');
+    Object.values(callbacks).forEach((callback) =>
+      expect(callback).toHaveBeenCalledWith('b'),
+    );
+    Object.values(callbacks).forEach((callback) =>
+      expect(callback).not.toHaveBeenCalledWith('a'),
+    );
+  });
+
+  it('calls the latest callback after a re-render', async () => {
+    const user = userEvent.setup();
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender } = render(<Collection ids={LIST} onActivate={first} />);
+    rerender(<Collection ids={LIST} onActivate={second} />);
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith('a');
+  });
+
+  it('calls the callbacks with controlled focus, without moving focus', async () => {
+    const user = userEvent.setup();
+    const callbacks = createCallbacks();
+    const onFocusedIdChange = vi.fn();
+    render(
+      <Collection
+        ids={LIST}
+        focusedId='b'
+        onFocusedIdChange={onFocusedIdChange}
+        {...callbacks}
+      />,
+    );
+    await user.click(screen.getByTestId('container'));
+    screen.getByTestId('b').focus();
+    await user.keyboard('{Enter}{F2}{ContextMenu}');
+    Object.values(callbacks).forEach((callback) =>
+      expect(callback).toHaveBeenCalledWith('b'),
+    );
+    expect(onFocusedIdChange).not.toHaveBeenCalled();
+  });
+
+  it('only activates on Enter in multiple selection with the toggle model', async () => {
+    const user = userEvent.setup();
+    const { onActivate } = createCallbacks();
+    render(
+      <Collection
+        ids={LIST}
+        selection={KeynavSelection.Multiple}
+        selectionModel={SelectionModel.Toggle}
+        onActivate={onActivate}
+      />,
+    );
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(onActivate).toHaveBeenCalledWith('a');
+    expect(latest.selectedIds).toEqual([]);
+    await user.keyboard(' ');
+    expect(latest.selectedIds).toEqual(['a']);
+    expect(onActivate).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves Enter to the page when there is no onActivate', () => {
+    render(<Collection ids={LIST} onRename={vi.fn()} />);
+    const enter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    screen.getByTestId('a').dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(false);
+  });
+});
