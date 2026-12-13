@@ -120,11 +120,24 @@ export interface CreateKeynavOptions {
    * it is the only way the selection changes.
    */
   onSelectedIdsChange?: (ids: readonly string[]) => void;
-  /** Called when the focused item is activated. */
+  /**
+   * Called with the id of the focused item when Enter or the Enter key of the numeric keypad is
+   * pressed, with any modifiers. The focused item is the one in the tab order, so before focus
+   * has moved it is the first enabled item. It is never called for a disabled item. The key press
+   * is handled, so `handleKeyDown` returns `true` and the page should not act on Enter itself;
+   * without this callback the key is not handled. Enter never changes the selection: Space does.
+   */
   onActivate?: (id: string) => void;
-  /** Called when the focused item asks to be renamed. */
+  /**
+   * Called with the id of the focused item when F2 is pressed. It follows the same rules as
+   * `onActivate`. The library only reports the request: it renders no rename field.
+   */
   onRename?: (id: string) => void;
-  /** Called when the focused item asks for its context menu. */
+  /**
+   * Called with the id of the focused item when the ContextMenu key or Shift+F10 is pressed
+   * (Shift+F10 only without Ctrl, Meta or Alt). It follows the same rules as `onActivate`. The
+   * library only reports the request: it renders no menu and does not open one.
+   */
   onMenu?: (id: string) => void;
 }
 
@@ -269,6 +282,13 @@ export interface Keynav {
    * the toggle model and no selection, it does nothing and returns `false`.
    */
   handleSelectionKey(event: KeyboardEvent, targetId?: string | null): boolean;
+  /**
+   * Calls `onActivate`, `onRename` or `onMenu` for the key press with the focused item, and
+   * returns `true` when it did. It returns `false` for any other key, when the callback is not
+   * set, and when no item can be focused. {@link Keynav.handleKeyDown} does this first; call it
+   * yourself only when you own the focused id, like the controlled React hook. It moves no focus.
+   */
+  handleActionKey(event: KeyboardEvent): boolean;
   /**
    * The id that {@link Keynav.handleKeyDown} would move focus to for this key press, or `null`
    * when it would not handle the key. It changes no focus state, sends no notification and moves

@@ -572,6 +572,189 @@ function press(keynav: Keynav, key: KeyboardKey, init: KeyboardEventInit = {}) {
   return keynav.handleKeyDown(new KeyboardEvent('keydown', { key, ...init }));
 }
 
+describe('item action keys', () => {
+  interface ActionKey {
+    code: string;
+    init: KeyboardEventInit;
+  }
+  interface ActionCase {
+    name: 'onActivate' | 'onRename' | 'onMenu';
+    keys: ActionKey[];
+  }
+
+  const CALLBACKS: ActionCase[] = [
+    {
+      name: 'onActivate',
+      keys: [
+        { code: 'Enter', init: { key: 'Enter' } },
+        { code: 'NumpadEnter', init: { key: 'Enter' } },
+      ],
+    },
+    { name: 'onRename', keys: [{ code: 'F2', init: { key: 'F2' } }] },
+    {
+      name: 'onMenu',
+      keys: [
+        { code: 'ContextMenu', init: { key: 'ContextMenu' } },
+        { code: 'F10', init: { key: 'F10', shiftKey: true } },
+      ],
+    },
+  ];
+  const OTHER_KEYS: ActionKey[] = [
+    { code: 'Space', init: { key: ' ' } },
+    { code: 'F10', init: { key: 'F10' } },
+    { code: 'F10', init: { key: 'F10', shiftKey: true, ctrlKey: true } },
+    { code: 'KeyA', init: { key: 'a' } },
+  ];
+
+  function press(keynav: Keynav, code: string, init: KeyboardEventInit = {}) {
+    return keynav.handleKeyDown(
+      new KeyboardEvent('keydown', { key: code, code, ...init }),
+    );
+  }
+
+  function createItems(options: Partial<Parameters<typeof createKeynav>[0]> = {}) {
+    const callbacks = { onActivate: vi.fn(), onRename: vi.fn(), onMenu: vi.fn() };
+    const keynav = createKeynav({ ids: IDS, ...callbacks, ...options });
+    return { keynav, ...callbacks };
+  }
+
+  describe.each(CALLBACKS)('$name', ({ name, keys }) => {
+    it.each(keys)(
+      'is called once with the focused id on $code, which returns true',
+      ({ code, init }) => {
+        const { keynav, ...callbacks } = createItems();
+        keynav.setFocusedId('b');
+        expect(press(keynav, code, init)).toBe(true);
+        expect(callbacks[name]).toHaveBeenCalledTimes(1);
+        expect(callbacks[name]).toHaveBeenCalledWith('b');
+        const others = Object.entries(callbacks).filter(
+          ([callback]) => callback !== name,
+        );
+        others.forEach(([, callback]) => expect(callback).not.toHaveBeenCalled());
+      },
+    );
+
+    it.each(keys)(
+      'returns false on $code without the callback, and does not move focus',
+      ({ code, init }) => {
+        const { keynav } = createItems({ [name]: undefined });
+        keynav.setFocusedId('b');
+        expect(press(keynav, code, init)).toBe(false);
+        expect(keynav.focusedId).toBe('b');
+      },
+    );
+
+    it('is called with the item in the tab order before focus has moved', () => {
+      const { keynav, ...callbacks } = createItems({ disabledIds: ['a'] });
+      expect(keynav.focusedId).toBeNull();
+      press(keynav, keys[0].code, keys[0].init);
+      expect(callbacks[name]).toHaveBeenCalledWith('b');
+    });
+
+    it('never fires when every item is disabled or there are no items', () => {
+      const disabled = createItems({ disabledIds: IDS });
+      expect(press(disabled.keynav, keys[0].code, keys[0].init)).toBe(false);
+      const empty = createItems({ ids: [] });
+      expect(press(empty.keynav, keys[0].code, keys[0].init)).toBe(false);
+      expect(disabled[name]).not.toHaveBeenCalled();
+      expect(empty[name]).not.toHaveBeenCalled();
+    });
+
+    it('never fires for an item that was disabled after it got focus', () => {
+      const { keynav, ...callbacks } = createItems();
+      keynav.setFocusedId('b');
+      keynav.setOptions({ disabledIds: ['b'] });
+      press(keynav, keys[0].code, keys[0].init);
+      expect(callbacks[name]).not.toHaveBeenCalledWith('b');
+    });
+
+    it('uses the latest callback after setOptions', () => {
+      const { keynav, ...callbacks } = createItems();
+      const next = vi.fn();
+      keynav.setOptions({ [name]: next });
+      press(keynav, keys[0].code, keys[0].init);
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(callbacks[name]).not.toHaveBeenCalled();
+    });
+
+    it('does nothing after destroy', () => {
+      const { keynav, ...callbacks } = createItems();
+      keynav.destroy();
+      expect(press(keynav, keys[0].code, keys[0].init)).toBe(false);
+      expect(callbacks[name]).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each(OTHER_KEYS)(
+    'does not treat $code with $init as an item key',
+    ({ code, init }) => {
+      const { keynav, ...callbacks } = createItems();
+      keynav.setFocusedId('b');
+      press(keynav, code, init);
+      Object.values(callbacks).forEach((callback) =>
+        expect(callback).not.toHaveBeenCalled(),
+      );
+    },
+  );
+
+  it('activates with modifiers held, as Enter keeps its meaning', () => {
+    const { keynav, onActivate } = createItems();
+    keynav.setFocusedId('a');
+    press(keynav, 'Enter', { ctrlKey: true });
+    expect(onActivate).toHaveBeenCalledWith('a');
+  });
+
+  it('keeps moving focus with the other keys when callbacks are given', () => {
+    const { keynav, onActivate } = createItems();
+    keynav.setFocusedId('a');
+    expect(press(keynav, 'ArrowDown')).toBe(true);
+    expect(keynav.focusedId).toBe('b');
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it('is exposed as handleActionKey for hosts that own focus, without moving focus', () => {
+    const { keynav, onActivate } = createItems();
+    keynav.setFocusedId('c');
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter' });
+    expect(keynav.handleActionKey(enter)).toBe(true);
+    expect(onActivate).toHaveBeenCalledWith('c');
+    const arrow = new KeyboardEvent('keydown', { key: 'ArrowUp', code: 'ArrowUp' });
+    expect(keynav.handleActionKey(arrow)).toBe(false);
+    expect(keynav.focusedId).toBe('c');
+  });
+
+  describe('with selection', () => {
+    it('only activates on Enter in multiple selection with the toggle model', () => {
+      const onSelectedIdsChange = vi.fn();
+      const { keynav, onActivate } = createItems({
+        selection: KeynavSelection.Multiple,
+        selectionModel: SelectionModel.Toggle,
+        selectionHandler: createSelection,
+        onSelectedIdsChange,
+      });
+      keynav.setFocusedId('b');
+      expect(press(keynav, 'Enter')).toBe(true);
+      expect(onActivate).toHaveBeenCalledWith('b');
+      expect(keynav.selectedIds).toEqual([]);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+      press(keynav, 'Space', { key: ' ' });
+      expect(keynav.selectedIds).toEqual(['b']);
+      expect(onActivate).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not select with Enter in the replace model either', () => {
+      const { keynav, onActivate } = createItems({
+        selection: KeynavSelection.Multiple,
+        selectionHandler: createSelection,
+      });
+      keynav.setFocusedId('b');
+      press(keynav, 'Enter');
+      expect(onActivate).toHaveBeenCalledWith('b');
+      expect(keynav.selectedIds).toEqual([]);
+    });
+  });
+});
+
 describe('getTargetId', () => {
   it('returns the id handleKeyDown would move to, without moving', () => {
     const keynav = createKeynav({ ids: IDS });

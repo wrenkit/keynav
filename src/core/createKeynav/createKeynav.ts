@@ -1,3 +1,4 @@
+import { isActivationKey, isMenuKey, isRenameKey } from '@keys/actionKeys';
 import { KeynavLayout, SelectMode } from '../enums';
 import { getGridAriaIndices, getGridTargetId, getLinearTargetId } from '../layouts';
 import { createMeasure } from '../measure';
@@ -152,6 +153,24 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
     registry.get(id)?.focus();
   };
 
+  /**
+   * Calls the callback an item key asks for with the item in the tab order, which is never a
+   * disabled item, and returns whether it did. A key whose callback is not set is not handled.
+   */
+  const handleActionKey = (event: KeyboardEvent) => {
+    const { onActivate, onRename, onMenu } = state.resolved;
+    const callback = isActivationKey(event)
+      ? onActivate
+      : isRenameKey(event)
+        ? onRename
+        : isMenuKey(event)
+          ? onMenu
+          : undefined;
+    if (state.destroyed || !callback || state.tabStopId === null) return false;
+    callback(state.tabStopId);
+    return true;
+  };
+
   /** The id a navigation key moves focus to, from the layout that matches the options. */
   const getLayoutTargetId = (event: KeyboardEvent): string | null => {
     const { ids, wrap, rtl, columns, rowTolerance, spatialHandler } = state.resolved;
@@ -274,12 +293,14 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
     },
     getTargetId,
     handleKeyDown(event) {
+      if (handleActionKey(event)) return true;
       if (!state.destroyed && selectByKey(event, null)) return true;
       const targetId = getTargetId(event);
       if (targetId === null) return false;
       moveFocus(targetId, event);
       return true;
     },
+    handleActionKey,
     handleSelectionKey(event, targetId = null) {
       return !state.destroyed && selectByKey(event, targetId);
     },
