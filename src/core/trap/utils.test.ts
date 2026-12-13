@@ -149,6 +149,17 @@ describe('getTabbables', () => {
     });
   });
 
+  it('treats elements as shown in a document that has no window to read styles from', () => {
+    const detached = new DOMParser().parseFromString(
+      '<body><div id="root"><button id="a">a</button></div></body>',
+      'text/html',
+    );
+    expect(detached.defaultView).toBeNull();
+    expect(ids(getTabbables(detached.getElementById('root') as HTMLElement))).toEqual([
+      'a',
+    ]);
+  });
+
   it('orders a positive tabindex first, ascending, then the rest in document order', () => {
     render(`
       <button id="a">a</button>
