@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process';
 import { readdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
@@ -59,7 +60,7 @@ const SUBPATHS = [
   {
     specifier: '@wrenkit/keynav/core',
     exportsByName: CORE_ENUMS,
-    functionNames: ['createKeynav'],
+    functionNames: ['createFocusTrap', 'createKeynav'],
     files: 'core',
     client: false,
   },
@@ -357,6 +358,47 @@ for (const file of ['index.js', 'index.cjs']) {
 for (const file of ['typeahead.js', 'typeahead.cjs']) {
   test(`dist/${file} contains the typeahead code`, async () => {
     assert.equal(TYPEAHEAD_CODE_PATTERN.test(await readWithChunks(file)), true);
+  });
+}
+
+// The focus trap is exported from the core entry only. Nothing in createKeynav imports it, so
+// the React root, which is built from createKeynav, must not carry it, and a bundler can drop it
+// from an app that imports createKeynav alone. These names only exist in the trap unit.
+const TRAP_CODE_PATTERN = /\b(createFocusTrap|getTabbables|createTrapStack)\b/;
+
+const TRAP_SELECTOR_PATTERN = /audio\[controls\]/;
+
+for (const file of ['core.js', 'core.cjs']) {
+  test(`dist/${file} contains the focus trap code`, async () => {
+    assert.equal(TRAP_CODE_PATTERN.test(await readWithChunks(file)), true);
+  });
+}
+
+for (const file of ['index.js', 'index.cjs']) {
+  test(`dist/${file} and its chunks contain no focus trap code`, async () => {
+    assert.equal(TRAP_CODE_PATTERN.test(await readWithChunks(file)), false);
+  });
+}
+
+// What a bundler keeps when an app imports createKeynav alone from the built core entry. The
+// trap's module-level code (its selector list and its stack) must not survive the tree shaking.
+for (const file of ['core.js']) {
+  test(`a bundle of createKeynav alone from dist/${file} contains no focus trap code`, async () => {
+    const { build } = await import('esbuild');
+    const { outputFiles } = await build({
+      stdin: {
+        contents: `import { createKeynav } from './${file}'; console.log(createKeynav);`,
+        resolveDir: fileURLToPath(new URL('../dist/', import.meta.url)),
+      },
+      bundle: true,
+      format: 'esm',
+      write: false,
+      logLevel: 'silent',
+      external: ['react', 'react-dom'],
+    });
+    const bundle = outputFiles[0].text;
+    assert.equal(TRAP_CODE_PATTERN.test(bundle), false);
+    assert.equal(TRAP_SELECTOR_PATTERN.test(bundle), false);
   });
 }
 
