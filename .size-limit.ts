@@ -1,0 +1,28 @@
+import type { SizeLimitConfig } from 'size-limit';
+
+/**
+ * The only place bundle budgets live. Sizes are minified + gzipped, measured on the built
+ * ESM output, with the `react` and `react-dom` peer dependencies left out.
+ */
+const config: SizeLimitConfig = [
+  {
+    name: 'core (@wrenkit/keynav/core)',
+    path: 'dist/core.js',
+    gzip: true,
+    limit: '3 kB',
+  },
+  {
+    name: 'root: React adapter + core (@wrenkit/keynav)',
+    path: 'dist/index.js',
+    gzip: true,
+    limit: '5 kB',
+  },
+  {
+    name: 'keys (@wrenkit/keynav/keys)',
+    path: 'dist/keys.js',
+    gzip: true,
+    limit: '1 kB',
+  },
+];
+
+export default config;

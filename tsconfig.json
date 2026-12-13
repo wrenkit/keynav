@@ -13,17 +13,17 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "react-jsx",
-    "baseUrl": ".",
     "paths": {
-      "@shared/*": ["src/utils/*"],
-      "@design-system/*": ["src/*"],
-      "@widgets/*": ["src/*"],
-      "@features/*": ["src/*"],
-      "@entities/*": ["src/*"],
-      "@stores/*": ["src/*"],
-      "@core/*": ["src/core/*"],
-      "@keys/*": ["src/keys/*"]
+      "@shared/*": ["./src/utils/*"],
+      "@design-system/*": ["./src/*"],
+      "@widgets/*": ["./src/*"],
+      "@features/*": ["./src/*"],
+      "@entities/*": ["./src/*"],
+      "@stores/*": ["./src/*"],
+      "@core/*": ["./src/core/*"],
+      "@keys/*": ["./src/keys/*"],
+      "@test/*": ["./src/test/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "*.ts", ".size-limit.ts"]
 }
