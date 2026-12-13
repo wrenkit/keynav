@@ -78,6 +78,16 @@
         "types": "./dist/selection.d.cts",
         "default": "./dist/selection.cjs"
       }
+    },
+    "./trap": {
+      "import": {
+        "types": "./dist/trap.d.ts",
+        "default": "./dist/trap.js"
+      },
+      "require": {
+        "types": "./dist/trap.d.cts",
+        "default": "./dist/trap.cjs"
+      }
     }
   },
   "typesVersions": {
@@ -96,6 +106,9 @@
       ],
       "selection": [
         "./dist/selection.d.ts"
+      ],
+      "trap": [
+        "./dist/trap.d.ts"
       ]
     }
   },
