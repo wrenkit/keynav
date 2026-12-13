@@ -113,6 +113,12 @@ Three keys report what the user wants to do with the focused item. Each calls it
 - **Latest callback.** Inline callbacks are fine: the controller always calls the one from the latest render.
 - The Playground shows the last callback in an actions log under the readouts.
 
+#### Pausing while editing, and renaming
+
+While focus is in an editable element inside an item, the collection ignores every key (arrows, Home, End, typeahead, Space, Enter, F2, the menu keys and the selection keys), so typing and caret movement stay in the field. Editable means an `input` whose type takes text (`text`, `search`, `email`, `url`, `tel`, `password`, `number` and the date and time types), a `textarea`, a `select`, or anything inside a `contenteditable` element. Checkboxes, radios, buttons, ranges and other inputs that take no text do not pause anything. Escape is never paused: the collection does not use it, so it stays with your app, for example to cancel a rename. The typeahead prefix is not fed while you type in the field. When focus leaves the field the keys work again.
+
+`useKeynav` renders no rename field. The pattern is: `onRename` (F2) tells you which item to edit, you show your own input inside that item and focus it, and you end editing yourself (Enter or Escape in your field, or blur) and give focus back to the item. The Playground's Editing story shows an item with a field already in it.
+
 ### Selection
 
 Set `selection` to let items be selected. `useKeynav` then returns `selectedIds` and the methods `select(id, mode)`, `selectAll()` and `clearSelection()`, and `getItemProps` adds `aria-selected` and `onClick` to every item. Without `selection` (or with `KeynavSelection.None`) there is no `aria-selected` and every method does nothing.
