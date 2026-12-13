@@ -57,6 +57,9 @@ export function createSelection(initialIds: readonly string[] = []): Selection {
       }
       return pruneSelection(selectedIds, ids, selection);
     },
+    differs(ids) {
+      return !isSameIds(ids, selectedIds);
+    },
     set(ids) {
       if (!isSameIds(ids, selectedIds)) selectedIds = [...ids];
     },

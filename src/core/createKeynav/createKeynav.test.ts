@@ -7,6 +7,7 @@ import type { FixtureBoxes } from '@test/fixtureBoxes';
 import { Direction, KeynavLayout, KeynavSelection, SelectMode } from '../enums';
 import { getSpatialTargetId } from '../layouts/spatial';
 import { MASONRY } from '../layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
+import { createSelection } from '../selection';
 import { createTypeahead } from '../typeahead';
 import type { Typeahead } from '../typeahead';
 import { createKeynav } from './createKeynav';
@@ -1660,6 +1661,7 @@ describe('selection', () => {
     const keynav = createKeynav({
       ids: ITEMS,
       selection: KeynavSelection.Multiple,
+      selectionHandler: createSelection,
       onSelectedIdsChange,
       ...options,
     });
@@ -1703,6 +1705,119 @@ describe('selection', () => {
         defaultSelectedIds: ['a'],
       });
       expect(keynav.selectedIds).toEqual(['c']);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('without a selectionHandler', () => {
+    function createPlain(options: Partial<Parameters<typeof createKeynav>[0]> = {}) {
+      const onSelectedIdsChange = vi.fn();
+      const keynav = createKeynav({
+        ids: ITEMS,
+        selection: KeynavSelection.Multiple,
+        onSelectedIdsChange,
+        ...options,
+      });
+      return { keynav, onSelectedIdsChange };
+    }
+
+    it('has no selection, even when selectedIds or defaultSelectedIds are passed', () => {
+      expect(createPlain({ defaultSelectedIds: ['a'] }).keynav.selectedIds).toEqual([]);
+      expect(createPlain({ selectedIds: ['a'] }).keynav.selectedIds).toEqual([]);
+    });
+
+    it('does nothing for select, selectAll and clearSelection and calls no callback', () => {
+      const { keynav, onSelectedIdsChange } = createPlain();
+      const listener = vi.fn();
+      keynav.subscribe(listener);
+      keynav.select('b');
+      keynav.selectAll();
+      keynav.clearSelection();
+      expect(keynav.selectedIds).toEqual([]);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it('keeps the same empty array', () => {
+      const { keynav } = createPlain();
+      expect(keynav.selectedIds).toBe(keynav.selectedIds);
+    });
+
+    it('does not select when focus moves, whatever selectionFollowsFocus says', () => {
+      const { keynav, onSelectedIdsChange } = createPlain({
+        selection: KeynavSelection.Single,
+        selectionFollowsFocus: true,
+      });
+      keynav.setFocusedId('b');
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(keynav.selectedIds).toEqual([]);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+
+    it('does not fail when the ids or options change', () => {
+      const { keynav, onSelectedIdsChange } = createPlain();
+      keynav.setIds(['a', 'b']);
+      keynav.setOptions({ selection: KeynavSelection.None, selectedIds: ['a'] });
+      expect(keynav.selectedIds).toEqual([]);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the selectionHandler', () => {
+    it('is called once with the initial ids, when the controller is created', () => {
+      const handler = vi.fn(createSelection);
+      const keynav = createKeynav({
+        ids: ITEMS,
+        selection: KeynavSelection.Multiple,
+        defaultSelectedIds: ['b'],
+        selectionHandler: handler,
+      });
+      keynav.select('c');
+      keynav.setIds(ITEMS);
+      expect(handler).toHaveBeenCalledExactlyOnceWith(['b']);
+    });
+
+    it('is called with the controlled selectedIds first', () => {
+      const handler = vi.fn(createSelection);
+      createKeynav({
+        ids: ITEMS,
+        selection: KeynavSelection.Multiple,
+        selectedIds: ['d'],
+        defaultSelectedIds: ['b'],
+        selectionHandler: handler,
+      });
+      expect(handler).toHaveBeenCalledExactlyOnceWith(['d']);
+    });
+
+    it('carries the current selection over to a new handler', () => {
+      const { keynav } = createItems({ defaultSelectedIds: ['b', 'c'] });
+      const next = vi.fn(createSelection);
+      keynav.select('d', SelectMode.Toggle);
+      keynav.setOptions({ selectionHandler: next });
+      expect(next).toHaveBeenCalledExactlyOnceWith(['b', 'c', 'd']);
+      expect(keynav.selectedIds).toEqual(['b', 'c', 'd']);
+      keynav.select('e', SelectMode.Toggle);
+      expect(keynav.selectedIds).toEqual(['b', 'c', 'd', 'e']);
+    });
+
+    it('does not make a new selection when the same handler is passed again', () => {
+      const handler = vi.fn(createSelection);
+      const { keynav } = createItems({ selectionHandler: handler });
+      keynav.setOptions({ selectionHandler: handler });
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops the selection when the handler is removed', () => {
+      const { keynav, onSelectedIdsChange } = createItems({
+        defaultSelectedIds: ['b'],
+      });
+      const listener = vi.fn();
+      keynav.subscribe(listener);
+      keynav.setOptions({ selectionHandler: undefined });
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(keynav.selectedIds).toEqual([]);
+      keynav.select('c');
+      expect(keynav.selectedIds).toEqual([]);
       expect(onSelectedIdsChange).not.toHaveBeenCalled();
     });
   });
@@ -1895,7 +2010,10 @@ describe('selection', () => {
     });
 
     it('also follows the focus in a grid', () => {
-      const { keynav } = createGrid({ selection: KeynavSelection.Single });
+      const { keynav } = createGrid({
+        selection: KeynavSelection.Single,
+        selectionHandler: createSelection,
+      });
       keynav.setFocusedId('1');
       press(keynav, KeyboardKey.ArrowRight);
       expect(keynav.selectedIds).toEqual(['2']);

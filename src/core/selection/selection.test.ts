@@ -60,6 +60,23 @@ describe('a new selection', () => {
   });
 });
 
+describe('differs', () => {
+  it('is false for the same ids in the same order and true otherwise', () => {
+    const selection = createSelection(['b', 'c']);
+    expect(selection.differs(['b', 'c'])).toBe(false);
+    expect(selection.differs(['c', 'b'])).toBe(true);
+    expect(selection.differs(['b'])).toBe(true);
+    expect(selection.differs([])).toBe(true);
+    expect(createSelection().differs([])).toBe(false);
+  });
+
+  it('does not change the selection', () => {
+    const selection = createSelection(['b']);
+    selection.differs(['c']);
+    expect(selection.selectedIds).toEqual(['b']);
+  });
+});
+
 describe('select in multiple mode', () => {
   it('replaces the selection and sets the anchor', () => {
     const selection = createSelection(['a', 'c']);

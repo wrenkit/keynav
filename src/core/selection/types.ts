@@ -45,6 +45,8 @@ export interface Selection {
    * reset when it left the list or selection is none.
    */
   reconcile(context: SelectionContext): readonly string[];
+  /** Whether `ids` differ from the selected ids, in content or order. */
+  differs(ids: readonly string[]): boolean;
   /** Commits `ids` as the selection. Keeps the same array when they are already selected. */
   set(ids: readonly string[]): void;
 }

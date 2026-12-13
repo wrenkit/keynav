@@ -4,6 +4,7 @@ export type {
   Keynav,
   KeynavAriaIndices,
   KeynavListener,
+  KeynavSelectionHandler,
   KeynavSpatialHandler,
   KeynavTabIndex,
   KeynavTypeaheadHandler,

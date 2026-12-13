@@ -15,3 +15,6 @@ export const ACTIVE_TAB_INDEX: KeynavTabIndex = 0;
 
 /** Tab index of every other item. */
 export const INACTIVE_TAB_INDEX: KeynavTabIndex = -1;
+
+/** The selected ids of a controller that has no `selectionHandler`. */
+export const NO_SELECTED_IDS: readonly string[] = [];

@@ -7,6 +7,7 @@ import type {
 import type { GridAriaIndices } from '../layouts';
 import type { SpatialNavigationOptions } from '../layouts/spatial';
 import type { KeynavUnregister } from '../registry';
+import type { Selection } from '../selection';
 import type { Typeahead } from '../typeahead';
 
 /**
@@ -98,6 +99,18 @@ export interface CreateKeynavOptions {
    * `@wrenkit/keynav` passes `createTypeahead` for you.
    */
   typeaheadHandler?: KeynavTypeaheadHandler;
+  /**
+   * Turns selection on: pass `createSelection` from `@wrenkit/keynav/selection`. It lives in its
+   * own entry so apps that do not need selection do not ship it. The controller calls it once,
+   * when it is created, with `selectedIds` or `defaultSelectedIds` to make the selection state
+   * for this collection, and calls it again with the current selection when the handler
+   * changes. When the handler is removed the selection is dropped.
+   *
+   * Without it nothing can be selected: `selectedIds` stays empty and `select`, `selectAll` and
+   * `clearSelection` do nothing, whatever `selection` says. `useKeynav` from `@wrenkit/keynav`
+   * passes `createSelection` for you.
+   */
+  selectionHandler?: KeynavSelectionHandler;
   /** Called with the new focused id when focus moves. */
   onFocusedIdChange?: (id: string | null) => void;
   /**
@@ -130,6 +143,12 @@ export type KeynavSpatialHandler = (
  * `@wrenkit/keynav/typeahead` is the one to pass.
  */
 export type KeynavTypeaheadHandler = () => Typeahead;
+
+/**
+ * Makes the selection state of one collection from the ids selected at the start.
+ * `createSelection` from `@wrenkit/keynav/selection` is the one to pass.
+ */
+export type KeynavSelectionHandler = (initialIds: readonly string[]) => Selection;
 
 /**
  * Typeahead settings after defaults are applied.
@@ -268,7 +287,7 @@ export interface Keynav {
   /** The selected ids, in the order the selection produced them. The same array until they change. */
   readonly selectedIds: readonly string[];
   /**
-   * Selects an item. `mode` defaults to {@link SelectMode.Replace}. Does nothing when selection
+   * Selects an item. Needs the `selectionHandler` option. `mode` defaults to {@link SelectMode.Replace}. Does nothing when selection
    * is none or the id is unknown or disabled. For a controlled selection (`selectedIds`) the new
    * ids go to `onSelectedIdsChange` and `selectedIds` waits for the parent. It does not move
    * focus. Replace selects only the id; toggle adds or removes it; range selects every enabled id from the
