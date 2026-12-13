@@ -29,7 +29,8 @@ const noTypesInUnitImpl = {
     },
     schema: [],
     messages: {
-      noTypes: 'Move type/interface declarations into types.ts (architecture-kit/no-types-in-unit-impl)',
+      noTypes:
+        'Move type/interface declarations into types.ts (architecture-kit/no-types-in-unit-impl)',
     },
   },
   create(context) {
@@ -53,7 +54,8 @@ const noHelpersInUnitImpl = {
     },
     schema: [],
     messages: {
-      noHelpers: 'Move helper functions into utils.ts (architecture-kit/no-helpers-in-unit-impl)',
+      noHelpers:
+        'Move helper functions into utils.ts (architecture-kit/no-helpers-in-unit-impl)',
     },
   },
   create(context) {
@@ -66,7 +68,10 @@ const noHelpersInUnitImpl = {
       FunctionDeclaration(node) {
         if (!node.id?.name) return;
         if (node.id.name === unitName || node.id.name === `${unitName}Fallback`) return;
-        if (node.parent?.type !== 'Program' && node.parent?.type !== 'ExportNamedDeclaration') {
+        if (
+          node.parent?.type !== 'Program' &&
+          node.parent?.type !== 'ExportNamedDeclaration'
+        ) {
           return;
         }
         context.report({ node, messageId: 'noHelpers' });
@@ -83,7 +88,8 @@ const noAsConstConfig = {
     },
     schema: [],
     messages: {
-      noAsConst: 'Do not use `as const` on config/token objects (architecture-kit/no-as-const-config)',
+      noAsConst:
+        'Do not use `as const` on config/token objects (architecture-kit/no-as-const-config)',
     },
   },
   create(context) {
@@ -116,7 +122,8 @@ const noRuntimeInTypesFile = {
     },
     schema: [],
     messages: {
-      noRuntime: 'types.ts may only contain types — move runtime values to constants.ts',
+      noRuntime:
+        'types.ts may only contain types — move runtime values to constants.ts',
     },
   },
   create(context) {

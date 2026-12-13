@@ -1,3 +1,3 @@
 export function ButtonFallback() {
-  return <div aria-hidden="true" data-loading="button" />;
+  return <div aria-hidden='true' data-loading='button' />;
 }

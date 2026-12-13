@@ -14,7 +14,7 @@ export function Button({
     .join(' ');
 
   return (
-    <button className={classes} type="button" {...buttonProps}>
+    <button className={classes} type='button' {...buttonProps}>
       {children}
     </button>
   );

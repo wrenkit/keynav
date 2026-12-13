@@ -1,11 +1,5 @@
-# React Library TS Template
+# @wrenkit/keynav
 
-A minimal component-library scaffold for Architecture Kit. Public API exports start at `src/index.ts`; component units live under `src/components/*` and own their fallback, styles, enums, types, constants, and barrel.
+Keyboard navigation for collections: lists, regular grids, and uneven or masonry layouts, with typeahead and range selection, in a tiny zero-dependency package.
 
-Library layers are flatter than app templates:
-
-```txt
-src/index.ts -> components -> tokens/themes/types/enums/utils
-```
-
-Keep consumer app state and feature orchestration outside the package.
+> **Pre-release:** this package is not published yet and its API is not stable. The full README comes later.
