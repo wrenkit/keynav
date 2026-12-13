@@ -9,11 +9,11 @@ export interface PlaygroundTile extends PlaygroundItem {
   height: number;
 }
 
-/** The text under the demo that shows which item has focus. */
+/** The text under the demo that names a value, like the focused id or the selected ids. */
 export interface PlaygroundReadout {
   /** Names the value. */
   label: string;
-  /** Shown while no item is focused. */
+  /** Shown while there is no value. */
   empty: string;
 }
 
@@ -23,6 +23,7 @@ export interface PlaygroundControls {
   wrap: string;
   rtl: string;
   columns: string;
+  selection: string;
   typeahead: string;
 }
 
@@ -36,6 +37,8 @@ export interface PlaygroundDemoContent {
   masonryLabel: string;
   /** The focused id readout. */
   focusedReadout: PlaygroundReadout;
+  /** The selected ids readout, shown when selection is on. */
+  selectedReadout: PlaygroundReadout;
   /** The items, in document order. */
   items: PlaygroundItem[];
   /** The masonry tiles of the spatial layout, in document order, with uneven heights. */

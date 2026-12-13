@@ -786,6 +786,18 @@ describe('selection', () => {
     expect(onSelectedIdsChange).toHaveBeenCalledExactlyOnceWith(['a']);
   });
 
+  it('selects the defaultFocusedId item in single mode, over defaultSelectedIds', () => {
+    render(
+      <Collection
+        ids={IDS}
+        selection={KeynavSelection.Single}
+        defaultFocusedId='c'
+        defaultSelectedIds={['a']}
+      />,
+    );
+    expect(selected()).toEqual(['false', 'false', 'true']);
+  });
+
   it('keeps selection working under Strict Mode', () => {
     render(
       <StrictMode>

@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playgroundContent } from '@content/playground';
-import { KeynavLayout } from '@core/enums';
+import { KeynavLayout, KeynavSelection } from '@core/enums';
 import { KeyboardKey } from '@keys/KeyboardKey';
 import { composeStories } from '@storybook/react-vite';
 import * as stories from './story/useKeynav.stories';
@@ -10,8 +10,15 @@ import * as examples from './story/example';
 
 const { Playground, Masonry } = composeStories(stories);
 
-const { items, tiles, toolbarLabel, gridLabel, masonryLabel, focusedReadout } =
-  playgroundContent;
+const {
+  items,
+  tiles,
+  toolbarLabel,
+  gridLabel,
+  masonryLabel,
+  focusedReadout,
+  selectedReadout,
+} = playgroundContent;
 const FIRST = items[0];
 const SECOND = items[1];
 const GRID_COLUMNS = 3;
@@ -47,6 +54,7 @@ describe('playground content', () => {
       'columns',
       'layout',
       'rtl',
+      'selection',
       'typeahead',
       'wrap',
     ]);
@@ -298,6 +306,15 @@ describe('Playground story: controls and snippets', () => {
     expect(argTypes.rtl?.description).toBe(playgroundContent.controls.rtl);
     expect(argTypes.typeahead?.description).toBe(playgroundContent.controls.typeahead);
     expect(argTypes.columns?.description).toBe(playgroundContent.controls.columns);
+    expect(argTypes.selection?.description).toBe(playgroundContent.controls.selection);
+  });
+
+  it('lets the selection control pick none, single or multiple', () => {
+    expect(Playground.argTypes.selection?.options).toEqual([
+      KeynavSelection.None,
+      KeynavSelection.Single,
+      KeynavSelection.Multiple,
+    ]);
   });
 
   it('exports only non-empty string snippets from example.ts', () => {
@@ -307,5 +324,89 @@ describe('Playground story: controls and snippets', () => {
       expect(typeof snippet).toBe('string');
       expect(snippet.trim()).not.toBe('');
     }
+  });
+});
+
+describe('Playground story: selection', () => {
+  function selectedLabels() {
+    return screen
+      .getAllByRole('option')
+      .filter((option) => option.getAttribute('aria-selected') === 'true')
+      .map((option) => option.textContent);
+  }
+
+  it('has a selected readout with text from content', () => {
+    expect(selectedReadout.label.trim()).not.toBe('');
+    expect(selectedReadout.empty.trim()).not.toBe('');
+  });
+
+  it('keeps the toolbar and shows no selection readout by default', () => {
+    render(<Playground />);
+    expect(screen.getByRole('toolbar', { name: toolbarLabel })).toBeInTheDocument();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+  });
+
+  it('turns the list into a named listbox of options with aria-selected', () => {
+    render(<Playground selection={KeynavSelection.Single} />);
+    const listbox = screen.getByRole('listbox', { name: toolbarLabel });
+    expect(listbox).not.toHaveAttribute('aria-multiselectable');
+    const options = within(listbox).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(
+      items.map((item) => item.label),
+    );
+    for (const option of options)
+      expect(option).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('selects the focused item in single mode and shows it in the readout', async () => {
+    const user = userEvent.setup();
+    render(<Playground selection={KeynavSelection.Single} />);
+    expect(screen.getAllByRole('status')[1]).toHaveTextContent(
+      `${selectedReadout.label}: ${selectedReadout.empty}`,
+    );
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(selectedLabels()).toEqual([SECOND.label]);
+    const readouts = screen.getAllByRole('status');
+    expect(readouts[1]).toHaveTextContent(`${selectedReadout.label}: ${SECOND.id}`);
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(selectedLabels()).toEqual([items[2].label]);
+  });
+
+  it('marks the listbox multiselectable in multiple mode, where focus does not select', async () => {
+    const user = userEvent.setup();
+    render(<Playground selection={KeynavSelection.Multiple} />);
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true');
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(selectedLabels()).toEqual([]);
+  });
+
+  it('puts aria-selected on grid cells', async () => {
+    const user = userEvent.setup();
+    render(
+      <Playground
+        layout={KeynavLayout.Grid}
+        columns={GRID_COLUMNS}
+        selection={KeynavSelection.Single}
+      />,
+    );
+    await user.tab();
+    await user.keyboard(keyboard(KeyboardKey.ArrowRight));
+    expect(screen.getByRole('gridcell', { name: SECOND.label })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('gridcell', { name: FIRST.label })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
+  });
+
+  it('turns the masonry into a named listbox of options', () => {
+    render(<Masonry selection={KeynavSelection.Single} />);
+    const listbox = screen.getByRole('listbox', { name: masonryLabel });
+    expect(within(listbox).getAllByRole('option')).toHaveLength(tiles.length);
   });
 });

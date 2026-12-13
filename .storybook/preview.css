@@ -63,6 +63,17 @@
   background: #dbe7ff;
 }
 
+.keynav-playground__item[aria-selected='true'] {
+  border-color: #14181f;
+  background: #14181f;
+  color: #ffffff;
+}
+
+.keynav-playground__item[aria-selected='true'][data-focused] {
+  border-color: #1d4ed8;
+  background: #1d4ed8;
+}
+
 .keynav-playground__item:focus-visible {
   outline: 3px solid #1d4ed8;
   outline-offset: 2px;
