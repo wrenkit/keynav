@@ -418,6 +418,20 @@ describe('createFocusTrap', () => {
       expect(onDismiss).not.toHaveBeenCalled();
     });
 
+    it('removes its key listener from the document', () => {
+      const container = render(THREE_BUTTONS);
+      const add = vi.spyOn(document, 'addEventListener');
+      const remove = vi.spyOn(document, 'removeEventListener');
+      const trap = track(createFocusTrap(container));
+      trap.activate();
+      trap.deactivate();
+      const added = add.mock.calls.filter(([type]) => type === 'keydown');
+      const removed = remove.mock.calls.filter(([type]) => type === 'keydown');
+      expect(added).toHaveLength(1);
+      expect(removed).toEqual(added);
+      vi.restoreAllMocks();
+    });
+
     it('does nothing when the trap is not active', () => {
       render('<button id="opener">open</button>');
       const container = render(THREE_BUTTONS);

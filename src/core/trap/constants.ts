@@ -27,9 +27,6 @@ export const FOCUSABLE_SELECTOR = FOCUSABLE_SELECTORS.join(',');
  */
 export const EXCLUDED_SELECTORS: string[] = [':disabled', 'input[type="hidden"]'];
 
-/** Matches the `hidden` attribute. An element with it, or inside one, is not rendered. */
-export const HIDDEN_ATTRIBUTE_SELECTOR = '[hidden]';
-
 /** Matches the `inert` attribute. An element with it, or inside one, cannot take focus. */
 export const INERT_SELECTOR = '[inert]';
 

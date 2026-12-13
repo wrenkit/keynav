@@ -137,6 +137,11 @@ describe('getTabbables', () => {
       expect(getTabbables(container)).toEqual([]);
     });
 
+    it('an element with the hidden attribute that a style makes visible again', () => {
+      render('<button id="shown" hidden style="display: block">x</button>');
+      expect(ids(getTabbables(container))).toEqual(['shown']);
+    });
+
     it('a container that is itself hidden', () => {
       render('<button id="inside">x</button>');
       container.style.display = 'none';

@@ -2,7 +2,6 @@ import {
   DISPLAY_NONE,
   EXCLUDED_SELECTORS,
   FOCUSABLE_SELECTOR,
-  HIDDEN_ATTRIBUTE_SELECTOR,
   INERT_SELECTOR,
   INVISIBLE_VISIBILITY_VALUES,
   NATURAL_TAB_ORDER,
@@ -17,13 +16,12 @@ function getTabIndex(element: HTMLElement): number {
 }
 
 /**
- * Whether the element is not shown: it, or an ancestor up to the root, has `hidden` or
- * `display: none`, or it computes to `visibility: hidden` or `collapse`. `visibility` is
- * inherited, so the element's own computed value is enough; `display` is not, so each ancestor
+ * Whether the element is not shown: it, or an ancestor up to the root, computes to
+ * `display: none` (which is what the `hidden` attribute does, unless a style overrides it), or it
+ * computes to `visibility: hidden` or `collapse`. `visibility` is inherited, so the element's own computed value is enough; `display` is not, so each ancestor
  * is read.
  */
 function isHidden(element: HTMLElement): boolean {
-  if (element.closest(HIDDEN_ATTRIBUTE_SELECTOR)) return true;
   const view = element.ownerDocument.defaultView;
   if (!view) return false;
   if (INVISIBLE_VISIBILITY_VALUES.includes(view.getComputedStyle(element).visibility)) {
@@ -35,10 +33,9 @@ function isHidden(element: HTMLElement): boolean {
   return false;
 }
 
-/** Whether the element is tabbable: not disabled, not hidden, not inert and not tabindex -1. */
+/** Whether the element is not disabled, not hidden and not inert. */
 function isTabbable(element: HTMLElement): boolean {
   return (
-    getTabIndex(element) >= NATURAL_TAB_ORDER &&
     !EXCLUDED_SELECTORS.some((selector) => element.matches(selector)) &&
     !element.closest(INERT_SELECTOR) &&
     !isHidden(element)
@@ -49,7 +46,8 @@ function isTabbable(element: HTMLElement): boolean {
  * The elements inside the container that the Tab key reaches, in tab order: elements with a
  * positive tabindex first, in ascending order, then the others in document order. The container
  * itself is never included. Elements that are disabled, hidden (`hidden`, `display: none`,
- * `visibility: hidden`), inert, or have a negative tabindex are left out.
+ * `visibility: hidden`), inert, or have a negative tabindex are left out (a negative tabindex
+ * matches neither list below).
  */
 export function getTabbables(container: HTMLElement): HTMLElement[] {
   const tabbables = Array.from(
