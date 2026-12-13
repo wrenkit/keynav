@@ -1230,11 +1230,17 @@ describe('item callbacks', () => {
     return { onActivate: vi.fn(), onRename: vi.fn(), onMenu: vi.fn() };
   }
 
-  it.each([
+  interface CallbackKeys {
+    name: 'onActivate' | 'onRename' | 'onMenu';
+    keys: string[];
+  }
+  const CALLBACK_KEYS: CallbackKeys[] = [
     { name: 'onActivate', keys: ['{Enter}', '{NumpadEnter}'] },
     { name: 'onRename', keys: ['{F2}'] },
     { name: 'onMenu', keys: ['{ContextMenu}', '{Shift>}{F10}{/Shift}'] },
-  ] as const)(
+  ];
+
+  it.each(CALLBACK_KEYS)(
     'calls $name once with the focused id for each of its keys',
     async ({ name, keys }) => {
       const user = userEvent.setup();
