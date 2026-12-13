@@ -6,6 +6,7 @@ import { KeyModifier } from './enums';
 import {
   chord,
   click,
+  clickWith,
   expectFocusAt,
   expectSelection,
   expectSingleTabStop,
@@ -215,5 +216,36 @@ describe('expectSelection', () => {
   it('fails when an item has no aria-selected at all', () => {
     const container = render(`${item('a', 'aria-selected="true"')}${item('b')}`);
     expect(() => expectSelection(readCollection(container), ['a'])).toThrow();
+  });
+});
+
+describe('clickWith', () => {
+  it('holds the modifiers for the click and releases them after', async () => {
+    const container = render(
+      `${item('a', 'tabindex="0"')}${item('b', 'tabindex="-1"')}`,
+    );
+    const user = userEvent.setup();
+    const seen: { ctrl: boolean; shift: boolean }[] = [];
+    container.addEventListener('click', (event) => {
+      seen.push({ ctrl: event.ctrlKey, shift: event.shiftKey });
+    });
+    await clickWith(user, container, 'b', KeyModifier.Control, KeyModifier.Shift);
+    await click(user, container, 'a');
+    expect(seen).toEqual([
+      { ctrl: true, shift: true },
+      { ctrl: false, shift: false },
+    ]);
+  });
+
+  it('releases the modifiers even when the click fails', async () => {
+    const container = render(item('a', 'tabindex="0"'));
+    const user = userEvent.setup();
+    const seen: boolean[] = [];
+    container.addEventListener('click', (event) => seen.push(event.shiftKey));
+    await expect(
+      clickWith(user, container, 'missing', KeyModifier.Shift),
+    ).rejects.toThrow();
+    await click(user, container, 'a');
+    expect(seen).toEqual([false]);
   });
 });
