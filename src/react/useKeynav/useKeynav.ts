@@ -125,15 +125,6 @@ export function useKeynav(options: UseKeynavOptions): UseKeynavResult {
     [keynav],
   );
 
-  /** Selects first: with selection following focus in single mode, focus then re-applies it. */
-  const getOnClick = (id: string): KeynavItemProps['onClick'] =>
-    showSelected
-      ? (event) => {
-          keynav.select(id, getClickSelectMode(event));
-          setFocusedId(id);
-        }
-      : undefined;
-
   const onKeyDown = useCallback<KeynavContainerProps['onKeyDown']>(
     (event) => {
       const current = latestOptions.current;
@@ -178,7 +169,13 @@ export function useKeynav(options: UseKeynavOptions): UseKeynavResult {
       tabIndex: keynav.getTabIndex(id),
       'data-focused': focusedId === id ? '' : undefined,
       'aria-selected': showSelected ? selectedSet.has(id) : undefined,
-      onClick: getOnClick(id),
+      // Selects first: with selection following focus in single mode, focus then re-applies it.
+      onClick: showSelected
+        ? (event) => {
+            keynav.select(id, getClickSelectMode(event));
+            setFocusedId(id);
+          }
+        : undefined,
       ...keynav.getAriaIndices(id),
     }),
     focusedId,

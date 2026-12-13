@@ -77,8 +77,8 @@ export interface UseKeynavResult {
   /** Props for the container element. */
   containerProps: KeynavContainerProps;
   /**
-   * Props for the item with `id`: its ref, `tabIndex`, `data-focused`, `aria-selected` and `onClick` when
-   * selection is on, and in the grid layout `aria-rowindex` and `aria-colindex`.
+   * Props for the item with `id`: its ref, `tabIndex`, `data-focused`, `aria-selected` and
+   * `onClick` when selection is on, and in the grid layout `aria-rowindex` and `aria-colindex`.
    */
   getItemProps: (id: string) => KeynavItemProps;
   /** The focused id, or `null` when no item is focused. */
