@@ -1,3 +1,4 @@
+import type { HTMLInputTypeAttribute } from 'react';
 import type { UseKeynavOptions } from '@react';
 
 /** One option of the test listbox. */
@@ -14,6 +15,8 @@ export interface ListboxEditField {
   itemId: string;
   /** The accessible name of the field. */
   label: string;
+  /** The `type` of the input. Defaults to a plain text field. */
+  inputType?: HTMLInputTypeAttribute;
 }
 
 export interface ListboxProps extends Omit<UseKeynavOptions, 'ids' | 'disabledIds'> {
