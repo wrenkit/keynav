@@ -1128,6 +1128,41 @@ describe('pointer selection', () => {
     expect(screen.getByTestId('d')).toHaveFocus();
   });
 
+  it('lets a command click clear the one selected item in single selection', async () => {
+    vi.stubGlobal('navigator', { platform: 'Win32' });
+    const user = userEvent.setup();
+    render(
+      <Collection
+        ids={LIST}
+        selection={KeynavSelection.Single}
+        selectionFollowsFocus={false}
+      />,
+    );
+    await user.click(screen.getByTestId('b'));
+    await user.keyboard('{Control>}');
+    await user.click(screen.getByTestId('b'));
+    await user.keyboard('{/Control}');
+    expect(selected(LIST)).toEqual([]);
+    expect(screen.getByTestId('b')).toHaveFocus();
+  });
+
+  it('selects before it focuses, so selection following focus keeps the clicked item selected', async () => {
+    vi.stubGlobal('navigator', { platform: 'Win32' });
+    const user = userEvent.setup();
+    render(<Collection ids={LIST} selection={KeynavSelection.Single} />);
+    await user.click(screen.getByTestId('b'));
+    await user.keyboard('{Control>}');
+    await user.click(screen.getByTestId('c'));
+    await user.keyboard('{/Control}');
+    expect(selected(LIST)).toEqual(['c']);
+    // Selection following focus re-selects the focused item, so single selection cannot be
+    // cleared by a command click until `selectionFollowsFocus` is turned off.
+    await user.keyboard('{Control>}');
+    await user.click(screen.getByTestId('c'));
+    await user.keyboard('{/Control}');
+    expect(selected(LIST)).toEqual(['c']);
+  });
+
   it('reports a click once through onSelectedIdsChange and onFocusedIdChange', async () => {
     const user = userEvent.setup();
     const onSelectedIdsChange = vi.fn();
