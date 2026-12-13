@@ -20,7 +20,9 @@
       "@widgets/*": ["src/*"],
       "@features/*": ["src/*"],
       "@entities/*": ["src/*"],
-      "@stores/*": ["src/*"]
+      "@stores/*": ["src/*"],
+      "@core/*": ["src/core/*"],
+      "@keys/*": ["src/keys/*"]
     }
   },
   "include": ["src"]

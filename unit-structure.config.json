@@ -106,7 +106,17 @@
     },
     "react-library-ts": {
       "prefix": "src",
-      "layers": ["components", "utils", "tokens", "themes", "enums", "types"],
+      "layers": [
+        "components",
+        "utils",
+        "tokens",
+        "themes",
+        "enums",
+        "types",
+        "core",
+        "keys",
+        "react"
+      ],
       "extraScan": []
     }
   },
