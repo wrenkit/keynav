@@ -188,6 +188,7 @@ Pass `focusedId` to own the focused item yourself. A key press then calls `onFoc
 - With `selection` on, `getItemProps` returns `aria-selected` for each item. Give the items a role that supports it, such as `option` in a `listbox`, and set `aria-multiselectable` on the container for multiple selection.
 - The focused item has a `data-focused` attribute for styling. Keep a visible `:focus-visible` outline as well.
 - Right to left collections need `dir='rtl'` on the container and the `rtl` option, so the arrows follow the reading direction.
+- Every story on this page is checked with axe-core in CI (`npm run test:a11y`). A serious or critical violation, such as a control or a listbox without an accessible name (WCAG 4.1.2), fails the job; moderate and minor ones are written to the job log. Each story also presses Tab and checks that the first item gets focus, the start of keeping focus reachable and visible (WCAG 2.4.7). axe cannot see an outline, so keep your own `:focus-visible` style.
 
 ## Framework boundary
 
