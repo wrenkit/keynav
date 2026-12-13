@@ -1,3 +1,5 @@
+export { DialogList } from './DialogList';
+export type { DialogListProps } from './DialogList';
 export { Grid } from './Grid';
 export type { GridProps } from './Grid';
 export { Listbox } from './Listbox';
