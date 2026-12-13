@@ -1,5 +1,6 @@
 import { KeynavSelection, useKeynav } from '@react';
 import { ITEM_ID_ATTRIBUTE } from '../keyboardSession';
+import { DEFAULT_INPUT_TYPE } from './constants';
 import type { ListboxProps } from './types';
 
 /**
@@ -30,7 +31,10 @@ export function Listbox({ label, items, editField, ...options }: ListboxProps) {
         >
           {itemLabel}
           {editField?.itemId === id && (
-            <input type='text' aria-label={editField.label} />
+            <input
+              type={editField.inputType ?? DEFAULT_INPUT_TYPE}
+              aria-label={editField.label}
+            />
           )}
         </li>
       ))}
