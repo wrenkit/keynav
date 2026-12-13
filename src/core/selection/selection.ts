@@ -1,4 +1,6 @@
-import { KeynavSelection, SelectMode } from '../enums';
+import { KeyboardKey } from '@keys/KeyboardKey';
+import { isRangeModifier, isSelectAllKey, isToggleModifier } from '@keys/selectionKeys';
+import { KeynavSelection, SelectionModel, SelectMode } from '../enums';
 import type { Selection } from './types';
 import {
   canSelect,
@@ -16,7 +18,7 @@ export function createSelection(initialIds: readonly string[] = []): Selection {
   let selectedIds: readonly string[] = [...initialIds];
   let anchorId: string | null = null;
 
-  return {
+  const unit: Selection = {
     get selectedIds() {
       return selectedIds;
     },
@@ -38,6 +40,34 @@ export function createSelection(initialIds: readonly string[] = []): Selection {
         ids,
         selected ? selectedIds.filter((other) => other !== id) : [...selectedIds, id],
       );
+    },
+    handleKey(event, targetId, context) {
+      const { ids, selection, selectionModel, currentId } = context;
+      if (
+        selection !== KeynavSelection.Multiple ||
+        selectionModel === SelectionModel.Toggle
+      ) {
+        return undefined;
+      }
+      if (targetId !== null) {
+        if (isToggleModifier(event)) return selectedIds;
+        if (!isRangeModifier(event))
+          return unit.select(targetId, SelectMode.Replace, context);
+        if (anchorId === null || !ids.includes(anchorId)) anchorId = currentId;
+        return unit.select(targetId, SelectMode.Range, context);
+      }
+      if (isSelectAllKey(event)) return unit.selectAll(context);
+      // Space is read from `code`: `key` is a plain space character.
+      const toggles = isToggleModifier(event) || isRangeModifier(event);
+      if (
+        event.code === KeyboardKey.Space &&
+        !event.altKey &&
+        toggles &&
+        currentId !== null
+      ) {
+        return unit.select(currentId, SelectMode.Toggle, context);
+      }
+      return undefined;
     },
     selectAll({ ids, disabled, selection }) {
       return selection === KeynavSelection.Multiple
@@ -64,4 +94,5 @@ export function createSelection(initialIds: readonly string[] = []): Selection {
       if (!isSameIds(ids, selectedIds)) selectedIds = [...ids];
     },
   };
+  return unit;
 }
