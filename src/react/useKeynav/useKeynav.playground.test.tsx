@@ -8,7 +8,7 @@ import { composeStories } from '@storybook/react-vite';
 import * as stories from './story/useKeynav.stories';
 import * as examples from './story/example';
 
-const { Playground, Masonry } = composeStories(stories);
+const { Playground, Masonry, Editing } = composeStories(stories);
 
 const {
   items,
@@ -19,6 +19,7 @@ const {
   focusedReadout,
   selectedReadout,
   actionsLog,
+  editField,
 } = playgroundContent;
 const FIRST = items[0];
 const SECOND = items[1];
@@ -53,6 +54,7 @@ describe('playground content', () => {
   it('describes every control from content', () => {
     expect(Object.keys(playgroundContent.controls).sort()).toEqual([
       'columns',
+      'editing',
       'layout',
       'rtl',
       'selection',
@@ -553,5 +555,69 @@ describe('Playground story: item callbacks', () => {
       'aria-selected',
       'false',
     );
+  });
+});
+
+describe('Playground story: pause while editing', () => {
+  const editedItem = items.find((item) => item.id === editField.itemId);
+  const getField = () => screen.getByRole('textbox', { name: editField.label });
+  const neighbor = items[items.indexOf(editedItem!) + 1];
+
+  it('has an editable item that exists, with a label from content', () => {
+    expect(editedItem).toBeDefined();
+    expect(editField.label.trim()).not.toBe('');
+    expect(playgroundContent.controls.editing.trim()).not.toBe('');
+  });
+
+  it('shows no field by default and with the editing control off', () => {
+    render(<Playground />);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('describes the editing control and defaults it to off', () => {
+    expect(Playground.argTypes.editing?.description).toBe(
+      playgroundContent.controls.editing,
+    );
+    expect(Playground.args.editing).toBe(false);
+  });
+
+  it('is the Editing story: one item holds a named text field', () => {
+    render(<Editing />);
+    const field = getField();
+    expect(field).toHaveAttribute('type', 'text');
+    expect(field.closest('[tabindex]')).toHaveTextContent(editedItem!.label);
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+  });
+
+  it('keeps letters and arrows in the field, and the readout shows focus stays', async () => {
+    const user = userEvent.setup();
+    render(<Editing />);
+    await user.tab();
+    for (let step = 0; step < items.indexOf(editedItem!); step += 1) {
+      await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    }
+    await user.click(getField());
+    await user.keyboard('abc{ArrowDown}{ArrowUp}{Home}');
+    expect(getField()).toHaveValue('abc');
+    expect(getField()).toHaveFocus();
+    expect(getReadout()).toHaveTextContent(
+      `${focusedReadout.label}: ${editField.itemId}`,
+    );
+  });
+
+  it('moves focus with the arrows again once focus is back on the item', async () => {
+    const user = userEvent.setup();
+    render(<Editing />);
+    await user.tab();
+    for (let step = 0; step < items.indexOf(editedItem!); step += 1) {
+      await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    }
+    await user.click(getField());
+    await user.keyboard('x{ArrowDown}');
+    expect(getField()).toHaveFocus();
+    const item = getField().closest<HTMLElement>('[tabindex]')!;
+    item.focus();
+    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+    expect(screen.getByRole('button', { name: neighbor.label })).toHaveFocus();
   });
 });

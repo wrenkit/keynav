@@ -18,6 +18,7 @@ function KeynavDemo({
   focusedReadout,
   selectedReadout,
   actionsLog,
+  editField,
   layout = KeynavLayout.Vertical,
   columns = 1,
   rtl,
@@ -25,11 +26,12 @@ function KeynavDemo({
   typeahead,
   selection = KeynavSelection.None,
   selectionModel = SelectionModel.Replace,
+  editing = false,
 }: PlaygroundDemoContent &
   Pick<
     UseKeynavOptions,
     'layout' | 'columns' | 'wrap' | 'rtl' | 'typeahead' | 'selection' | 'selectionModel'
-  >) {
+  > & { editing?: boolean }) {
   const masonry = layout === KeynavLayout.Spatial;
   const [lastAction, setLastAction] = useState<string | null>(null);
   const logAction = (name: keyof typeof actionsLog.labels) => (id: string) =>
@@ -116,17 +118,30 @@ function KeynavDemo({
           className={`keynav-playground__list keynav-playground__list--${layout}`}
           {...containerProps}
         >
-          {items.map((item) => (
-            <button
-              key={item.id}
-              type='button'
-              role={itemRole}
-              className='keynav-playground__item'
-              {...getItemProps(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
+          {items.map((item) =>
+            // A text field cannot sit inside a button, so this one item is a div.
+            editing && item.id === editField.itemId ? (
+              <div
+                key={item.id}
+                role={itemRole}
+                className='keynav-playground__item'
+                {...getItemProps(item.id)}
+              >
+                {item.label}
+                <input type='text' aria-label={editField.label} />
+              </div>
+            ) : (
+              <button
+                key={item.id}
+                type='button'
+                role={itemRole}
+                className='keynav-playground__item'
+                {...getItemProps(item.id)}
+              >
+                {item.label}
+              </button>
+            ),
+          )}
         </div>
       )}
       <output className='keynav-playground__readout'>
@@ -177,6 +192,7 @@ const meta = {
       options: [SelectionModel.Replace, SelectionModel.Toggle],
     },
     typeahead: { description: controls.typeahead, control: 'boolean' },
+    editing: { description: controls.editing, control: 'boolean' },
   },
   args: {
     ...demo,
@@ -186,6 +202,7 @@ const meta = {
     typeahead: true,
     selection: KeynavSelection.None,
     selectionModel: SelectionModel.Replace,
+    editing: false,
     columns: 4,
   },
 } satisfies Meta<typeof KeynavDemo>;
@@ -198,3 +215,6 @@ export const Playground: Story = {};
 
 /** The spatial layout on tiles of uneven height: arrows go to the nearest tile on screen. */
 export const Masonry: Story = { args: { layout: KeynavLayout.Spatial } };
+
+/** A text field inside one item: while focus is in it, the collection keys are paused. */
+export const Editing: Story = { args: { editing: true } };

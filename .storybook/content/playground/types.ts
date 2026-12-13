@@ -23,6 +23,14 @@ export interface PlaygroundActionsLog extends PlaygroundReadout {
   labels: Record<'onActivate' | 'onRename' | 'onMenu', string>;
 }
 
+/** The inline text field the editing variant puts inside one item. */
+export interface PlaygroundEditField {
+  /** The id of the item that holds the field. */
+  itemId: string;
+  /** The accessible name of the field. */
+  label: string;
+}
+
 /** The text for the Controls panel, one entry per control. */
 export interface PlaygroundControls {
   layout: string;
@@ -32,6 +40,7 @@ export interface PlaygroundControls {
   selection: string;
   selectionModel: string;
   typeahead: string;
+  editing: string;
 }
 
 /** Everything the demo itself renders. These fields are the demo component's props. */
@@ -48,6 +57,8 @@ export interface PlaygroundDemoContent {
   selectedReadout: PlaygroundReadout;
   /** The log of the last item callback, which shows what Enter, F2 and the menu keys did. */
   actionsLog: PlaygroundActionsLog;
+  /** The field of the editing variant. */
+  editField: PlaygroundEditField;
   /** The items, in document order. */
   items: PlaygroundItem[];
   /** The masonry tiles of the spatial layout, in document order, with uneven heights. */
