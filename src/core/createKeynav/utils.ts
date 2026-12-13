@@ -1,4 +1,4 @@
-import { KeynavLayout } from '../enums';
+import { KeynavLayout, KeynavSelection } from '../enums';
 import { parseColumns } from '../layouts';
 import { KEYNAV_DEFAULTS } from './constants';
 import type {
@@ -28,11 +28,14 @@ export function resolveTypeahead(
 
 /** Applies the defaults to every option the caller left out. */
 export function resolveOptions(options: CreateKeynavOptions): ResolvedKeynavOptions {
+  const selection = options.selection ?? KEYNAV_DEFAULTS.selection;
   return {
     ...options,
     layout: options.layout ?? KEYNAV_DEFAULTS.layout,
     wrap: options.wrap ?? KEYNAV_DEFAULTS.wrap,
-    selection: options.selection ?? KEYNAV_DEFAULTS.selection,
+    selection,
+    selectionFollowsFocus:
+      options.selectionFollowsFocus ?? selection === KeynavSelection.Single,
     typeahead: resolveTypeahead(options.typeahead),
   };
 }

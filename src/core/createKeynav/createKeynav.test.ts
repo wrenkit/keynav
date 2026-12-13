@@ -4,7 +4,7 @@ import { installFakeResizeObserver } from '@test/fakeResizeObserver';
 import type { FakeResizeObserverHandle } from '@test/fakeResizeObserver';
 import { stubBoundingRect, stubFixtureBoxes } from '@test/fixtureBoxes';
 import type { FixtureBoxes } from '@test/fixtureBoxes';
-import { Direction, KeynavLayout } from '../enums';
+import { Direction, KeynavLayout, KeynavSelection, SelectMode } from '../enums';
 import { getSpatialTargetId } from '../layouts/spatial';
 import { MASONRY } from '../layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
 import { createTypeahead } from '../typeahead';
@@ -1649,5 +1649,425 @@ describe('typeahead', () => {
     expect(clearTimer).toHaveBeenCalledWith(typeaheadTimer);
     expect(type(keynav, 'c')).toBe(false);
     expect(setTimer).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('selection', () => {
+  const ITEMS = ['a', 'b', 'c', 'd', 'e'];
+
+  function createItems(options: Partial<Parameters<typeof createKeynav>[0]> = {}) {
+    const onSelectedIdsChange = vi.fn();
+    const keynav = createKeynav({
+      ids: ITEMS,
+      selection: KeynavSelection.Multiple,
+      onSelectedIdsChange,
+      ...options,
+    });
+    const elements = renderItems(ITEMS);
+    Object.entries(elements).forEach(([id, element]) => keynav.register(id, element));
+    return { keynav, elements, onSelectedIdsChange };
+  }
+
+  describe('the initial selection', () => {
+    it('is empty by default', () => {
+      expect(createItems().keynav.selectedIds).toEqual([]);
+    });
+
+    it('is defaultSelectedIds, without calling onSelectedIdsChange', () => {
+      const { keynav, onSelectedIdsChange } = createItems({
+        defaultSelectedIds: ['b', 'd'],
+      });
+      expect(keynav.selectedIds).toEqual(['b', 'd']);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+
+    it('drops unknown ids, keeps one id in single mode and none for selection none', () => {
+      const defaultSelectedIds = ['x', 'c', 'b'];
+      expect(createItems({ defaultSelectedIds }).keynav.selectedIds).toEqual([
+        'c',
+        'b',
+      ]);
+      expect(
+        createItems({ defaultSelectedIds, selection: KeynavSelection.Single }).keynav
+          .selectedIds,
+      ).toEqual(['c']);
+      expect(
+        createItems({ defaultSelectedIds, selection: KeynavSelection.None }).keynav
+          .selectedIds,
+      ).toEqual([]);
+    });
+
+    it('is selectedIds when the selection is controlled', () => {
+      const { keynav, onSelectedIdsChange } = createItems({
+        selectedIds: ['c'],
+        defaultSelectedIds: ['a'],
+      });
+      expect(keynav.selectedIds).toEqual(['c']);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('select', () => {
+    it('replaces by default and sets the anchor', () => {
+      const { keynav, onSelectedIdsChange } = createItems({
+        defaultSelectedIds: ['a'],
+      });
+      keynav.select('c');
+      expect(keynav.selectedIds).toEqual(['c']);
+      expect(onSelectedIdsChange).toHaveBeenCalledExactlyOnceWith(['c']);
+    });
+
+    it('selects a range: b replace then d range gives b, c, d', () => {
+      const { keynav, onSelectedIdsChange } = createItems();
+      keynav.select('b', SelectMode.Replace);
+      keynav.select('d', SelectMode.Range);
+      expect(keynav.selectedIds).toEqual(['b', 'c', 'd']);
+      expect(onSelectedIdsChange).toHaveBeenLastCalledWith(['b', 'c', 'd']);
+    });
+
+    it('toggles an id off and moves the anchor to it', () => {
+      const { keynav } = createItems();
+      keynav.select('b', SelectMode.Replace);
+      keynav.select('d', SelectMode.Range);
+      keynav.select('c', SelectMode.Toggle);
+      expect(keynav.selectedIds).toEqual(['b', 'd']);
+      keynav.select('e', SelectMode.Range);
+      expect(keynav.selectedIds).toEqual(['c', 'd', 'e']);
+    });
+
+    it('does not call onSelectedIdsChange or notify when nothing changes', () => {
+      const { keynav, onSelectedIdsChange } = createItems({
+        defaultSelectedIds: ['b'],
+      });
+      const listener = vi.fn();
+      keynav.subscribe(listener);
+      keynav.select('b', SelectMode.Replace);
+      keynav.select('x');
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it('notifies subscribers once when the selection changes', () => {
+      const { keynav } = createItems();
+      const listener = vi.fn();
+      keynav.subscribe(listener);
+      keynav.select('b');
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it('never selects a disabled id, by select, range or selectAll', () => {
+      const { keynav } = createItems({ disabledIds: ['c'] });
+      keynav.select('c');
+      expect(keynav.selectedIds).toEqual([]);
+      keynav.select('a');
+      keynav.select('e', SelectMode.Range);
+      expect(keynav.selectedIds).toEqual(['a', 'b', 'd', 'e']);
+      keynav.selectAll();
+      expect(keynav.selectedIds).toEqual(['a', 'b', 'd', 'e']);
+    });
+
+    it('holds one id in single mode, whatever the mode', () => {
+      const { keynav } = createItems({ selection: KeynavSelection.Single });
+      keynav.select('a');
+      keynav.select('c', SelectMode.Range);
+      expect(keynav.selectedIds).toEqual(['c']);
+      keynav.select('d', SelectMode.Toggle);
+      expect(keynav.selectedIds).toEqual(['d']);
+      keynav.select('d', SelectMode.Toggle);
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('does nothing when selection is none', () => {
+      const { keynav, onSelectedIdsChange } = createItems({
+        selection: KeynavSelection.None,
+      });
+      keynav.select('b');
+      keynav.selectAll();
+      keynav.clearSelection();
+      expect(keynav.selectedIds).toEqual([]);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when selection is not set, since the default is none', () => {
+      const keynav = createKeynav({ ids: ITEMS });
+      keynav.select('b');
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('does not move focus', () => {
+      const { keynav, elements } = createItems();
+      const focus = vi.spyOn(elements.c, 'focus');
+      keynav.select('c');
+      expect(keynav.focusedId).toBeNull();
+      expect(focus).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('selectAll and clearSelection', () => {
+    it('selects every enabled id in multiple mode', () => {
+      const { keynav, onSelectedIdsChange } = createItems({ disabledIds: ['b'] });
+      keynav.selectAll();
+      expect(keynav.selectedIds).toEqual(['a', 'c', 'd', 'e']);
+      expect(onSelectedIdsChange).toHaveBeenCalledExactlyOnceWith(['a', 'c', 'd', 'e']);
+    });
+
+    it('does nothing in single mode', () => {
+      const { keynav } = createItems({ selection: KeynavSelection.Single });
+      keynav.selectAll();
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('clears the selection and the anchor', () => {
+      const { keynav, onSelectedIdsChange } = createItems();
+      keynav.select('b');
+      keynav.clearSelection();
+      expect(keynav.selectedIds).toEqual([]);
+      expect(onSelectedIdsChange).toHaveBeenLastCalledWith([]);
+      keynav.select('d', SelectMode.Range);
+      expect(keynav.selectedIds).toEqual(['d']);
+    });
+
+    it('does not call onSelectedIdsChange when there is nothing to clear', () => {
+      const { keynav, onSelectedIdsChange } = createItems();
+      keynav.clearSelection();
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('selection follows focus', () => {
+    it('is on by default in single mode, for setFocusedId and the arrow keys', () => {
+      const { keynav, onSelectedIdsChange } = createItems({
+        selection: KeynavSelection.Single,
+      });
+      keynav.setFocusedId('b');
+      expect(keynav.selectedIds).toEqual(['b']);
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(keynav.focusedId).toBe('c');
+      expect(keynav.selectedIds).toEqual(['c']);
+      expect(onSelectedIdsChange).toHaveBeenLastCalledWith(['c']);
+    });
+
+    it('is off by default in multiple mode: focus moves, selection stays', () => {
+      const { keynav } = createItems({ defaultSelectedIds: ['a'] });
+      keynav.setFocusedId('c');
+      press(keynav, KeyboardKey.ArrowDown);
+      expect(keynav.selectedIds).toEqual(['a']);
+    });
+
+    it('can be turned off in single mode', () => {
+      const { keynav } = createItems({
+        selection: KeynavSelection.Single,
+        selectionFollowsFocus: false,
+      });
+      keynav.setFocusedId('b');
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('can be turned on in multiple mode, where it replaces the selection', () => {
+      const { keynav } = createItems({
+        selectionFollowsFocus: true,
+        defaultSelectedIds: ['a', 'b'],
+      });
+      keynav.setFocusedId('d');
+      expect(keynav.selectedIds).toEqual(['d']);
+    });
+
+    it('selects nothing when selection is none, and not a disabled id', () => {
+      const none = createItems({
+        selection: KeynavSelection.None,
+        selectionFollowsFocus: true,
+      });
+      none.keynav.setFocusedId('b');
+      expect(none.keynav.selectedIds).toEqual([]);
+      const disabled = createItems({ selection: KeynavSelection.Single });
+      disabled.keynav.setFocusedId('a');
+      disabled.keynav.setOptions({ disabledIds: ['b'] });
+      disabled.keynav.setFocusedId('b');
+      expect(disabled.keynav.selectedIds).toEqual(['a']);
+    });
+
+    it('does not select when ids change moves the focused id off a removed item', () => {
+      const { keynav } = createItems({ selection: KeynavSelection.Single });
+      keynav.setFocusedId('c');
+      keynav.setIds(['a', 'b', 'd']);
+      expect(keynav.focusedId).toBe('d');
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('also follows the focus in a grid', () => {
+      const { keynav } = createGrid({ selection: KeynavSelection.Single });
+      keynav.setFocusedId('1');
+      press(keynav, KeyboardKey.ArrowRight);
+      expect(keynav.selectedIds).toEqual(['2']);
+    });
+  });
+
+  describe('controlled selection', () => {
+    it('does not change until the parent passes new selectedIds', () => {
+      const { keynav, onSelectedIdsChange } = createItems({ selectedIds: ['a'] });
+      const listener = vi.fn();
+      keynav.subscribe(listener);
+      keynav.select('c');
+      expect(onSelectedIdsChange).toHaveBeenCalledExactlyOnceWith(['c']);
+      expect(keynav.selectedIds).toEqual(['a']);
+      expect(listener).not.toHaveBeenCalled();
+
+      keynav.setOptions({ selectedIds: ['c'] });
+      expect(keynav.selectedIds).toEqual(['c']);
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(onSelectedIdsChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the anchor at once, so a range works before the parent answers', () => {
+      const { keynav, onSelectedIdsChange } = createItems({ selectedIds: [] });
+      keynav.select('b', SelectMode.Replace);
+      keynav.select('d', SelectMode.Range);
+      expect(onSelectedIdsChange).toHaveBeenNthCalledWith(1, ['b']);
+      expect(onSelectedIdsChange).toHaveBeenNthCalledWith(2, ['b', 'c', 'd']);
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('proposes selectAll and clearSelection through the callback only', () => {
+      const { keynav, onSelectedIdsChange } = createItems({ selectedIds: ['b'] });
+      keynav.selectAll();
+      expect(onSelectedIdsChange).toHaveBeenLastCalledWith(['a', 'b', 'c', 'd', 'e']);
+      keynav.clearSelection();
+      expect(onSelectedIdsChange).toHaveBeenLastCalledWith([]);
+      expect(keynav.selectedIds).toEqual(['b']);
+    });
+
+    it('asks the parent when selection follows focus, and moves focus anyway', () => {
+      const { keynav, onSelectedIdsChange } = createItems({
+        selection: KeynavSelection.Single,
+        selectedIds: [],
+      });
+      keynav.setFocusedId('b');
+      expect(keynav.focusedId).toBe('b');
+      expect(onSelectedIdsChange).toHaveBeenCalledExactlyOnceWith(['b']);
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('does not call the callback when the proposal equals the parent value', () => {
+      const { keynav, onSelectedIdsChange } = createItems({ selectedIds: ['b'] });
+      keynav.select('b');
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+
+    it('does not call the callback when the parent value is passed again', () => {
+      const { keynav, onSelectedIdsChange } = createItems({ selectedIds: ['c', 'a'] });
+      keynav.setOptions({ selectedIds: ['c', 'a'] });
+      keynav.setOptions({ wrap: true });
+      expect(keynav.selectedIds).toEqual(['c', 'a']);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+
+    it('goes back to uncontrolled when selectedIds is no longer passed', () => {
+      const { keynav } = createItems({ selectedIds: ['a'] });
+      keynav.setOptions({ selectedIds: undefined });
+      keynav.select('c');
+      expect(keynav.selectedIds).toEqual(['c']);
+    });
+  });
+
+  describe('when the ids or the options change', () => {
+    it('drops removed ids from the selection and calls onSelectedIdsChange', () => {
+      const { keynav, onSelectedIdsChange } = createItems({
+        defaultSelectedIds: ['b', 'd'],
+      });
+      keynav.setIds(['a', 'b', 'c']);
+      expect(keynav.selectedIds).toEqual(['b']);
+      expect(onSelectedIdsChange).toHaveBeenCalledExactlyOnceWith(['b']);
+    });
+
+    it('resets an anchor that no longer exists, so a range starts from the id', () => {
+      const { keynav } = createItems();
+      keynav.select('d');
+      keynav.setIds(['a', 'b', 'c', 'e']);
+      keynav.select('b', SelectMode.Range);
+      expect(keynav.selectedIds).toEqual(['b']);
+    });
+
+    it('keeps an anchor that still exists', () => {
+      const { keynav } = createItems();
+      keynav.select('b');
+      keynav.setIds(['a', 'b', 'c', 'e']);
+      keynav.select('e', SelectMode.Range);
+      expect(keynav.selectedIds).toEqual(['b', 'c', 'e']);
+    });
+
+    it('asks the parent to drop removed ids when the selection is controlled', () => {
+      const { keynav, onSelectedIdsChange } = createItems({ selectedIds: ['b', 'd'] });
+      keynav.setIds(['a', 'b', 'c']);
+      expect(onSelectedIdsChange).toHaveBeenCalledExactlyOnceWith(['b']);
+      expect(keynav.selectedIds).toEqual(['b', 'd']);
+    });
+
+    it('does not call onSelectedIdsChange when no selected id is removed', () => {
+      const { keynav, onSelectedIdsChange } = createItems({
+        defaultSelectedIds: ['a'],
+      });
+      keynav.setIds(['a', 'c']);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps a selected id that becomes disabled', () => {
+      const { keynav } = createItems({ defaultSelectedIds: ['b'] });
+      keynav.setOptions({ disabledIds: ['b'] });
+      expect(keynav.selectedIds).toEqual(['b']);
+    });
+
+    it('trims the selection when the mode becomes single, and empties it for none', () => {
+      const { keynav, onSelectedIdsChange } = createItems({
+        defaultSelectedIds: ['b', 'd'],
+      });
+      keynav.setOptions({ selection: KeynavSelection.Single });
+      expect(keynav.selectedIds).toEqual(['b']);
+      expect(onSelectedIdsChange).toHaveBeenLastCalledWith(['b']);
+      keynav.setOptions({ selection: KeynavSelection.None });
+      expect(keynav.selectedIds).toEqual([]);
+      expect(onSelectedIdsChange).toHaveBeenLastCalledWith([]);
+    });
+
+    it('ignores a new defaultSelectedIds after creation', () => {
+      const { keynav } = createItems({ defaultSelectedIds: ['a'] });
+      keynav.setOptions({ defaultSelectedIds: ['d'] });
+      expect(keynav.selectedIds).toEqual(['a']);
+    });
+
+    it('calls the latest onSelectedIdsChange', () => {
+      const { keynav, onSelectedIdsChange } = createItems();
+      const latest = vi.fn();
+      keynav.setOptions({ onSelectedIdsChange: latest });
+      keynav.select('b');
+      expect(latest).toHaveBeenCalledExactlyOnceWith(['b']);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('selectedIds', () => {
+    it('is the same array until the selection changes', () => {
+      const { keynav } = createItems({ defaultSelectedIds: ['a'] });
+      const first = keynav.selectedIds;
+      keynav.setOptions({ wrap: true });
+      keynav.select('a');
+      expect(keynav.selectedIds).toBe(first);
+      keynav.select('b');
+      expect(keynav.selectedIds).not.toBe(first);
+    });
+  });
+
+  describe('after destroy', () => {
+    it('does nothing, keeps the last selection and calls nothing', () => {
+      const { keynav, onSelectedIdsChange } = createItems({
+        defaultSelectedIds: ['a'],
+      });
+      keynav.destroy();
+      keynav.select('b');
+      keynav.selectAll();
+      keynav.clearSelection();
+      keynav.setIds(['b']);
+      expect(keynav.selectedIds).toEqual(['a']);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
   });
 });
