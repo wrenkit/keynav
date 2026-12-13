@@ -5,5 +5,5 @@ export {
   FRUIT_ITEMS,
   LISTBOX_LABEL,
 } from './constants';
-export { disableItems, renderListbox } from './utils';
-export type { RenderedListbox } from './types';
+export { disableItems, renderGrid, renderListbox, renderMasonry } from './utils';
+export type { RenderedCollection } from './types';

@@ -2,10 +2,15 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Options as UserEventOptions } from '@testing-library/user-event';
 import { createElement, Fragment } from 'react';
+import type { ReactElement } from 'react';
+import { Grid } from '../Grid';
+import type { GridProps } from '../Grid';
 import { Listbox } from '../Listbox';
 import type { ListboxItem, ListboxProps } from '../Listbox';
+import { Masonry } from '../Masonry';
+import type { MasonryProps } from '../Masonry';
 import { AFTER_LABEL, BEFORE_LABEL } from './constants';
-import type { RenderedListbox } from './types';
+import type { RenderedCollection } from './types';
 
 /** A copy of the items where the given ids are disabled. */
 export function disableItems(items: ListboxItem[], ids: string[]): ListboxItem[] {
@@ -15,19 +20,20 @@ export function disableItems(items: ListboxItem[], ids: string[]): ListboxItem[]
 }
 
 /**
- * Renders the listbox between a button before and a button after, so a test can Tab in and out,
- * and sets up a user. The listbox is the one `role="listbox"` element.
+ * Renders a collection between a button before and a button after, so a test can Tab in and out,
+ * and sets up a user. `role` is the role of the collection element.
  */
-export function renderListbox(
-  props: ListboxProps,
+function renderBetween(
+  collection: ReactElement,
+  role: string,
   userOptions?: UserEventOptions,
-): RenderedListbox {
+): RenderedCollection {
   const result = render(
     createElement(
       Fragment,
       null,
       createElement('button', null, BEFORE_LABEL),
-      createElement(Listbox, props),
+      collection,
       createElement('button', null, AFTER_LABEL),
     ),
   );
@@ -36,7 +42,7 @@ export function renderListbox(
   return {
     ...result,
     user,
-    list: screen.getByRole('listbox'),
+    list: screen.getByRole(role),
     before,
     after: screen.getByRole('button', { name: AFTER_LABEL }),
     enter: async () => {
@@ -44,4 +50,28 @@ export function renderListbox(
       await user.tab();
     },
   };
+}
+
+/** Renders the listbox between two buttons. The collection is the one `role="listbox"`. */
+export function renderListbox(
+  props: ListboxProps,
+  userOptions?: UserEventOptions,
+): RenderedCollection {
+  return renderBetween(createElement(Listbox, props), 'listbox', userOptions);
+}
+
+/** Renders the grid between two buttons. The collection is the one `role="grid"`. */
+export function renderGrid(
+  props: GridProps,
+  userOptions?: UserEventOptions,
+): RenderedCollection {
+  return renderBetween(createElement(Grid, props), 'grid', userOptions);
+}
+
+/** Renders the masonry wall between two buttons. The collection is the one `role="toolbar"`. */
+export function renderMasonry(
+  props: MasonryProps,
+  userOptions?: UserEventOptions,
+): RenderedCollection {
+  return renderBetween(createElement(Masonry, props), 'toolbar', userOptions);
 }
