@@ -1,4 +1,16 @@
-import { KeynavSelection } from '../enums';
+import { isRangeModifier, isToggleModifier } from '@keys/selectionKeys';
+import type { SelectionModifierEvent } from '@keys/selectionKeys';
+import { KeynavSelection, SelectMode } from '../enums';
+
+/**
+ * How a click changes the selection: the toggle modifier (Cmd on macOS, Ctrl elsewhere) toggles
+ * the item, Shift selects the range from the anchor, and a plain click selects only the item.
+ * The toggle modifier wins over Shift.
+ */
+export function getClickSelectMode(event: SelectionModifierEvent): SelectMode {
+  if (isToggleModifier(event)) return SelectMode.Toggle;
+  return isRangeModifier(event) ? SelectMode.Range : SelectMode.Replace;
+}
 
 /** Whether two id lists hold the same ids in the same order. */
 export function isSameIds(

@@ -1969,7 +1969,7 @@ describe('selection', () => {
     });
 
     it('is off by default in multiple mode: focus moves, selection stays', () => {
-      // The toggle model leaves keys alone; the replace model's keys are covered in "selection keys".
+      // In the toggle model an arrow key only moves focus; the replace model keys are in "selection keys".
       const { keynav } = createItems({
         defaultSelectedIds: ['a'],
         selectionModel: SelectionModel.Toggle,
@@ -2411,15 +2411,10 @@ describe('selection keys', () => {
       expect(onSelectedIdsChange).not.toHaveBeenCalled();
     });
 
-    it('does nothing in the toggle model: arrows move focus only', () => {
+    it('does not handle select all in the toggle model', () => {
       const { keynav } = createList({ selectionModel: SelectionModel.Toggle });
-      keynav.select('a');
-      keynav.setFocusedId('a');
-      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
-      key(keynav, KeyboardKey.ArrowDown);
-      expect(keynav.focusedId).toBe('c');
-      expect(keynav.selectedIds).toEqual(['a']);
       expect(key(keynav, 'a', { ctrlKey: true })).toBe(false);
+      expect(keynav.selectedIds).toEqual([]);
     });
 
     it('does nothing without a selectionHandler', () => {
@@ -2452,6 +2447,81 @@ describe('selection keys', () => {
       const { keynav } = createList({ defaultSelectedIds: ['a'] });
       keynav.setFocusedId('c');
       expect(keynav.selectedIds).toEqual(['a']);
+    });
+  });
+
+  describe('the toggle model', () => {
+    function createToggleList(
+      options: Partial<Parameters<typeof createKeynav>[0]> = {},
+    ) {
+      return createList({ selectionModel: SelectionModel.Toggle, ...options });
+    }
+
+    beforeEach(() => {
+      vi.stubGlobal('navigator', { platform: 'Win32' });
+    });
+
+    it('moves focus without changing the selection on plain and Ctrl arrows', () => {
+      const { keynav, onSelectedIdsChange } = createToggleList({
+        defaultSelectedIds: ['a'],
+      });
+      keynav.setFocusedId('a');
+      key(keynav, KeyboardKey.ArrowDown);
+      key(keynav, KeyboardKey.ArrowDown, { ctrlKey: true });
+      expect(keynav.focusedId).toBe('c');
+      expect(keynav.selectedIds).toEqual(['a']);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+
+    it('adds the focused item on Space and removes it on Space again', () => {
+      const { keynav } = createToggleList();
+      keynav.setFocusedId('b');
+      expect(key(keynav, ' ')).toBe(true);
+      expect(keynav.selectedIds).toEqual(['b']);
+      key(keynav, KeyboardKey.ArrowDown);
+      key(keynav, ' ');
+      expect(keynav.selectedIds).toEqual(['b', 'c']);
+      key(keynav, ' ');
+      expect(keynav.selectedIds).toEqual(['b']);
+    });
+
+    it('extends a range with Shift+Arrow and Shift+Space', () => {
+      const { keynav } = createToggleList();
+      keynav.setFocusedId('b');
+      key(keynav, ' ');
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      expect(keynav.selectedIds).toEqual(['b', 'c']);
+      key(keynav, KeyboardKey.ArrowDown, { ctrlKey: true });
+      key(keynav, KeyboardKey.ArrowDown, { ctrlKey: true });
+      expect(keynav.focusedId).toBe('e');
+      key(keynav, ' ', { shiftKey: true });
+      expect(keynav.selectedIds).toEqual(['b', 'c', 'd', 'e']);
+    });
+
+    it('does not let typeahead take Space, so Space always toggles', () => {
+      const { keynav } = createToggleList({
+        typeaheadHandler: createTypeahead,
+        getItemText: (id) => id,
+      });
+      key(keynav, 'b');
+      expect(key(keynav, ' ')).toBe(true);
+      expect(keynav.selectedIds).toEqual(['b']);
+    });
+
+    it('does not select with typeahead moves', () => {
+      const { keynav } = createToggleList({
+        typeaheadHandler: createTypeahead,
+        getItemText: (id) => id,
+      });
+      key(keynav, 'c');
+      expect(keynav.focusedId).toBe('c');
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('lets selectionFollowsFocus still select on focus moves when it is on', () => {
+      const { keynav } = createToggleList({ selectionFollowsFocus: true });
+      key(keynav, KeyboardKey.ArrowDown);
+      expect(keynav.selectedIds).toEqual(['b']);
     });
   });
 
