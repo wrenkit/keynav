@@ -1,0 +1,14 @@
+{
+  "openLabel": "Open dialog",
+  "dialog": {
+    "title": "Rename list",
+    "description": "Tab and Shift+Tab stay inside this dialog. Escape closes it.",
+    "closeLabel": "Close",
+    "fieldLabel": "List name",
+    "saveLabel": "Save"
+  },
+  "controls": {
+    "initialFocus": "Whether the dialog opens with focus on the text field (the initialFocusRef) or on its first tabbable element, the Close button.",
+    "returnFocus": "Whether closing the dialog returns focus to the button that opened it."
+  }
+}
