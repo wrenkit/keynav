@@ -35,6 +35,10 @@ describe('getRangeIds', () => {
   it('is empty when the anchor is not in the list', () => {
     expect(getRangeIds(IDS, none, 'x', 'c')).toEqual([]);
   });
+
+  it('is empty when the id is not in the list', () => {
+    expect(getRangeIds(IDS, none, 'e', 'x')).toEqual([]);
+  });
 });
 
 describe('getOrderedIds', () => {

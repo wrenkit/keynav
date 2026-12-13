@@ -41,6 +41,14 @@ describe('a new selection', () => {
     expect(createSelection(['b', 'c']).selectedIds).toEqual(['b', 'c']);
   });
 
+  it('copies the ids it is given, so changing them later changes nothing', () => {
+    const ids = ['b'];
+    const selection = createSelection();
+    selection.set(ids);
+    ids.push('c');
+    expect(selection.selectedIds).toEqual(['b']);
+  });
+
   it('keeps the same array until the ids change', () => {
     const selection = createSelection(['b']);
     const first = selection.selectedIds;
@@ -106,6 +114,14 @@ describe('select in multiple mode', () => {
     expect(selection.anchorId).toBe('d');
   });
 
+  it('acts as replace when the anchor is no longer in the list', () => {
+    const selection = createSelection();
+    pick(selection, 'b', SelectMode.Replace, multiple());
+    const shorter = multiple({ ids: ['a', 'c', 'd'] });
+    expect(selection.select('d', SelectMode.Range, shorter)).toEqual(['d']);
+    expect(selection.anchorId).toBe('d');
+  });
+
   it('adds an id with toggle and moves the anchor to it', () => {
     const selection = createSelection();
     pick(selection, 'a', SelectMode.Replace, multiple());
@@ -151,6 +167,13 @@ describe('select in single mode', () => {
       expect(selection.select('c', mode, single())).toEqual(['c']);
       expect(selection.anchorId).toBe('c');
     }
+  });
+
+  it('keeps the id selected when a range or a replace picks it again', () => {
+    const selection = createSelection();
+    pick(selection, 'b', SelectMode.Replace, single());
+    expect(selection.select('b', SelectMode.Range, single())).toEqual(['b']);
+    expect(selection.select('b', SelectMode.Replace, single())).toEqual(['b']);
   });
 
   it('toggles the one id on and off', () => {
