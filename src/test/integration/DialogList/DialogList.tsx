@@ -14,6 +14,7 @@ export function DialogList({
   closeLabel,
   list,
   returnFocus,
+  keepOpenOnDismiss,
   onDismiss,
 }: DialogListProps) {
   const [open, setOpen] = useState(false);
@@ -22,7 +23,7 @@ export function DialogList({
     returnFocus,
     onDismiss: () => {
       onDismiss?.();
-      setOpen(false);
+      if (!keepOpenOnDismiss) setOpen(false);
     },
   });
 

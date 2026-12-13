@@ -8,7 +8,8 @@ export interface RenderedCollection extends RenderResult {
   list: HTMLElement;
   /** The button before the collection in the tab order. */
   before: HTMLElement;
-  /** Tabs from the button before into the collection, the way a keyboard user arrives. */
+  /** Tabs from the button before into the collection, the way a keyboard user arrives, and asserts
+   * the single tab stop. */
   enter: () => Promise<void>;
   /** The button after the collection in the tab order. */
   after: HTMLElement;

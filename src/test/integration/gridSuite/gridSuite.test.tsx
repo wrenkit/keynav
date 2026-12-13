@@ -8,6 +8,7 @@ import {
   KeyModifier,
   press,
   readCollection,
+  tab,
 } from '../keyboardSession';
 import { disableItems, renderGrid } from '../fixtures';
 import type { GridProps } from '../Grid';
@@ -42,7 +43,7 @@ describe('grid: markup and tab stop', () => {
     expect(readCollection(list).tabStopIds).toEqual([C1]);
     await enter();
     expectFocusAt(readCollection(list), C1);
-    await user.tab();
+    await tab(user, list);
     expect(after).toHaveFocus();
   });
 

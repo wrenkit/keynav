@@ -136,3 +136,47 @@ export async function clickWith(
     await user.keyboard(released);
   }
 }
+
+/**
+ * Presses Tab, or Shift+Tab with `shift`, then asserts the single tab stop of the collection and
+ * returns the snapshot. Use it for Tab inside a trap, where the collection is still on the page.
+ */
+export async function tab(
+  user: UserEvent,
+  container: HTMLElement,
+  shift = false,
+): Promise<CollectionSnapshot> {
+  await user.tab({ shift });
+  return expectSingleTabStop(container);
+}
+
+/**
+ * Types text one character at a time, asserting the single tab stop after every key, and
+ * returns the last snapshot. Throws for empty text, which would assert nothing.
+ */
+export async function type(
+  user: UserEvent,
+  container: HTMLElement,
+  text: string,
+): Promise<CollectionSnapshot> {
+  const characters = [...text];
+  if (characters.length === 0) throw new Error('There is nothing to type');
+  let snapshot = readCollection(container);
+  for (const character of characters) {
+    snapshot = await press(user, container, character);
+  }
+  return snapshot;
+}
+
+/**
+ * Clicks any element, for example a field inside an item, then asserts the single tab stop of
+ * the collection and returns the snapshot.
+ */
+export async function clickElement(
+  user: UserEvent,
+  container: HTMLElement,
+  element: HTMLElement,
+): Promise<CollectionSnapshot> {
+  await user.click(element);
+  return expectSingleTabStop(container);
+}

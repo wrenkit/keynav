@@ -7,9 +7,12 @@ import {
   chord,
   expectFocusAt,
   expectSelection,
+  expectSingleTabStop,
   KeyModifier,
   press,
   readCollection,
+  tab,
+  type,
 } from '../keyboardSession';
 import {
   disableItems,
@@ -43,8 +46,9 @@ function setup(props: Partial<DialogListProps> = {}, strict = false) {
 
 type Rendered = ReturnType<typeof setup>;
 
-async function open({ user, opener }: Rendered): Promise<void> {
+async function open({ user, opener, getList }: Rendered): Promise<void> {
   await user.click(opener);
+  expectSingleTabStop(getList());
 }
 
 /** Asserts that focus is inside the dialog, and not on one of the buttons outside it. */
@@ -115,9 +119,9 @@ describe('dialog: Tab and Shift+Tab stay inside', () => {
     const { user } = rendered;
     await press(user, rendered.getList(), chord(ArrowDown));
     await press(user, rendered.getList(), chord(ArrowDown));
-    await user.tab();
+    await tab(user, rendered.getList());
     expect(rendered.getClose()).toHaveFocus();
-    await user.tab();
+    await tab(user, rendered.getList());
     expectFocusAt(readCollection(rendered.getList()), BANANA);
     expectFocusInside(rendered);
   });
@@ -126,9 +130,9 @@ describe('dialog: Tab and Shift+Tab stay inside', () => {
     const rendered = setup();
     await open(rendered);
     const { user } = rendered;
-    await user.tab({ shift: true });
+    await tab(user, rendered.getList(), true);
     expect(rendered.getClose()).toHaveFocus();
-    await user.tab({ shift: true });
+    await tab(user, rendered.getList(), true);
     expectFocusAt(readCollection(rendered.getList()), APPLE);
   });
 
@@ -137,11 +141,11 @@ describe('dialog: Tab and Shift+Tab stay inside', () => {
     await open(rendered);
     const { user } = rendered;
     for (let step = 0; step < FRUIT_IDS.length; step += 1) {
-      await user.tab();
+      await tab(user, rendered.getList());
       expectFocusInside(rendered);
     }
     for (let step = 0; step < FRUIT_IDS.length; step += 1) {
-      await user.tab({ shift: true });
+      await tab(user, rendered.getList(), true);
       expectFocusInside(rendered);
     }
   });
@@ -161,7 +165,7 @@ describe('dialog: Escape', () => {
   it('closes the dialog from the Close button too', async () => {
     const rendered = setup();
     await open(rendered);
-    await rendered.user.tab();
+    await tab(rendered.user, rendered.getList());
     expect(rendered.getClose()).toHaveFocus();
     await rendered.user.keyboard(chord(Escape));
     expect(rendered.getDialog()).toBeNull();
@@ -179,7 +183,7 @@ describe('dialog: Escape', () => {
     await open(rendered);
     const field = rendered.getList().querySelector('input') as HTMLInputElement;
     act(() => field.focus());
-    await rendered.user.keyboard('x');
+    await type(rendered.user, rendered.getList(), 'x');
     expect(field).toHaveValue('x');
     await rendered.user.keyboard(chord(Escape));
     expect(rendered.onDismiss).toHaveBeenCalledOnce();
@@ -190,7 +194,7 @@ describe('dialog: Escape', () => {
     const rendered = setup();
     await open(rendered);
     await press(rendered.user, rendered.getList(), chord(ArrowDown));
-    await rendered.user.tab();
+    await tab(rendered.user, rendered.getList());
     expect(rendered.onDismiss).not.toHaveBeenCalled();
     expect(rendered.getDialog()).toBeInTheDocument();
   });
@@ -204,6 +208,26 @@ describe('dialog: Escape', () => {
   });
 });
 
+describe('dialog: Escape when the app keeps the dialog open', () => {
+  it('leaves the trap active and the list with one tab stop after every key', async () => {
+    const rendered = setup({ keepOpenOnDismiss: true });
+    await open(rendered);
+    const { user } = rendered;
+    const list = rendered.getList();
+    await press(user, list, chord(ArrowDown));
+    expectFocusAt(await press(user, list, chord(Escape)), APRICOT);
+    expect(rendered.onDismiss).toHaveBeenCalledOnce();
+    expect(rendered.getDialog()).toBeInTheDocument();
+    // The trap did not deactivate itself, so Tab still wraps inside.
+    await tab(user, list);
+    expect(rendered.getClose()).toHaveFocus();
+    await tab(user, list);
+    expectFocusAt(readCollection(list), APRICOT);
+    await press(user, list, chord(Escape));
+    expect(rendered.onDismiss).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('dialog: opening again', () => {
   it('each time starts on the first item and traps and dismisses again', async () => {
     const rendered = setup();
@@ -211,8 +235,8 @@ describe('dialog: opening again', () => {
       await open(rendered);
       expectFocusAt(readCollection(rendered.getList()), APPLE);
       await press(rendered.user, rendered.getList(), chord(ArrowDown));
-      await rendered.user.tab();
-      await rendered.user.tab();
+      await tab(rendered.user, rendered.getList());
+      await tab(rendered.user, rendered.getList());
       expectFocusInside(rendered);
       await rendered.user.keyboard(chord(Escape));
       expect(rendered.getDialog()).toBeNull();
@@ -227,9 +251,9 @@ describe('dialog: under Strict Mode', () => {
     const rendered = setup({}, true);
     await open(rendered);
     expectFocusAt(readCollection(rendered.getList()), APPLE);
-    await rendered.user.tab();
+    await tab(rendered.user, rendered.getList());
     expect(rendered.getClose()).toHaveFocus();
-    await rendered.user.tab();
+    await tab(rendered.user, rendered.getList());
     expectFocusAt(readCollection(rendered.getList()), APPLE);
     await rendered.user.keyboard(chord(Escape));
     expect(rendered.onDismiss).toHaveBeenCalledOnce();
