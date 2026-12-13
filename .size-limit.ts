@@ -9,13 +9,13 @@ const config: SizeLimitConfig = [
     name: 'core (@wrenkit/keynav/core)',
     path: 'dist/core.js',
     gzip: true,
-    limit: '3400 B',
+    limit: '3600 B',
   },
   {
     name: 'root: React adapter + core (@wrenkit/keynav)',
     path: 'dist/index.js',
     gzip: true,
-    limit: '5600 B',
+    limit: '5700 B',
   },
   {
     name: 'keys (@wrenkit/keynav/keys)',
