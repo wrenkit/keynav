@@ -10,6 +10,15 @@
     "label": "Selected ids",
     "empty": "none"
   },
+  "actionsLog": {
+    "label": "Last action",
+    "empty": "none",
+    "labels": {
+      "onActivate": "Activated",
+      "onRename": "Rename requested",
+      "onMenu": "Menu requested"
+    }
+  },
   "controls": {
     "layout": "How the items are arranged, which decides what the arrow keys do.",
     "wrap": "Whether moving past the last item goes to the first, and the reverse.",

@@ -17,6 +17,12 @@ export interface PlaygroundReadout {
   empty: string;
 }
 
+/** The actions log: the readout text plus the verb the log shows for each item callback. */
+export interface PlaygroundActionsLog extends PlaygroundReadout {
+  /** What the log says for each callback, before the id of the item. */
+  labels: Record<'onActivate' | 'onRename' | 'onMenu', string>;
+}
+
 /** The text for the Controls panel, one entry per control. */
 export interface PlaygroundControls {
   layout: string;
@@ -40,6 +46,8 @@ export interface PlaygroundDemoContent {
   focusedReadout: PlaygroundReadout;
   /** The selected ids readout, shown when selection is on. */
   selectedReadout: PlaygroundReadout;
+  /** The log of the last item callback, which shows what Enter, F2 and the menu keys did. */
+  actionsLog: PlaygroundActionsLog;
   /** The items, in document order. */
   items: PlaygroundItem[];
   /** The masonry tiles of the spatial layout, in document order, with uneven heights. */
