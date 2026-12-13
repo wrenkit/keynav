@@ -3,7 +3,8 @@
  * activation time. A function that returns `null` or `undefined` falls back to the first
  * tabbable element.
  */
-export type FocusTrapInitialFocus = HTMLElement | (() => HTMLElement | null | undefined);
+export type FocusTrapInitialFocus =
+  HTMLElement | (() => HTMLElement | null | undefined);
 
 /**
  * The options of {@link createFocusTrap}. All are optional.
