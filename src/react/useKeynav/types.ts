@@ -1,4 +1,4 @@
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent } from 'react';
 import type { SelectMode } from '@core/enums';
 import type {
   CreateKeynavOptions,
@@ -62,6 +62,12 @@ export interface KeynavItemProps extends Partial<KeynavAriaIndices> {
    * support it (`option`, `gridcell`, `row`, `tab`, `treeitem`) should carry it.
    */
   'aria-selected': boolean | undefined;
+  /**
+   * Present when selection is on, and left out otherwise. A plain click selects only the item, a
+   * click with Cmd (macOS) or Ctrl (elsewhere) toggles it, and a Shift click selects the range
+   * from the anchor; each also focuses the item. The toggle modifier wins over Shift.
+   */
+  onClick: ((event: MouseEvent<HTMLElement>) => void) | undefined;
 }
 
 /**
@@ -71,7 +77,7 @@ export interface UseKeynavResult {
   /** Props for the container element. */
   containerProps: KeynavContainerProps;
   /**
-   * Props for the item with `id`: its ref, `tabIndex`, `data-focused`, `aria-selected` when
+   * Props for the item with `id`: its ref, `tabIndex`, `data-focused`, `aria-selected` and `onClick` when
    * selection is on, and in the grid layout `aria-rowindex` and `aria-colindex`.
    */
   getItemProps: (id: string) => KeynavItemProps;
