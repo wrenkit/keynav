@@ -148,6 +148,13 @@ export interface Keynav {
    */
   handleKeyDown(event: KeyboardEvent): boolean;
   /**
+   * The id that {@link Keynav.handleKeyDown} would move focus to for this key press, or `null`
+   * when it would not handle the key. It changes nothing: no state, no notification and no DOM
+   * focus. A host that owns the focused id (for example a controlled React component) uses it to
+   * ask for the move first, and calls {@link Keynav.setFocusedId} once the move is accepted.
+   */
+  getTargetId(event: KeyboardEvent): string | null;
+  /**
    * The tab index for an item. Exactly one enabled item gets 0: the focused item, or the
    * first enabled item when nothing is focused. Every other item, and every disabled item, gets -1.
    */
