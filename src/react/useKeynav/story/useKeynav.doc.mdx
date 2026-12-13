@@ -42,7 +42,7 @@ Pass the ids of your items in document order. Spread `containerProps` on the ele
 - `disabledIds`: ids that keep their place but never receive focus.
 - `focusedId`, `defaultFocusedId` and `onFocusedIdChange`: controlled and uncontrolled focus.
 - `selection`: `KeynavSelection.None` (the default), `KeynavSelection.Single` or `KeynavSelection.Multiple`. See below.
-- `selectionModel`: `SelectionModel.Replace` (the default) is the desktop model described below. `SelectionModel.Toggle` makes no key change the selection yet.
+- `selectionModel`: `SelectionModel.Replace` (the default) is the desktop model described below. `SelectionModel.Toggle` is the checkbox model, compared below.
 - `selectionFollowsFocus`, `selectedIds`, `defaultSelectedIds` and `onSelectedIdsChange`: see below.
 - `selectionHandler`: the selection code, `createSelection` from `@wrenkit/keynav/selection`. `useKeynav` passes it for you, so you only set it to use your own. `createKeynav` from the core has no selection until you pass it.
 
@@ -97,7 +97,7 @@ Typing a letter moves focus to the next item whose name starts with it, and typi
 
 ### Selection
 
-Set `selection` to let items be selected. `useKeynav` then returns `selectedIds` and the methods `select(id, mode)`, `selectAll()` and `clearSelection()`, and `getItemProps` adds `aria-selected` to every item. Without `selection` (or with `KeynavSelection.None`) there is no `aria-selected` and every method does nothing.
+Set `selection` to let items be selected. `useKeynav` then returns `selectedIds` and the methods `select(id, mode)`, `selectAll()` and `clearSelection()`, and `getItemProps` adds `aria-selected` and `onClick` to every item. Without `selection` (or with `KeynavSelection.None`) there is no `aria-selected` and every method does nothing.
 
 - **`select(id, mode)`**: `SelectMode.Replace` (the default) selects only that item. `SelectMode.Toggle` adds or removes it. `SelectMode.Range` selects every enabled item from the anchor to it. The anchor is the item last replaced or toggled; a range replaces the selection and keeps the anchor, and without an anchor it acts as a replace. Results are in list order.
 - **Single selection** holds at most one id: replace and range both select the item, toggle selects or clears it.
@@ -106,7 +106,7 @@ Set `selection` to let items be selected. `useKeynav` then returns `selectedIds`
 - **Selection follows focus** by default in single mode: moving focus replaces the selection with the focused item. Turn it off with `selectionFollowsFocus: false`, or on for multiple selection, where it replaces the whole selection. The first item focused through `defaultFocusedId` is selected the same way and wins over `defaultSelectedIds`.
 - **Controlled and uncontrolled**: pass `defaultSelectedIds` for a selection the hook owns, read once when it is created. Pass `selectedIds` to own it yourself: every change is sent to `onSelectedIdsChange` and the selection only changes when you pass the new ids back. The anchor is always kept by the hook.
 - **When the items change**, ids that left `ids` are removed from the selection, single selection keeps its first id and `selection: None` clears it. `onSelectedIdsChange` is called with the result, also for a controlled selection.
-- **Pointer gestures** (Shift and Ctrl or Cmd clicks) are not wired yet. Until they are, call `select` and `selectAll` from your own click handlers; `@wrenkit/keynav/keys` has the predicates.
+- **Clicks**: the `onClick` from `getItemProps` selects and then focuses the item. A plain click selects only that item, a Ctrl click (Cmd on macOS) toggles it, and a Shift click selects the range from the anchor, as with `select`. The toggle modifier wins over Shift. Both selection models use these gestures. `onClick` is left out when selection is not set or none. To run your own click code too, call it before or after `getItemProps(id).onClick` in a handler of your own.
 
 `aria-selected` is only valid on some roles. Use `role='option'` inside `role='listbox'` (with `aria-multiselectable` for multiple selection), `gridcell` or `row` inside `role='grid'`, or `tab`, and not on the buttons of a toolbar. The Playground switches its list to a listbox when selection is on.
 
@@ -122,7 +122,23 @@ In multiple selection with the replace model (the default), these keys change th
 | Mod + Space, or Shift + Space    | Toggles the focused item and makes it the anchor                                                                                               |
 | Mod + A                          | Selects every enabled item                                                                                                                     |
 
-The range follows the order of `ids`, in every layout: in a grid it is the ids between the anchor and the new cell, not a rectangle. Disabled items are never selected. Plain Space does nothing here. Single selection uses `selectionFollowsFocus` instead, and the toggle model has no key behavior yet. Only the toggle modifier of the platform counts: on macOS, Ctrl+Arrow is a plain move, and on other systems Cmd (Meta) is.
+The range follows the order of `ids`, in every layout: in a grid it is the ids between the anchor and the new cell, not a rectangle. Disabled items are never selected. Plain Space does nothing here. Single selection uses `selectionFollowsFocus` instead. Only the toggle modifier of the platform counts: on macOS, Ctrl+Arrow is a plain move, and on other systems Cmd (Meta) is.
+
+#### Replace and toggle models
+
+Focus and selection are separate in both models. The replace model ties them together: moving focus replaces the selection. The toggle model, `selectionModel: SelectionModel.Toggle`, is how a checkbox list works: moving focus never selects, and Space picks the items one by one.
+
+| Key                      | Replace model (default)                          | Toggle model                                          |
+| ------------------------ | ------------------------------------------------ | ----------------------------------------------------- |
+| Arrow, Home, End         | Moves focus and selects only the focused item    | Moves focus only                                      |
+| Shift + Arrow, Home, End | Moves focus and selects the range from anchor    | Moves focus and selects the range from the anchor     |
+| Mod + Arrow, Home, End   | Moves focus only                                 | Moves focus only                                      |
+| Space                    | Nothing                                          | Toggles the focused item and makes it the anchor      |
+| Mod + Space              | Toggles the focused item and makes it the anchor | Toggles the focused item and makes it the anchor      |
+| Shift + Space            | Toggles the focused item and makes it the anchor | Selects the range from the anchor to the focused item |
+| Mod + A                  | Selects every enabled item                       | Nothing                                               |
+
+In the toggle model Space always toggles, so typeahead cannot use Space to continue a typed prefix. With `selectionFollowsFocus` on, a focus move still selects in either model. Clicks work the same in both models (see above).
 
 With `selectionFollowsFocus` on, the keys above still decide for key presses, and a focus move that comes from `setFocusedId` replaces the selection.
 

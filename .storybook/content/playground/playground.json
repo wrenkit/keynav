@@ -15,7 +15,8 @@
     "wrap": "Whether moving past the last item goes to the first, and the reverse.",
     "rtl": "Whether the collection reads right to left, which swaps the horizontal arrows.",
     "columns": "Number of columns for the grid layout. Other layouts ignore it.",
-    "selection": "How many items can be selected. Single selects the focused item as focus moves. Multiple uses the desktop keys: arrows replace the selection, Shift+Arrow extends a range from the anchor, Ctrl or Cmd with an arrow moves focus only, Ctrl or Cmd with Space or Shift+Space toggles the focused item, and Ctrl or Cmd with A selects all.",
+    "selection": "How many items can be selected. Single selects the focused item as focus moves. Multiple selects with the keys and the pointer of the selection model below.",
+    "selectionModel": "How multiple selection reads keys. Replace is the desktop model: arrows replace the selection, Shift+Arrow extends a range from the anchor, Ctrl or Cmd with an arrow moves focus only, Ctrl or Cmd with Space or Shift+Space toggles the focused item, and Ctrl or Cmd with A selects all. Toggle is the checkbox model: arrows move focus only, Space toggles the focused item, and Shift+Arrow or Shift+Space extends a range. In both models a click selects only that item, a Ctrl or Cmd click toggles it, and a Shift click selects the range from the anchor.",
     "typeahead": "Whether typing letters moves focus to the next item whose name starts with them. The typed prefix resets after a 500 ms pause, a default this library chose (the WAI-ARIA Authoring Practices give no figure)."
   },
   "items": [

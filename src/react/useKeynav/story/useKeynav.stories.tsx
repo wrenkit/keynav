@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { playgroundContent } from '@content/playground';
 import type { PlaygroundDemoContent } from '@content/playground';
-import { KeynavLayout, KeynavSelection } from '@core/enums';
+import { KeynavLayout, KeynavSelection, SelectionModel } from '@core/enums';
 import { getSpatialTargetId } from '@spatial';
 import type { UseKeynavOptions } from '../types';
 import { useKeynav } from '../useKeynav';
@@ -22,10 +22,11 @@ function KeynavDemo({
   wrap,
   typeahead,
   selection = KeynavSelection.None,
+  selectionModel = SelectionModel.Replace,
 }: PlaygroundDemoContent &
   Pick<
     UseKeynavOptions,
-    'layout' | 'columns' | 'wrap' | 'rtl' | 'typeahead' | 'selection'
+    'layout' | 'columns' | 'wrap' | 'rtl' | 'typeahead' | 'selection' | 'selectionModel'
   >) {
   const masonry = layout === KeynavLayout.Spatial;
   const { containerProps, getItemProps, focusedId, selectedIds } = useKeynav({
@@ -37,6 +38,7 @@ function KeynavDemo({
     rtl,
     typeahead,
     selection,
+    selectionModel,
     spatialHandler: getSpatialTargetId,
   });
   const dir = rtl ? 'rtl' : 'ltr';
@@ -154,6 +156,11 @@ const meta = {
       control: 'select',
       options: [KeynavSelection.None, KeynavSelection.Single, KeynavSelection.Multiple],
     },
+    selectionModel: {
+      description: controls.selectionModel,
+      control: 'select',
+      options: [SelectionModel.Replace, SelectionModel.Toggle],
+    },
     typeahead: { description: controls.typeahead, control: 'boolean' },
   },
   args: {
@@ -163,6 +170,7 @@ const meta = {
     rtl: false,
     typeahead: true,
     selection: KeynavSelection.None,
+    selectionModel: SelectionModel.Replace,
     columns: 4,
   },
 } satisfies Meta<typeof KeynavDemo>;
