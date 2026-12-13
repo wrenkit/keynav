@@ -1,0 +1,81 @@
+import type { UserEvent } from '@testing-library/user-event';
+import { expect } from 'vitest';
+import {
+  EXPECTED_TAB_STOP_COUNT,
+  ITEM_ID_ATTRIBUTE,
+  ITEM_SELECTOR,
+  SELECTED_ARIA_VALUE,
+  TAB_STOP_TAB_INDEX,
+} from './constants';
+import type { CollectionSnapshot } from './types';
+
+/** The ids of the items under a container, in document order, with their elements. */
+function getItems(container: HTMLElement): { id: string; element: HTMLElement }[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(ITEM_SELECTOR)).map(
+    (element) => ({ id: element.getAttribute(ITEM_ID_ATTRIBUTE) ?? '', element }),
+  );
+}
+
+/**
+ * Reads the collection under a container: which item has DOM focus, which are in the tab order
+ * and which are selected. Reads the DOM only, so it sees what a user and a screen reader see.
+ */
+export function readCollection(container: HTMLElement): CollectionSnapshot {
+  const items = getItems(container);
+  const active = container.ownerDocument.activeElement;
+  const focused = items.find(({ element }) => element === active);
+  return {
+    ids: items.map(({ id }) => id),
+    focusedId: focused?.id ?? null,
+    tabStopIds: items
+      .filter(({ element }) => element.tabIndex === TAB_STOP_TAB_INDEX)
+      .map(({ id }) => id),
+    selectedIds: items
+      .filter(
+        ({ element }) => element.getAttribute('aria-selected') === SELECTED_ARIA_VALUE,
+      )
+      .map(({ id }) => id),
+    selectableIds: items
+      .filter(({ element }) => element.hasAttribute('aria-selected'))
+      .map(({ id }) => id),
+  };
+}
+
+/**
+ * Asserts that exactly one item is in the tab order, so Tab enters and leaves the collection in
+ * one stop, and returns the snapshot it read.
+ */
+export function expectSingleTabStop(container: HTMLElement): CollectionSnapshot {
+  const snapshot = readCollection(container);
+  expect(snapshot.tabStopIds).toHaveLength(EXPECTED_TAB_STOP_COUNT);
+  return snapshot;
+}
+
+/**
+ * Sends keys the way a user types them (user-event syntax, such as `{ArrowDown}` or
+ * `{Shift>}{ArrowDown}{/Shift}`), then asserts the single tab stop and returns the snapshot.
+ * Send one key per call, so the tab stop is checked after every key.
+ */
+export async function press(
+  user: UserEvent,
+  container: HTMLElement,
+  keys: string,
+): Promise<CollectionSnapshot> {
+  await user.keyboard(keys);
+  return expectSingleTabStop(container);
+}
+
+/**
+ * Clicks the item with this id, then asserts the single tab stop and returns the snapshot.
+ * Throws when the container has no such item.
+ */
+export async function click(
+  user: UserEvent,
+  container: HTMLElement,
+  id: string,
+): Promise<CollectionSnapshot> {
+  const item = getItems(container).find((candidate) => candidate.id === id);
+  if (!item) throw new Error(`No item with id "${id}" in the collection`);
+  await user.click(item.element);
+  return expectSingleTabStop(container);
+}
