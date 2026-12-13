@@ -147,6 +147,16 @@ describe('useFocusTrap', () => {
       expect(document.body).toHaveFocus();
     });
 
+    it('follows a change of returnFocus made while the trap is active', () => {
+      const { rerender } = render(<Page open={false} />);
+      const opener = screen.getByRole('button', { name: 'opener' });
+      opener.focus();
+      rerender(<Page open returnFocus />);
+      rerender(<Page open returnFocus={false} />);
+      rerender(<Page open={false} returnFocus={false} />);
+      expect(opener).not.toHaveFocus();
+    });
+
     it('returns focus by default, and when returnFocus is true', () => {
       for (const returnFocus of [undefined, true]) {
         const { rerender, unmount } = render(

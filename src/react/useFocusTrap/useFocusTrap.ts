@@ -17,8 +17,8 @@ import type { UseFocusTrapOptions, UseFocusTrapResult } from './types';
  *   focused before it activated, unless `returnFocus` is `false`.
  * - It is safe under Strict Mode: each activation is paired with a deactivation, so one trap is
  *   left on the stack.
- * - `onDismiss` and `initialFocusRef` are read when they are used, so changing them does not
- *   activate the trap again. Changing `returnFocus` does.
+ * - `initialFocusRef` is read when the trap activates. The latest `onDismiss` is always the one
+ *   called, and changing it does not activate the trap again. Changing `returnFocus` does.
  * - Nothing reads `window` or `document` during render, so it renders on the server.
  *
  * @example
@@ -38,14 +38,14 @@ export function useFocusTrap({
   returnFocus,
 }: UseFocusTrapOptions = {}): UseFocusTrapResult {
   const [element, setElement] = useState<HTMLElement | null>(null);
-  const latest = useRef({ onDismiss, initialFocusRef });
-  latest.current = { onDismiss, initialFocusRef };
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
 
   useEffect(() => {
     if (!enabled || !element) return;
     const trap = createFocusTrap(element, {
-      onDismiss: () => latest.current.onDismiss?.(),
-      initialFocus: () => latest.current.initialFocusRef?.current,
+      onDismiss: () => onDismissRef.current?.(),
+      initialFocus: initialFocusRef?.current ?? undefined,
       returnFocus,
     });
     trap.activate();
