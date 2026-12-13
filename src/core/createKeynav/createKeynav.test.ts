@@ -4,7 +4,13 @@ import { installFakeResizeObserver } from '@test/fakeResizeObserver';
 import type { FakeResizeObserverHandle } from '@test/fakeResizeObserver';
 import { stubBoundingRect, stubFixtureBoxes } from '@test/fixtureBoxes';
 import type { FixtureBoxes } from '@test/fixtureBoxes';
-import { Direction, KeynavLayout, KeynavSelection, SelectMode } from '../enums';
+import {
+  Direction,
+  KeynavLayout,
+  KeynavSelection,
+  SelectionModel,
+  SelectMode,
+} from '../enums';
 import { getSpatialTargetId } from '../layouts/spatial';
 import { MASONRY } from '../layouts/spatial/pickNeighbor/pickNeighbor.fixtures';
 import { createSelection } from '../selection';
@@ -1963,7 +1969,11 @@ describe('selection', () => {
     });
 
     it('is off by default in multiple mode: focus moves, selection stays', () => {
-      const { keynav } = createItems({ defaultSelectedIds: ['a'] });
+      // The toggle model leaves keys alone; the replace model's keys are covered in "selection keys".
+      const { keynav } = createItems({
+        defaultSelectedIds: ['a'],
+        selectionModel: SelectionModel.Toggle,
+      });
       keynav.setFocusedId('c');
       press(keynav, KeyboardKey.ArrowDown);
       expect(keynav.selectedIds).toEqual(['a']);
@@ -2186,6 +2196,359 @@ describe('selection', () => {
       keynav.setIds(['b']);
       expect(keynav.selectedIds).toEqual(['a']);
       expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('selection keys', () => {
+  const ITEMS = ['a', 'b', 'c', 'd', 'e'];
+  const PLATFORMS = [
+    {
+      name: 'macOS',
+      platform: 'MacIntel',
+      command: { metaKey: true },
+      other: { ctrlKey: true },
+    },
+    {
+      name: 'Windows',
+      platform: 'Win32',
+      command: { ctrlKey: true },
+      other: { metaKey: true },
+    },
+  ];
+
+  function createList(options: Partial<Parameters<typeof createKeynav>[0]> = {}) {
+    const onSelectedIdsChange = vi.fn();
+    const keynav = createKeynav({
+      ids: ITEMS,
+      selection: KeynavSelection.Multiple,
+      selectionHandler: createSelection,
+      onSelectedIdsChange,
+      ...options,
+    });
+    const elements = renderItems(ITEMS);
+    Object.entries(elements).forEach(([id, element]) => keynav.register(id, element));
+    return { keynav, elements, onSelectedIdsChange };
+  }
+
+  function key(keynav: Keynav, name: string, init: KeyboardEventInit = {}) {
+    return keynav.handleKeyDown(
+      new KeyboardEvent('keydown', {
+        key: name,
+        code: name === ' ' ? KeyboardKey.Space : name,
+        ...init,
+      }),
+    );
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  describe.each(PLATFORMS)('on $name', ({ platform, command, other }) => {
+    beforeEach(() => {
+      vi.stubGlobal('navigator', { platform });
+    });
+
+    it('walks the acceptance example: Shift+Down twice, Ctrl+Down, Ctrl+Space', () => {
+      const { keynav } = createList();
+      keynav.select('a');
+      keynav.setFocusedId('a');
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      expect(keynav.selectedIds).toEqual(['a', 'b', 'c']);
+      key(keynav, KeyboardKey.ArrowDown, command);
+      expect(keynav.focusedId).toBe('d');
+      expect(keynav.selectedIds).toEqual(['a', 'b', 'c']);
+      expect(key(keynav, ' ', command)).toBe(true);
+      expect(keynav.selectedIds).toEqual(['a', 'b', 'c', 'd']);
+    });
+
+    it('starts a Shift range at the focused item when nothing was selected by a gesture', () => {
+      const { keynav } = createList({ defaultSelectedIds: ['b'] });
+      keynav.setFocusedId('b');
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      expect(keynav.selectedIds).toEqual(['b', 'c']);
+    });
+
+    it('starts a Shift range at the tab stop when nothing is focused', () => {
+      const { keynav } = createList();
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      expect(keynav.selectedIds).toEqual(['a', 'b']);
+      expect(keynav.focusedId).toBe('b');
+    });
+
+    it('replaces the selection with the focused item on a plain move, after a range too', () => {
+      const { keynav, onSelectedIdsChange } = createList();
+      keynav.select('a');
+      keynav.setFocusedId('a');
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      key(keynav, KeyboardKey.ArrowDown);
+      expect(keynav.selectedIds).toEqual(['c']);
+      expect(onSelectedIdsChange).toHaveBeenLastCalledWith(['c']);
+    });
+
+    it.each([
+      [KeyboardKey.Home, 'a'],
+      [KeyboardKey.End, 'e'],
+    ])('replaces the selection with the target on %s', (home, target) => {
+      const { keynav } = createList({ defaultSelectedIds: ['b', 'c'] });
+      keynav.setFocusedId('c');
+      key(keynav, home);
+      expect(keynav.focusedId).toBe(target);
+      expect(keynav.selectedIds).toEqual([target]);
+    });
+
+    it('selects to the edge with Shift+End and back past the anchor with Shift+Home', () => {
+      const { keynav } = createList();
+      keynav.select('c');
+      keynav.setFocusedId('c');
+      key(keynav, KeyboardKey.End, { shiftKey: true });
+      expect(keynav.selectedIds).toEqual(['c', 'd', 'e']);
+      key(keynav, KeyboardKey.Home, { shiftKey: true });
+      expect(keynav.selectedIds).toEqual(['a', 'b', 'c']);
+    });
+
+    it('selects all enabled items with the select-all key and handles it', () => {
+      const { keynav, onSelectedIdsChange } = createList({ disabledIds: ['c'] });
+      expect(key(keynav, 'a', command)).toBe(true);
+      expect(keynav.selectedIds).toEqual(['a', 'b', 'd', 'e']);
+      expect(onSelectedIdsChange).toHaveBeenCalledExactlyOnceWith(['a', 'b', 'd', 'e']);
+      expect(key(keynav, 'a', command)).toBe(true);
+      expect(onSelectedIdsChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not handle select all for the modifier of the other platform', () => {
+      const { keynav } = createList();
+      expect(key(keynav, 'a', other)).toBe(false);
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('toggles the focused item with Shift+Space and with the toggle modifier', () => {
+      const { keynav } = createList();
+      keynav.setFocusedId('b');
+      expect(key(keynav, ' ', { shiftKey: true })).toBe(true);
+      expect(keynav.selectedIds).toEqual(['b']);
+      expect(key(keynav, ' ', command)).toBe(true);
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('toggles the tab stop when nothing is focused', () => {
+      const { keynav } = createList();
+      key(keynav, ' ', { shiftKey: true });
+      expect(keynav.selectedIds).toEqual(['a']);
+    });
+
+    it('makes the toggled item the anchor for the next Shift range', () => {
+      const { keynav } = createList();
+      keynav.setFocusedId('c');
+      key(keynav, ' ', command);
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      expect(keynav.selectedIds).toEqual(['c', 'd']);
+    });
+
+    it('does not handle plain Space, Alt+Space or the other modifier', () => {
+      const { keynav } = createList();
+      expect(key(keynav, ' ')).toBe(false);
+      expect(key(keynav, ' ', { ...command, altKey: true })).toBe(false);
+      expect(key(keynav, ' ', other)).toBe(false);
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('toggles on Shift+Space before typeahead can read it as a typed space', () => {
+      const { keynav } = createList({
+        typeaheadHandler: createTypeahead,
+        getItemText: (id) => id,
+      });
+      key(keynav, 'b');
+      expect(keynav.focusedId).toBe('b');
+      expect(keynav.selectedIds).toEqual(['b']);
+      expect(key(keynav, ' ', { shiftKey: true })).toBe(true);
+      expect(keynav.selectedIds).toEqual([]);
+      expect(keynav.focusedId).toBe('b');
+    });
+
+    it('replaces the selection with the item typeahead moves to', () => {
+      const { keynav } = createList({
+        typeaheadHandler: createTypeahead,
+        getItemText: (id) => id,
+        defaultSelectedIds: ['a', 'c'],
+      });
+      key(keynav, 'd');
+      expect(keynav.selectedIds).toEqual(['d']);
+    });
+
+    it('moves focus on Ctrl+Arrow and does not change focus for select all or Space', () => {
+      const { keynav } = createList();
+      keynav.setFocusedId('b');
+      key(keynav, 'a', command);
+      key(keynav, ' ', command);
+      expect(keynav.focusedId).toBe('b');
+    });
+  });
+
+  describe('where it does not apply', () => {
+    beforeEach(() => {
+      vi.stubGlobal('navigator', { platform: 'Win32' });
+    });
+
+    it('leaves single selection to selectionFollowsFocus', () => {
+      const { keynav } = createList({ selection: KeynavSelection.Single });
+      keynav.setFocusedId('a');
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      expect(keynav.selectedIds).toEqual(['b']);
+      expect(key(keynav, 'a', { ctrlKey: true })).toBe(false);
+      expect(key(keynav, ' ', { shiftKey: true })).toBe(false);
+    });
+
+    it('does nothing for selection none', () => {
+      const { keynav, onSelectedIdsChange } = createList({
+        selection: KeynavSelection.None,
+      });
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      expect(key(keynav, 'a', { ctrlKey: true })).toBe(false);
+      expect(keynav.selectedIds).toEqual([]);
+      expect(onSelectedIdsChange).not.toHaveBeenCalled();
+    });
+
+    it('does nothing in the toggle model: arrows move focus only', () => {
+      const { keynav } = createList({ selectionModel: SelectionModel.Toggle });
+      keynav.select('a');
+      keynav.setFocusedId('a');
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      key(keynav, KeyboardKey.ArrowDown);
+      expect(keynav.focusedId).toBe('c');
+      expect(keynav.selectedIds).toEqual(['a']);
+      expect(key(keynav, 'a', { ctrlKey: true })).toBe(false);
+    });
+
+    it('does nothing without a selectionHandler', () => {
+      const { keynav } = createList({ selectionHandler: undefined });
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      expect(key(keynav, 'a', { ctrlKey: true })).toBe(false);
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('does nothing after destroy', () => {
+      vi.stubGlobal('navigator', { platform: 'Win32' });
+      const { keynav } = createList({ defaultSelectedIds: ['a'] });
+      keynav.destroy();
+      expect(key(keynav, 'a', { ctrlKey: true })).toBe(false);
+      expect(
+        keynav.handleSelectionKey(
+          new KeyboardEvent('keydown', { key: 'a', ctrlKey: true }),
+        ),
+      ).toBe(false);
+      expect(keynav.selectedIds).toEqual(['a']);
+    });
+
+    it('does not handle a key that is not a selection or movement key', () => {
+      const { keynav } = createList();
+      expect(key(keynav, 'Enter', { shiftKey: true })).toBe(false);
+      expect(keynav.selectedIds).toEqual([]);
+    });
+
+    it('does not select when focus moves without a key, in multiple replace mode', () => {
+      const { keynav } = createList({ defaultSelectedIds: ['a'] });
+      keynav.setFocusedId('c');
+      expect(keynav.selectedIds).toEqual(['a']);
+    });
+  });
+
+  describe('with selectionFollowsFocus on in multiple mode', () => {
+    it('lets the keys decide for key presses, and follows focus for setFocusedId', () => {
+      const { keynav } = createList({ selectionFollowsFocus: true });
+      keynav.select('a');
+      keynav.setFocusedId('a');
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      expect(keynav.selectedIds).toEqual(['a', 'b']);
+      keynav.setFocusedId('d');
+      expect(keynav.selectedIds).toEqual(['d']);
+    });
+  });
+
+  describe('a controlled selection', () => {
+    it('only asks the parent through onSelectedIdsChange, and keeps the anchor', () => {
+      const { keynav, onSelectedIdsChange } = createList({ selectedIds: [] });
+      keynav.setFocusedId('b');
+      key(keynav, KeyboardKey.ArrowDown);
+      expect(onSelectedIdsChange).toHaveBeenLastCalledWith(['c']);
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      expect(onSelectedIdsChange).toHaveBeenLastCalledWith(['c', 'd']);
+      expect(keynav.selectedIds).toEqual([]);
+    });
+  });
+
+  describe('handleSelectionKey', () => {
+    it('applies the selection of a move without moving focus, for a host that owns focus', () => {
+      const { keynav, onSelectedIdsChange } = createList();
+      keynav.setFocusedId('a');
+      const event = new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true });
+      expect(keynav.handleSelectionKey(event, 'b')).toBe(true);
+      expect(keynav.selectedIds).toEqual(['a', 'b']);
+      expect(keynav.focusedId).toBe('a');
+      expect(onSelectedIdsChange).toHaveBeenCalledExactlyOnceWith(['a', 'b']);
+    });
+
+    it('handles keys that do not move focus when no target is passed', () => {
+      vi.stubGlobal('navigator', { platform: 'Win32' });
+      const { keynav } = createList();
+      const event = new KeyboardEvent('keydown', { key: 'a', ctrlKey: true });
+      expect(keynav.handleSelectionKey(event)).toBe(true);
+      expect(keynav.selectedIds).toEqual(ITEMS);
+    });
+
+    it('returns false for a move that the model does not handle', () => {
+      const { keynav } = createList({ selection: KeynavSelection.Single });
+      const event = new KeyboardEvent('keydown', { key: 'ArrowDown' });
+      expect(keynav.handleSelectionKey(event, 'b')).toBe(false);
+      expect(keynav.selectedIds).toEqual([]);
+    });
+  });
+
+  describe('in a grid', () => {
+    it('selects the range in id order from the anchor to the new cell with Shift+Down', () => {
+      const { keynav } = createGrid({
+        selection: KeynavSelection.Multiple,
+        selectionHandler: createSelection,
+      });
+      keynav.select('2');
+      keynav.setFocusedId('2');
+      key(keynav, KeyboardKey.ArrowDown, { shiftKey: true });
+      expect(keynav.focusedId).toBe('5');
+      expect(keynav.selectedIds).toEqual(['2', '3', '4', '5']);
+    });
+
+    it('moves focus only with the toggle modifier, including to a grid corner', () => {
+      vi.stubGlobal('navigator', { platform: 'Win32' });
+      const { keynav } = createGrid({
+        selection: KeynavSelection.Multiple,
+        selectionHandler: createSelection,
+        defaultSelectedIds: ['2'],
+      });
+      keynav.setFocusedId('2');
+      key(keynav, KeyboardKey.End, { ctrlKey: true });
+      expect(keynav.focusedId).toBe('8');
+      expect(keynav.selectedIds).toEqual(['2']);
+    });
+  });
+
+  describe('in the spatial layout', () => {
+    it('selects the range in id order from the anchor to the item the arrow reaches', () => {
+      const { keynav } = createMasonry({
+        selection: KeynavSelection.Multiple,
+        selectionHandler: createSelection,
+      });
+      const first = MASONRY.ids[0];
+      keynav.select(first);
+      keynav.setFocusedId(first);
+      key(keynav, KeyboardKey.ArrowRight, { shiftKey: true });
+      const target = MASONRY.results[Direction.Right][first];
+      expect(target).not.toBeNull();
+      expect(keynav.focusedId).toBe(target);
+      expect(keynav.selectedIds).toEqual(
+        MASONRY.ids.slice(0, MASONRY.ids.indexOf(target as string) + 1),
+      );
     });
   });
 });

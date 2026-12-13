@@ -240,6 +240,11 @@ export interface Keynav {
    * Handles a key press on the collection. Returns `true` when the key was handled, so the
    * host can call `preventDefault`, and `false` otherwise.
    *
+   * In multiple selection with the replace model (the default) it also handles the selection
+   * keys: a movement key replaces the selection with the focused item, Shift extends a range from
+   * the anchor, Ctrl (Cmd on macOS) moves focus only, Ctrl or Cmd with A selects all, and Ctrl or
+   * Cmd or Shift with Space toggles the focused item. The `selectionHandler` option is needed.
+   *
    * The vertical and horizontal layouts handle the arrow keys of their axis, Home and End,
    * following the WAI-ARIA Authoring Practices listbox pattern; see `getLinearTargetId`.
    * The grid layout handles the four arrows, Home and End (with Ctrl or Cmd for the grid
@@ -254,6 +259,16 @@ export interface Keynav {
    * is tried as a typeahead character (see `typeahead`); it returns `false` when no item matches.
    */
   handleKeyDown(event: KeyboardEvent): boolean;
+  /**
+   * Applies the selection a key press asks for in the replace model of multiple selection, and
+   * returns `true` when it is a selection key. Pass `targetId`, the item focus moves to, for a
+   * movement key; leave it out for a key that does not move focus (select all, and the Space
+   * variants that toggle the focused item). {@link Keynav.handleKeyDown} does this for you; call
+   * it yourself only when you own the focused id, like the controlled React hook, which moves
+   * focus later. It moves no focus. Without the `selectionHandler`, and for single selection,
+   * the toggle model and no selection, it does nothing and returns `false`.
+   */
+  handleSelectionKey(event: KeyboardEvent, targetId?: string | null): boolean;
   /**
    * The id that {@link Keynav.handleKeyDown} would move focus to for this key press, or `null`
    * when it would not handle the key. It changes no focus state, sends no notification and moves
