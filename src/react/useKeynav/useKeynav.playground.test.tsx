@@ -517,20 +517,25 @@ describe('Playground story: item callbacks', () => {
     expect(getLog()).toHaveTextContent(actionsLog.empty);
   });
 
-  it.each([
+  const ACTION_KEYS: { name: keyof typeof actionsLog.labels; keys: string }[] = [
     { name: 'onActivate', keys: '{Enter}' },
     { name: 'onActivate', keys: '{NumpadEnter}' },
     { name: 'onRename', keys: '{F2}' },
     { name: 'onMenu', keys: '{ContextMenu}' },
     { name: 'onMenu', keys: '{Shift>}{F10}{/Shift}' },
-  ] as const)('logs $name for $keys with the focused id', async ({ name, keys }) => {
-    const user = userEvent.setup();
-    render(<Playground />);
-    await user.tab();
-    await user.keyboard(keyboard(KeyboardKey.ArrowDown));
-    await user.keyboard(keys);
-    expect(getLog()).toHaveTextContent(`${actionsLog.labels[name]}: ${SECOND.id}`);
-  });
+  ];
+
+  it.each(ACTION_KEYS)(
+    'logs $name for $keys with the focused id',
+    async ({ name, keys }) => {
+      const user = userEvent.setup();
+      render(<Playground />);
+      await user.tab();
+      await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+      await user.keyboard(keys);
+      expect(getLog()).toHaveTextContent(`${actionsLog.labels[name]}: ${SECOND.id}`);
+    },
+  );
 
   it('logs in the grid layout and with selection on, where Enter does not select', async () => {
     const user = userEvent.setup();
