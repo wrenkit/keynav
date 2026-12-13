@@ -433,6 +433,17 @@ describe('handleKey', () => {
         );
       });
 
+      it('toggles instead of selecting a range on the toggle modifier with Shift and Space', () => {
+        const selection = createSelection();
+        pick(selection, 'b', SelectMode.Replace, multiple());
+        const next = selection.handleKey(
+          keydown(' ', { ...command, shiftKey: true }),
+          null,
+          toggleContext({ currentId: 'd' }),
+        );
+        expect(next).toEqual(['b', 'd']);
+      });
+
       it('selects the range from the anchor to the current item on Shift+Space', () => {
         const selection = createSelection();
         pick(selection, 'b', SelectMode.Replace, multiple());
