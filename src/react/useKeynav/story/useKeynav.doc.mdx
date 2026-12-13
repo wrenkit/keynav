@@ -41,6 +41,7 @@ Pass the ids of your items in document order. Spread `containerProps` on the ele
 - `getItemText`: returns the name typeahead matches for an item. Without it, the trimmed text of the item's element is used.
 - `disabledIds`: ids that keep their place but never receive focus.
 - `focusedId`, `defaultFocusedId` and `onFocusedIdChange`: controlled and uncontrolled focus.
+- `onActivate`, `onRename` and `onMenu`: called with the id of the focused item for the item keys. See below.
 - `selection`: `KeynavSelection.None` (the default), `KeynavSelection.Single` or `KeynavSelection.Multiple`. See below.
 - `selectionModel`: `SelectionModel.Replace` (the default) is the desktop model described below. `SelectionModel.Toggle` is the checkbox model, compared below.
 - `selectionFollowsFocus`, `selectedIds`, `defaultSelectedIds` and `onSelectedIdsChange`: see below.
@@ -94,6 +95,23 @@ Typing a letter moves focus to the next item whose name starts with it, and typi
 `isToggleModifier` and `isSelectAllKey` read the platform from `navigator` when they are called, never when the module loads, so they are safe to import on the server. Pass `isMac` as the second argument to decide the platform yourself.
 
 <Source code={useKeynavKeysExample} language='tsx' />
+
+### Item keys
+
+Three keys report what the user wants to do with the focused item. Each calls its callback with the item's id. The library renders no rename field and no menu: it only tells you, and you decide what happens.
+
+| Key                                   | Calls        | Notes                                                                   |
+| ------------------------------------- | ------------ | ----------------------------------------------------------------------- |
+| Enter, or Enter on the numeric keypad | `onActivate` | Modifiers do not matter. Space is not an activation key                 |
+| F2                                    | `onRename`   | Modifiers do not matter                                                 |
+| ContextMenu, or Shift + F10           | `onMenu`     | Shift + F10 only without Ctrl, Meta or Alt; F10 alone is not a menu key |
+
+- **Only with a callback.** A key is handled, and its default action prevented, only when its callback is set. Without `onActivate`, Enter is left to the page (a button still gets its click).
+- **Which item.** The focused item: the one in the tab order, so before focus has moved it is the first enabled item. A disabled item never receives a callback.
+- **Selection is separate.** Enter only activates, in every selection model. In multiple selection with the toggle model Space toggles, so the two never compete. With selection on, a click selects and does not activate.
+- **Controlled focus** works the same: `useKeynav` runs the callbacks on the key press without moving focus. In your own host, call `handleActionKey` on the core controller; `handleKeyDown` does it first.
+- **Latest callback.** Inline callbacks are fine: the controller always calls the one from the latest render.
+- The Playground shows the last callback in an actions log under the readouts.
 
 ### Selection
 

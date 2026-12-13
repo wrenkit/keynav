@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
 import { playgroundContent } from '@content/playground';
 import type { PlaygroundDemoContent } from '@content/playground';
 import { KeynavLayout, KeynavSelection, SelectionModel } from '@core/enums';
@@ -16,6 +17,7 @@ function KeynavDemo({
   masonryLabel,
   focusedReadout,
   selectedReadout,
+  actionsLog,
   layout = KeynavLayout.Vertical,
   columns = 1,
   rtl,
@@ -29,6 +31,9 @@ function KeynavDemo({
     'layout' | 'columns' | 'wrap' | 'rtl' | 'typeahead' | 'selection' | 'selectionModel'
   >) {
   const masonry = layout === KeynavLayout.Spatial;
+  const [lastAction, setLastAction] = useState<string | null>(null);
+  const logAction = (name: keyof typeof actionsLog.labels) => (id: string) =>
+    setLastAction(`${actionsLog.labels[name]}: ${id}`);
   const { containerProps, getItemProps, focusedId, selectedIds } = useKeynav({
     ids: (masonry ? tiles : items).map((item) => item.id),
     layout,
@@ -40,6 +45,9 @@ function KeynavDemo({
     selection,
     selectionModel,
     spatialHandler: getSpatialTargetId,
+    onActivate: logAction('onActivate'),
+    onRename: logAction('onRename'),
+    onMenu: logAction('onMenu'),
   });
   const dir = rtl ? 'rtl' : 'ltr';
   // `aria-selected` is not valid on a toolbar's buttons, so a selectable list is a listbox.
@@ -130,6 +138,13 @@ function KeynavDemo({
           {selectedIds.length > 0 ? selectedIds.join(', ') : selectedReadout.empty}
         </output>
       )}
+      <div
+        role='log'
+        aria-label={actionsLog.label}
+        className='keynav-playground__readout'
+      >
+        {actionsLog.label}: {lastAction ?? actionsLog.empty}
+      </div>
     </div>
   );
 }

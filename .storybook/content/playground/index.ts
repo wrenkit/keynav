@@ -5,6 +5,7 @@ import type { PlaygroundContent } from './types';
 export const playgroundContent: PlaygroundContent = playground;
 
 export type {
+  PlaygroundActionsLog,
   PlaygroundContent,
   PlaygroundControls,
   PlaygroundDemoContent,
