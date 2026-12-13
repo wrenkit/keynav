@@ -83,3 +83,53 @@
   color: #14181f;
   font-size: 0.9rem;
 }
+
+/* Demo styles for the useFocusTrap Playground story. Nothing here ships in the package. */
+
+.focus-trap-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: flex-start;
+  font-family: system-ui, sans-serif;
+}
+
+.focus-trap-demo__dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: flex-start;
+  box-sizing: border-box;
+  max-width: 24rem;
+  padding: 1rem 1.25rem;
+  border: 2px solid #14181f;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  color: #14181f;
+}
+
+.focus-trap-demo__title,
+.focus-trap-demo__dialog p {
+  margin: 0;
+}
+
+.focus-trap-demo__button,
+.focus-trap-demo__field {
+  box-sizing: border-box;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #5b6472;
+  border-radius: 0.375rem;
+  background: #ffffff;
+  color: #14181f;
+  font: inherit;
+}
+
+.focus-trap-demo__button {
+  cursor: pointer;
+}
+
+.focus-trap-demo__button:focus-visible,
+.focus-trap-demo__field:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}

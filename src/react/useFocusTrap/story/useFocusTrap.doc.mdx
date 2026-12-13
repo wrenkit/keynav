@@ -1,0 +1,45 @@
+import { Controls, Meta, Source, Story } from '@storybook/addon-docs/blocks';
+import * as UseFocusTrapStories from './useFocusTrap.stories';
+import { useFocusTrapCoreExample, useFocusTrapExample } from './example';
+
+<Meta of={UseFocusTrapStories} />
+
+# useFocusTrap
+
+`useFocusTrap` keeps keyboard focus inside one element, such as a modal dialog. It returns a ref callback: put it on the element that holds the dialog. While that element is mounted and the trap is enabled, Tab and Shift+Tab cycle through the controls inside it, and Escape calls your `onDismiss`.
+
+<Story of={UseFocusTrapStories.Playground} />
+<Controls of={UseFocusTrapStories.Playground} />
+
+## Usage
+
+Turn `enabled` on while the dialog is open and respond to `onDismiss` by closing it.
+
+<Source code={useFocusTrapExample} language='tsx' />
+
+## Options
+
+All options are optional.
+
+- `enabled`: whether the trap is on. The default is `true`. Turning it off deactivates the trap.
+- `onDismiss`: called once each time Escape is pressed while this trap is the active one. The latest function is always the one called, and changing it does not activate the trap again.
+- `initialFocusRef`: a ref to the element that gets focus when the trap activates. The ref is read at activation. Without it, or when it is empty, the first tabbable element gets focus. When the element has no tabbable element at all, the element itself gets focus (the trap gives it `tabindex="-1"` while it is active, unless it has a `tabindex`).
+- `returnFocus`: whether deactivating returns focus to the element that was focused before activation, usually the button that opened the dialog. The default is `true`. Changing it while the trap is active activates the trap again.
+
+## How it behaves
+
+- **Activation.** The trap activates once the element is mounted and `enabled`. It deactivates when `enabled` turns off, when the ref moves to another element, or when the component unmounts, and then returns focus.
+- **Tab order.** Elements that are disabled, hidden (`hidden`, `display: none`, `visibility: hidden`), inside an `inert` subtree, or `tabindex="-1"` are skipped. Tab from the last tabbable element goes to the first, and Shift+Tab from the first goes to the last. The list is read again on every Tab, so controls added while the dialog is open are included.
+- **Strict Mode.** Each activation is paired with a deactivation, so running the effects twice leaves one trap, not two.
+- **Several traps.** Traps stack: only the one activated last handles the keys, and when it deactivates, the previous one handles them again.
+- **Server rendering.** Nothing reads `window` or `document` during render, so the hook renders on the server.
+
+### WCAG 2.1.2: No Keyboard Trap
+
+Keeping focus inside a dialog is allowed only when keyboard users can leave it (WCAG 2.1.2). The trap never closes anything itself. Escape calls `onDismiss`, and **you must respond by turning `enabled` off or unmounting the element**; also give the dialog a visible close button. A trap without a way out is an accessibility failure.
+
+## Where the code lives
+
+The trap itself is `createFocusTrap` in its own entry, `@wrenkit/keynav/trap`, and has no React in it. `useFocusTrap` is a thin wrapper over it and is exported from `@wrenkit/keynav`. An app that imports `useKeynav` without `useFocusTrap` does not bundle the trap code, as long as the bundler tree-shakes (the package declares `sideEffects: false`).
+
+<Source code={useFocusTrapCoreExample} language='ts' />
