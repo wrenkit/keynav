@@ -21,6 +21,9 @@ Useful commands:
 | `npm run test:e2e`        | Runs the Playwright tests in Chromium, Firefox and WebKit. |
 | `npm run size`            | Checks the bundle-size budgets.                            |
 | `npm run check:deploy`    | Checks the Storybook deploy workflow and its smoke check.  |
+| `npm run lint:workflows`  | Runs actionlint on the GitHub Actions workflows.           |
+| `npm run check:release`   | Tests the Changesets setup and the release workflow.       |
+| `npm run changeset`       | Adds a changeset for your pull request.                    |
 
 ## Before you open a pull request
 
@@ -30,7 +33,7 @@ Run the one command that CI runs:
 npm run ci:verify
 ```
 
-It runs lint, unit-structure checks, format check, typecheck, tests, build, a smoke test of the built package, export checks, bundle-size budgets, the type check of the example app and the README example, the checks of the Storybook deploy workflow, and the Storybook build.
+It runs lint, unit-structure checks, format check, typecheck, tests, build, a smoke test of the built package, export checks, bundle-size budgets, the type check of the example app and the README example, the checks of the Storybook deploy workflow, a lint of the workflows with actionlint, the tests of the release setup, and the Storybook build.
 
 Keep pull requests small, and describe what changed and how you checked it. The pull request template lists what to fill in.
 
@@ -50,7 +53,37 @@ Every pull request from this repository gets a preview of the static Storybook, 
 
 ## Changesets
 
-Changesets are not set up yet. They arrive with the release setup, and this section will then say how to add a changeset to a pull request. Until then, do not add one, and do not change the version in `package.json`.
+A pull request that changes what a user of the package sees adds a changeset: a short file in `.changeset/` that says which bump it needs and what changed. Releases are built from these files. Do not change `version` in `package.json` or edit `CHANGELOG.md` yourself, because the release pull request does that.
+
+```sh
+npm run changeset
+```
+
+It asks for the bump and a summary, and writes a file such as `.changeset/quiet-owls-wave.md`. Commit it with your change.
+
+- **Bump:** `patch` for a fix, `minor` for a new feature, `major` for a breaking change.
+- **Summary:** one or two sentences for the people who read the changelog. Say what changed for them, not how you did it.
+- **No changeset needed** for changes the package's users cannot see, such as tests, docs, CI and the example app.
+- `npm run check:release` tests the Changesets setup and the release workflow. It is part of `ci:verify`.
+
+## Releases (for the repository owner)
+
+Nothing is published yet, and `package.json` has `"private": true`. `.github/workflows/release.yml` is built so that nothing can be published until you decide it should be:
+
+- On pull requests it runs a dry run of `npm publish`.
+- On pushes to `main` it opens or updates a "chore(release): version packages" pull request from the waiting changesets. Merging that pull request bumps the version and writes `CHANGELOG.md`.
+- The publish jobs run only when `package.json` is not private, and the publish job also waits for the `npm-release` environment to be approved. It publishes with npm trusted publishing (OIDC), so there is no npm token anywhere, and npm adds the provenance statement. The workflow creates no git tags and no GitHub releases.
+
+Before the first release, in this order:
+
+1. In the repository settings, Actions, General, turn on "Allow GitHub Actions to create and approve pull requests". Without it the release pull request cannot be opened.
+2. Make the repository public. Provenance needs a public repository. GitHub plans without environments for private repositories can only add required reviewers once the repository is public.
+3. Create the `npm-release` environment in the repository settings and add yourself as a required reviewer. A job that names an environment that does not exist creates it with no reviewers, so do this before step 6.
+4. Publish the first version of `@wrenkit/keynav` once by hand. npm only lets you add a trusted publisher on the settings page of a package that already exists, so the workflow cannot publish the very first version. That version is published by hand, with your own npm login, and has no provenance. Publishing a minimal placeholder, such as `0.0.1`, leaves `0.1.0` for the workflow.
+5. On npmjs.com, open the package, Settings, Trusted Publisher, and choose GitHub Actions with these values: organization `wrenkit`, repository `keynav`, workflow filename `release.yml`, environment `npm-release`, and allow `npm publish`. Then set Publishing access to "Require two-factor authentication and disallow tokens". A new trusted publisher must complete its first successful publish within two days, or it expires and you add it again.
+6. In a pull request, remove `"private": true` from `package.json`. That is the change that lets the workflow publish. Merge the release pull request, then approve the `npm-release` environment when the publish job waits for you.
+
+The workflow needs npm 11.5.1 or later and Node 22.14 or later for trusted publishing. Node 24 from `.nvmrc` brings a new enough npm, and the publish job checks the version before it publishes.
 
 ## Code conventions
 
