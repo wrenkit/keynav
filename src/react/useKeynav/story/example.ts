@@ -95,3 +95,46 @@ keynav.setContainer(container);
 const unregister = keynav.register('inbox', inboxElement);
 container.addEventListener('keydown', (event) => keynav.handleKeyDown(event));
 `;
+
+export const useKeynavSelectionExample = `import { KeynavSelection, SelectMode, useKeynav } from '@wrenkit/keynav';
+
+export function Mailboxes({ items, label }: { items: { id: string; label: string }[]; label: string }) {
+  const { containerProps, getItemProps, selectedIds, select } = useKeynav({
+    ids: items.map((item) => item.id),
+    selection: KeynavSelection.Multiple,
+    defaultSelectedIds: [],
+    onSelectedIdsChange: (ids) => console.log(ids),
+  });
+
+  return (
+    <div role='listbox' aria-multiselectable aria-label={label} {...containerProps}>
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type='button'
+          role='option'
+          onClick={(event) =>
+            select(item.id, event.shiftKey ? SelectMode.Range : SelectMode.Toggle)
+          }
+          {...getItemProps(item.id)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+`;
+
+export const useKeynavSelectionCoreExample = `import { createKeynav, KeynavSelection } from '@wrenkit/keynav/core';
+import { createSelection } from '@wrenkit/keynav/selection';
+
+// Selection is its own entry. useKeynav from '@wrenkit/keynav' passes it for you; with
+// createKeynav you opt in by passing the handler.
+const keynav = createKeynav({
+  ids,
+  selection: KeynavSelection.Multiple,
+  selectionHandler: createSelection,
+  defaultSelectedIds: [],
+});
+`;

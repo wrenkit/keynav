@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { playgroundContent } from '@content/playground';
 import type { PlaygroundDemoContent } from '@content/playground';
-import { KeynavLayout } from '@core/enums';
+import { KeynavLayout, KeynavSelection } from '@core/enums';
 import { getSpatialTargetId } from '@spatial';
 import type { UseKeynavOptions } from '../types';
 import { useKeynav } from '../useKeynav';
@@ -15,15 +15,20 @@ function KeynavDemo({
   gridLabel,
   masonryLabel,
   focusedReadout,
+  selectedReadout,
   layout = KeynavLayout.Vertical,
   columns = 1,
   rtl,
   wrap,
   typeahead,
+  selection = KeynavSelection.None,
 }: PlaygroundDemoContent &
-  Pick<UseKeynavOptions, 'layout' | 'columns' | 'wrap' | 'rtl' | 'typeahead'>) {
+  Pick<
+    UseKeynavOptions,
+    'layout' | 'columns' | 'wrap' | 'rtl' | 'typeahead' | 'selection'
+  >) {
   const masonry = layout === KeynavLayout.Spatial;
-  const { containerProps, getItemProps, focusedId } = useKeynav({
+  const { containerProps, getItemProps, focusedId, selectedIds } = useKeynav({
     ids: (masonry ? tiles : items).map((item) => item.id),
     layout,
     // Without columns, the masonry behaves as a list until its tiles have a layout.
@@ -31,15 +36,22 @@ function KeynavDemo({
     wrap,
     rtl,
     typeahead,
+    selection,
     spatialHandler: getSpatialTargetId,
   });
   const dir = rtl ? 'rtl' : 'ltr';
+  // `aria-selected` is not valid on a toolbar's buttons, so a selectable list is a listbox.
+  const selectable = selection !== KeynavSelection.None;
+  const containerRole = selectable ? 'listbox' : 'toolbar';
+  const itemRole = selectable ? 'option' : undefined;
+  const multiselectable = selection === KeynavSelection.Multiple || undefined;
 
   return (
     <div className='keynav-playground'>
       {masonry ? (
         <div
-          role='toolbar'
+          role={containerRole}
+          aria-multiselectable={multiselectable}
           aria-label={masonryLabel}
           dir={dir}
           className='keynav-playground__masonry'
@@ -49,6 +61,7 @@ function KeynavDemo({
             <button
               key={tile.id}
               type='button'
+              role={itemRole}
               className='keynav-playground__item keynav-playground__tile'
               style={{ height: tile.height }}
               {...getItemProps(tile.id)}
@@ -60,6 +73,7 @@ function KeynavDemo({
       ) : layout === KeynavLayout.Grid ? (
         <div
           role='grid'
+          aria-multiselectable={multiselectable}
           aria-label={gridLabel}
           dir={dir}
           className='keynav-playground__grid'
@@ -82,7 +96,8 @@ function KeynavDemo({
         </div>
       ) : (
         <div
-          role='toolbar'
+          role={containerRole}
+          aria-multiselectable={multiselectable}
           aria-label={toolbarLabel}
           aria-orientation={
             layout === KeynavLayout.Horizontal ? 'horizontal' : 'vertical'
@@ -95,6 +110,7 @@ function KeynavDemo({
             <button
               key={item.id}
               type='button'
+              role={itemRole}
               className='keynav-playground__item'
               {...getItemProps(item.id)}
             >
@@ -106,6 +122,12 @@ function KeynavDemo({
       <output className='keynav-playground__readout'>
         {focusedReadout.label}: {focusedId ?? focusedReadout.empty}
       </output>
+      {selectable && (
+        <output className='keynav-playground__readout'>
+          {selectedReadout.label}:{' '}
+          {selectedIds.length > 0 ? selectedIds.join(', ') : selectedReadout.empty}
+        </output>
+      )}
     </div>
   );
 }
@@ -127,6 +149,11 @@ const meta = {
     wrap: { description: controls.wrap, control: 'boolean' },
     rtl: { description: controls.rtl, control: 'boolean' },
     columns: { description: controls.columns, control: { type: 'number', min: 1 } },
+    selection: {
+      description: controls.selection,
+      control: 'select',
+      options: [KeynavSelection.None, KeynavSelection.Single, KeynavSelection.Multiple],
+    },
     typeahead: { description: controls.typeahead, control: 'boolean' },
   },
   args: {
@@ -135,6 +162,7 @@ const meta = {
     wrap: false,
     rtl: false,
     typeahead: true,
+    selection: KeynavSelection.None,
     columns: 4,
   },
 } satisfies Meta<typeof KeynavDemo>;

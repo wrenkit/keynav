@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { KeynavLayout } from '@core/enums';
+import { KeynavLayout, KeynavSelection } from '@core/enums';
 import { useKeynav } from './useKeynav';
 import type { UseKeynavOptions } from './types';
 
@@ -51,6 +51,19 @@ describe('useKeynav on the server', () => {
     );
     expect(html).toContain(
       '<li tabindex="-1" aria-rowindex="2" aria-colindex="1">3</li>',
+    );
+  });
+
+  it('renders aria-selected from defaultSelectedIds', () => {
+    const html = renderToString(
+      <Collection
+        ids={['a', 'b']}
+        selection={KeynavSelection.Multiple}
+        defaultSelectedIds={['b']}
+      />,
+    );
+    expect(html).toBe(
+      '<ul><li tabindex="0" aria-selected="false">a</li><li tabindex="-1" aria-selected="true">b</li></ul>',
     );
   });
 });

@@ -24,6 +24,7 @@
       "@keys/*": ["./src/keys/*"],
       "@spatial": ["./src/spatial/index.ts"],
       "@typeahead": ["./src/typeahead/index.ts"],
+      "@selection": ["./src/selection/index.ts"],
       "@test/*": ["./src/test/*"],
       "@content/*": ["./.storybook/content/*"]
     }

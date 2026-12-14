@@ -1,9 +1,10 @@
-import { KeynavLayout } from '../enums';
+import { KeynavLayout, SelectMode } from '../enums';
 import { getGridAriaIndices, getGridTargetId, getLinearTargetId } from '../layouts';
 import { createMeasure } from '../measure';
 import { createRegistry } from '../registry';
+import type { Selection, SelectionContext } from '../selection';
 import type { Typeahead } from '../typeahead';
-import { ACTIVE_TAB_INDEX, INACTIVE_TAB_INDEX } from './constants';
+import { ACTIVE_TAB_INDEX, INACTIVE_TAB_INDEX, NO_SELECTED_IDS } from './constants';
 import type { CreateKeynavOptions, Keynav, KeynavListener, KeynavState } from './types';
 import {
   getEffectiveLayout,
@@ -74,6 +75,47 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
     [...listeners].forEach((listener) => listener());
   };
 
+  const getSelectionContext = (): SelectionContext => ({
+    ids: state.resolved.ids,
+    disabled: state.disabled,
+    selection: state.resolved.selection,
+  });
+
+  /**
+   * Makes the selection state with the current `selectionHandler`, from `initialIds` fitted to
+   * the collection; there is none without a handler. Never calls `onSelectedIdsChange`.
+   */
+  const makeSelectionState = (initialIds: readonly string[]) => {
+    const created = state.resolved.selectionHandler?.(initialIds);
+    created?.set(created.reconcile(getSelectionContext()));
+    return created;
+  };
+
+  let selectionState: Selection | undefined = makeSelectionState(
+    resolved.selectedIds ?? resolved.defaultSelectedIds ?? [],
+  );
+
+  const getSelectedIds = () => selectionState?.selectedIds ?? NO_SELECTED_IDS;
+
+  /**
+   * Commits proposed selected ids and calls `onSelectedIdsChange` when they differ from the
+   * current ones. A controlled selection (`selectedIds`) is not committed: the parent does it
+   * by passing the ids back.
+   */
+  const applySelection = (next: readonly string[]) => {
+    if (!selectionState?.differs(next)) return;
+    if (state.resolved.selectedIds === undefined) {
+      selectionState.set(next);
+      notify();
+    }
+    state.resolved.onSelectedIdsChange?.(next);
+  };
+
+  const select = (id: string, mode: SelectMode) => {
+    if (selectionState)
+      applySelection(selectionState.select(id, mode, getSelectionContext()));
+  };
+
   /** Sets the focused id and the tab stop; notifies subscribers when the focused id changed. */
   const commitFocusedId = (focusedId: string | null) => {
     const changed = state.focusedId !== focusedId;
@@ -85,6 +127,7 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
   /** Updates state, then moves DOM focus to the item's element when it is registered. */
   const moveFocus = (id: string) => {
     commitFocusedId(id);
+    if (state.resolved.selectionFollowsFocus) select(id, SelectMode.Replace);
     registry.get(id)?.focus();
   };
 
@@ -143,7 +186,12 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
   };
 
   const applyOptions = (next: CreateKeynavOptions) => {
-    const { ids: previousIds, typeaheadHandler: previousHandler } = state.resolved;
+    const {
+      ids: previousIds,
+      typeaheadHandler: previousHandler,
+      selectionHandler: previousSelectionHandler,
+    } = state.resolved;
+    const previousSelectedIds = getSelectedIds();
     state.options = { ...next, ids: [...next.ids] };
     state.resolved = resolveOptions(state.options);
     state.disabled = new Set(state.resolved.disabledIds);
@@ -153,6 +201,12 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
     }
     measure.invalidate();
     measure.sync();
+    if (previousSelectionHandler !== state.resolved.selectionHandler) {
+      selectionState = makeSelectionState(previousSelectedIds);
+    }
+    if (state.resolved.selectedIds) selectionState?.set(state.resolved.selectedIds);
+    if (getSelectedIds() !== previousSelectedIds) notify();
+    if (selectionState) applySelection(selectionState.reconcile(getSelectionContext()));
     commitFocusedId(
       reconcileFocusedId(
         state.focusedId,
@@ -224,6 +278,20 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
       }
       if (!isFocusableId(id, state.resolved.ids, state.disabled)) return;
       moveFocus(id);
+    },
+    get selectedIds() {
+      return getSelectedIds();
+    },
+    select(id, mode = SelectMode.Replace) {
+      if (!state.destroyed) select(id, mode);
+    },
+    selectAll() {
+      if (!state.destroyed && selectionState) {
+        applySelection(selectionState.selectAll(getSelectionContext()));
+      }
+    },
+    clearSelection() {
+      if (!state.destroyed && selectionState) applySelection(selectionState.clear());
     },
     destroy() {
       state.destroyed = true;

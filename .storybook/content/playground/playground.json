@@ -6,11 +6,16 @@
     "label": "Focused id",
     "empty": "none"
   },
+  "selectedReadout": {
+    "label": "Selected ids",
+    "empty": "none"
+  },
   "controls": {
     "layout": "How the items are arranged, which decides what the arrow keys do.",
     "wrap": "Whether moving past the last item goes to the first, and the reverse.",
     "rtl": "Whether the collection reads right to left, which swaps the horizontal arrows.",
     "columns": "Number of columns for the grid layout. Other layouts ignore it.",
+    "selection": "How many items can be selected. Single selects the focused item as focus moves; multiple has no key or pointer gestures to select yet, so it only shows the multiselectable markup.",
     "typeahead": "Whether typing letters moves focus to the next item whose name starts with them. The typed prefix resets after a 500 ms pause, a default this library chose (the WAI-ARIA Authoring Practices give no figure)."
   },
   "items": [

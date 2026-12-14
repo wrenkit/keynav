@@ -6,6 +6,8 @@ import {
   useKeynavGridExample,
   useKeynavListExample,
   useKeynavKeysExample,
+  useKeynavSelectionCoreExample,
+  useKeynavSelectionExample,
   useKeynavSpatialExample,
   useKeynavTypeaheadCoreExample,
 } from './example';
@@ -39,6 +41,9 @@ Pass the ids of your items in document order. Spread `containerProps` on the ele
 - `getItemText`: returns the name typeahead matches for an item. Without it, the trimmed text of the item's element is used.
 - `disabledIds`: ids that keep their place but never receive focus.
 - `focusedId`, `defaultFocusedId` and `onFocusedIdChange`: controlled and uncontrolled focus.
+- `selection`: `KeynavSelection.None` (the default), `KeynavSelection.Single` or `KeynavSelection.Multiple`. See below.
+- `selectionFollowsFocus`, `selectedIds`, `defaultSelectedIds` and `onSelectedIdsChange`: see below.
+- `selectionHandler`: the selection code, `createSelection` from `@wrenkit/keynav/selection`. `useKeynav` passes it for you, so you only set it to use your own. `createKeynav` from the core has no selection until you pass it.
 
 <Source code={useKeynavGridExample} language='tsx' />
 
@@ -89,6 +94,27 @@ Typing a letter moves focus to the next item whose name starts with it, and typi
 
 <Source code={useKeynavKeysExample} language='tsx' />
 
+### Selection
+
+Set `selection` to let items be selected. `useKeynav` then returns `selectedIds` and the methods `select(id, mode)`, `selectAll()` and `clearSelection()`, and `getItemProps` adds `aria-selected` to every item. Without `selection` (or with `KeynavSelection.None`) there is no `aria-selected` and every method does nothing.
+
+- **`select(id, mode)`**: `SelectMode.Replace` (the default) selects only that item. `SelectMode.Toggle` adds or removes it. `SelectMode.Range` selects every enabled item from the anchor to it. The anchor is the item last replaced or toggled; a range replaces the selection and keeps the anchor, and without an anchor it acts as a replace. Results are in list order.
+- **Single selection** holds at most one id: replace and range both select the item, toggle selects or clears it.
+- **`selectAll()`** selects every enabled item in multiple mode and does nothing in single mode.
+- **Disabled and unknown ids** are never selected by these methods. A disabled id you pass in `selectedIds` or `defaultSelectedIds` stays selected.
+- **Selection follows focus** by default in single mode: moving focus replaces the selection with the focused item. Turn it off with `selectionFollowsFocus: false`, or on for multiple selection, where it replaces the whole selection. The first item focused through `defaultFocusedId` is selected the same way and wins over `defaultSelectedIds`.
+- **Controlled and uncontrolled**: pass `defaultSelectedIds` for a selection the hook owns, read once when it is created. Pass `selectedIds` to own it yourself: every change is sent to `onSelectedIdsChange` and the selection only changes when you pass the new ids back. The anchor is always kept by the hook.
+- **When the items change**, ids that left `ids` are removed from the selection, single selection keeps its first id and `selection: None` clears it. `onSelectedIdsChange` is called with the result, also for a controlled selection.
+- **Keys and pointer gestures** (Shift and Ctrl or Cmd clicks, Shift+Arrow, Ctrl+A) are not wired yet. Until they are, call `select` and `selectAll` from your own handlers; `@wrenkit/keynav/keys` has the predicates.
+
+`aria-selected` is only valid on some roles. Use `role='option'` inside `role='listbox'` (with `aria-multiselectable` for multiple selection), `gridcell` or `row` inside `role='grid'`, or `tab`, and not on the buttons of a toolbar. The Playground switches its list to a listbox when selection is on.
+
+<Source code={useKeynavSelectionExample} language='tsx' />
+
+**Where the code lives.** Selection ships in its own entry, `@wrenkit/keynav/selection`, so the core stays small. `useKeynav` from `@wrenkit/keynav` includes it, so React users do nothing; with `selection` left unset or none it is never used, but its code is still in the `@wrenkit/keynav` bundle. To leave it out, build on `@wrenkit/keynav/core`. With `createKeynav` you opt in by passing `createSelection` as `selectionHandler`; without it nothing can be selected, whatever `selection` says: `selectedIds` stays empty and `select`, `selectAll` and `clearSelection` do nothing. The handler is called once when the controller is created; if you change it later, the current selection moves to the new one, and removing it drops the selection.
+
+<Source code={useKeynavSelectionCoreExample} language='ts' />
+
 ### Controlled focus
 
 Pass `focusedId` to own the focused item yourself. A key press then calls `onFocusedIdChange` with the id focus should move to, and focus only moves once you pass that id back.
@@ -100,6 +126,7 @@ Pass `focusedId` to own the focused item yourself. A key press then calls `onFoc
 - Only one item is in the tab order (`tabIndex` 0). Every other item has `tabIndex` -1, so Tab enters and leaves the collection in one stop.
 - Give the container a role that matches what it is and an accessible name, for example `role='toolbar'` with `aria-label`, or `role='grid'` with rows and gridcells.
 - In the grid layout `getItemProps` also returns `aria-rowindex` and `aria-colindex`.
+- With `selection` on, `getItemProps` returns `aria-selected` for each item. Give the items a role that supports it, such as `option` in a `listbox`, and set `aria-multiselectable` on the container for multiple selection.
 - The focused item has a `data-focused` attribute for styling. Keep a visible `:focus-visible` outline as well.
 - Right to left collections need `dir='rtl'` on the container and the `rtl` option, so the arrows follow the reading direction.
 

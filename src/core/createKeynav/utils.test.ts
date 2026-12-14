@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { KeynavLayout, KeynavSelection } from '../enums';
 import { KEYNAV_DEFAULTS } from './constants';
-import type { KeynavSpatialHandler } from './types';
+import type { CreateKeynavOptions, KeynavSpatialHandler } from './types';
 import {
   findNearestEnabledId,
   getEffectiveLayout,
@@ -64,6 +64,21 @@ describe('resolveOptions', () => {
     expect(resolved.selection).toBe(KeynavSelection.Multiple);
     expect(resolved.typeahead.enabled).toBe(false);
     expect(resolved.columns).toBe(3);
+  });
+
+  it('follows focus with selection only in single mode unless the caller says otherwise', () => {
+    const follows = (options: Partial<CreateKeynavOptions>) =>
+      resolveOptions({ ids: ['a'], ...options }).selectionFollowsFocus;
+    expect(follows({})).toBe(false);
+    expect(follows({ selection: KeynavSelection.None })).toBe(false);
+    expect(follows({ selection: KeynavSelection.Single })).toBe(true);
+    expect(follows({ selection: KeynavSelection.Multiple })).toBe(false);
+    expect(
+      follows({ selection: KeynavSelection.Single, selectionFollowsFocus: false }),
+    ).toBe(false);
+    expect(
+      follows({ selection: KeynavSelection.Multiple, selectionFollowsFocus: true }),
+    ).toBe(true);
   });
 });
 
