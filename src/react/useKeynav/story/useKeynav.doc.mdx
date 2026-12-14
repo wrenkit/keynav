@@ -190,6 +190,28 @@ Pass `focusedId` to own the focused item yourself. A key press then calls `onFoc
 - Right to left collections need `dir='rtl'` on the container and the `rtl` option, so the arrows follow the reading direction.
 - Every story on this page is checked with axe-core in CI (`npm run test:a11y`). A serious or critical violation, such as a control or a listbox without an accessible name (WCAG 4.1.2), fails the job; moderate and minor ones are written to the job log. Each story also presses Tab and checks that the first item gets focus, the start of keeping focus reachable and visible (WCAG 2.4.7). axe cannot see an outline, so keep your own `:focus-visible` style.
 
+## SSR and frameworks
+
+`useKeynav` renders on the server. Nothing reads `window`, `document` or `ResizeObserver` during render, and no item is focused until a key is pressed, so the server markup and the first client render are the same and hydration reports no mismatch. These are tested with `react-dom/server` in a Node environment, then hydrated in React 18 and 19, plain and in `StrictMode`.
+
+- **Before measurement.** The spatial layout needs the boxes of the items, and a grid without `columns` needs them to find the column count; both exist only in the browser. Until the items have boxes the spatial layout moves like a vertical list. A grid without `columns` reads its boxes after the first commit, and the spatial layout reads them on the first key press, so neither changes the server markup.
+- **Strict Mode.** Mounting, unmounting and mounting again leaves one registration per item and one resize observer, and calls no change callback.
+- **No focus on load.** The hook never calls `focus()` while rendering, on hydration or on mount. Focus moves only on a key press, a click, or your own `setFocusedId` call.
+- **Next.js App Router.** Hooks run only in client components. The package root and `@wrenkit/keynav/use-focus-trap` start with `"use client"`, but the component that calls the hook still needs its own boundary, because it passes props and handlers:
+
+```tsx
+'use client';
+
+import { useKeynav } from '@wrenkit/keynav';
+
+export function Toolbar({ ids }: { ids: string[] }) {
+  const { containerProps, getItemProps } = useKeynav({ ids });
+  // ...
+}
+```
+
+A server component can render that client component and pass it serializable props, such as `ids`. Functions such as `onFocusedIdChange` have to be created inside a client component. `@wrenkit/keynav/core` and the other framework-agnostic subpaths have no directive and also work in a server component.
+
 ## Framework boundary
 
 The navigation logic lives in `@wrenkit/keynav/core`, which has no React dependency and no `use client` directive. `useKeynav` is a thin adapter over it, so the same behavior works in any framework.
