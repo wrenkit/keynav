@@ -1,47 +1,124 @@
 # @wrenkit/keynav
 
-Keyboard navigation for collections: lists, regular grids, and uneven or masonry layouts, with typeahead and range selection, in a tiny zero-dependency package.
+Keyboard navigation for collections: arrow keys that follow where items sit on screen, so uneven and masonry layouts work, plus typeahead and desktop-style range selection (Shift+Arrow, Ctrl or Cmd to toggle). One hook, no runtime dependencies.
 
-> **Pre-release:** this package is not published yet and its API is not stable. The full README comes later.
+**Pre-release.** This package is not published to npm yet and its API is not stable.
+
+- **Documentation and live demos:** the Storybook goes live at release.
+- **Try it:** the [StackBlitz example](https://stackblitz.com/github/wrenkit/keynav/tree/main/examples/stackblitz) opens the example app in the browser once this repository is public. Until then, run it locally (see [Example app](#example-app)).
+
+<!-- Badges: the npm version and CI badges go live at release, when the package is published and the repository is public. -->
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Root entry: 5.91 kB minified and gzipped](https://img.shields.io/badge/root%20entry-5.91%20kB%20minified%20%2B%20gzipped-blue)
+
+The size is the root entry (`@wrenkit/keynav`), minified and gzipped, as `npm run size` measures it. It leaves out the `react` and `react-dom` peer dependencies.
+
+## Install
+
+Once the package is published:
+
+```sh
+npm install @wrenkit/keynav
+```
+
+Until then, build it from this repository with `npm ci && npm run build`. It needs React 18 or 19 (`react` and `react-dom` are peer dependencies).
+
+## Example
+
+A wall of photos of different sizes. The arrow keys move to the nearest photo in that direction, typing letters jumps to a photo by name, Shift+Arrow selects a range, and Enter opens the focused photo.
+
+```tsx
+import { KeynavLayout, KeynavSelection, useKeynav } from '@wrenkit/keynav';
+import { getSpatialTargetId } from '@wrenkit/keynav/spatial';
+
+interface Photo {
+  id: string;
+  name: string;
+}
+
+interface PhotoGridProps {
+  photos: Photo[];
+  label: string;
+  onOpen: (id: string) => void;
+}
+
+export function PhotoGrid({ photos, label, onOpen }: PhotoGridProps) {
+  const { containerProps, getItemProps } = useKeynav({
+    ids: photos.map((photo) => photo.id),
+    layout: KeynavLayout.Spatial,
+    spatialHandler: getSpatialTargetId,
+    selection: KeynavSelection.Multiple,
+    getItemText: (id) => photos.find((photo) => photo.id === id)?.name ?? '',
+    onActivate: onOpen,
+  });
+
+  return (
+    <ul
+      {...containerProps}
+      role='listbox'
+      aria-label={label}
+      aria-multiselectable='true'
+    >
+      {photos.map((photo) => (
+        <li key={photo.id} role='option' {...getItemProps(photo.id)}>
+          {photo.name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+`containerProps` goes on the element that holds the items and `getItemProps(id)` on each item. The hook renders no markup, so the roles, the names and the styles are yours. `layout` can also be `Vertical`, `Horizontal` or `Grid`.
+
+## Keys
+
+| Keys                        | What they do                                                                                              |
+| --------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Arrow keys                  | Move to the next item. In the spatial layout, to the nearest item in that direction on screen.            |
+| Home, End                   | Move to the first or last item. In a grid, to the start or end of the row; with Ctrl or Cmd, of the grid. |
+| Page Up, Page Down          | In a grid, move up or down by a page.                                                                     |
+| Letters                     | Move to the next item whose name starts with what you typed (typeahead).                                  |
+| Shift+Arrow                 | With multiple selection, select the range from the anchor to the item focus moves to.                     |
+| Ctrl/Cmd+Arrow              | With multiple selection in the replace model, move focus without changing the selection.                  |
+| Ctrl/Cmd+Space, Shift+Space | With multiple selection in the replace model, toggle the focused item.                                    |
+| Space                       | With multiple selection in the toggle model, toggle the focused item.                                     |
+| Ctrl/Cmd+A                  | With multiple selection in the replace model, select every item that is not disabled.                     |
+| Enter                       | Activate the focused item, when `onActivate` is set.                                                      |
+| F2                          | Ask to rename the focused item, when `onRename` is set.                                                   |
+| Shift+F10, Context menu     | Ask to open the menu of the focused item, when `onMenu` is set.                                           |
+| Tab, Shift+Tab              | Enter the collection on its one tab stop, and leave it.                                                   |
+
+The Storybook has the full tables for every layout and selection model, and a key legend under every demo.
+
+## Entries
+
+| Entry                            | What it exports                                                   |
+| -------------------------------- | ----------------------------------------------------------------- |
+| `@wrenkit/keynav`                | `useKeynav` and the layout and selection enums                    |
+| `@wrenkit/keynav/use-focus-trap` | `useFocusTrap`, a focus trap for dialogs                          |
+| `@wrenkit/keynav/core`           | `createKeynav`, the framework-agnostic controller                 |
+| `@wrenkit/keynav/spatial`        | `getSpatialTargetId`, the neighbor picking for the spatial layout |
+| `@wrenkit/keynav/keys`           | Key predicates and the `KeyboardKey` enum                         |
+| `@wrenkit/keynav/typeahead`      | `createTypeahead`, for use with the core                          |
+| `@wrenkit/keynav/selection`      | `createSelection`, for use with the core                          |
+| `@wrenkit/keynav/trap`           | `createFocusTrap`, the framework-agnostic focus trap              |
+
+## Example app
+
+[`examples/stackblitz`](examples/stackblitz) is a small Vite and React app that uses the package from this repository through a `file:` link. Build the package first, then start the app:
+
+```sh
+npm ci && npm run build
+cd examples/stackblitz
+npm install && npm run dev
+```
 
 ## Contributing
 
-Use the Node version in `.nvmrc`, then install with `npm ci`.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
-Before opening a pull request, run the one command that CI runs:
+## License
 
-```sh
-npm run ci:verify
-```
-
-It runs lint, unit-structure checks, format check, typecheck, tests, build, a smoke test of the built package, export checks and bundle-size budgets.
-
-Commit messages are conventional commits with a required scope, for example `feat(core): add range selection`. `npm run commit` walks you through it, and a git hook rejects messages without a scope.
-
-### Integration tests
-
-Keyboard integration tests live in `src/test/integration/`. They drive realistic components with `userEvent` in jsdom and check what a user and a screen reader would see.
-
-- **Test components** are unit folders that import the library through its public entries (`@react`, `@spatial`, `@use-focus-trap`): `Listbox`, `Grid`, `Masonry` (spatial layout, boxes from `@test/fixtureBoxes`) and `DialogList` (a dialog with a list inside, under a focus trap). They are for tests only and ship nothing.
-- **Suites** are the `*Suite` folders, one per behavior: list navigation, typeahead, selection, callbacks, pause-while-editing, grid, masonry and dialog.
-- **`keyboardSession`** holds the helpers. Send keys with `press`, `tab`, `type` or `click`, not with `user.keyboard` directly, so that after every key the test asserts there is exactly one `tabIndex` 0 in the collection. Use `expectFocusAt` and `expectSelection` to check DOM focus and `aria-selected`.
-- jsdom has no layout. Spatial and masonry cases get their geometry from fixture boxes, and real-browser layout checks do not belong here.
-
-Run them with `npx vitest run src/test/integration`. CI runs the whole suite on React 18 and React 19, and it should stay well under 30 seconds.
-
-### Keyboard tests in real browsers
-
-`e2e/` holds the Playwright tests that need real layout, which jsdom cannot measure: the masonry arrow walk, Page Up and Page Down in a grid, the focus trap, typeahead and the visible focus outline. They run in Chromium, Firefox and WebKit against the static Storybook build, one scenario per unit folder.
-
-```sh
-npx playwright install --with-deps    # once: downloads the three browsers
-npm run build-storybook               # the tests serve storybook-static
-npm run test:e2e                      # all three browsers
-npm run test:e2e -- --project=webkit  # one browser
-npm run test:e2e -- e2e/typeahead     # one scenario
-```
-
-- Rebuild Storybook after changing a story or `.storybook/`; the tests do not see source changes until you do. A server already running on port 6107 is reused, so stop it if it serves an old build.
-- Expected ids and text come from the same content JSON as the stories (`.storybook/content`), not from copies in the tests.
-- Every story presses Tab in a play function when it loads, so `openStory` waits for that and clicks the page margin before a test sends its own keys.
-- CI runs one job per browser and caches the downloaded browsers.
+[MIT](LICENSE)
