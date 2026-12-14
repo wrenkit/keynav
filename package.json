@@ -152,7 +152,7 @@
     "smoke:dist": "node --test scripts/dist-smoke.mjs",
     "check:example": "node ./scripts/check-example.mjs",
     "check:deploy": "node --test scripts/smoke-deployment.test.mjs scripts/deploy-workflow.test.mjs",
-    "check:release": "node --test scripts/changesets.test.mjs scripts/lint-workflows.test.mjs scripts/release-gate.test.mjs",
+    "check:release": "node --test scripts/changesets.test.mjs scripts/lint-workflows.test.mjs scripts/release-gate.test.mjs scripts/release-workflow.test.mjs",
     "changeset": "changeset",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
