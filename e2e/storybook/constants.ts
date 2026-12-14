@@ -10,6 +10,9 @@ export const STORY_INDEX_FILE = 'index.json';
 /** The `type` of an entry in the story index that is a story (the others are doc pages). */
 export const STORY_ENTRY_TYPE = 'story';
 
+/** The `type` of an entry in the story index that is a docs page. */
+export const DOCS_ENTRY_TYPE = 'docs';
+
 /** The page that renders one story on its own, without the Storybook manager around it. */
 export const STORY_PAGE = 'iframe.html';
 
