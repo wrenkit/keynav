@@ -29,9 +29,9 @@ test.describe('focus visible (WCAG 2.4.7): the focused item has an outline in ev
         await page.keyboard.press(FOCUS_KEY);
         await expect(page.locator(':focus-visible')).toHaveCount(1);
         const outline = await readFocusedOutline(page);
-        expect(isOutlineVisible(outline), `${id}: ${JSON.stringify(outline)}`).toBe(
-          true,
-        );
+        expect
+          .soft(isOutlineVisible(outline), `${id}: ${JSON.stringify(outline)}`)
+          .toBe(true);
       });
     }
   });
