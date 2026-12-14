@@ -20,6 +20,7 @@ Useful commands:
 | `npm run test:a11y`       | Runs axe-core on every story.                              |
 | `npm run test:e2e`        | Runs the Playwright tests in Chromium, Firefox and WebKit. |
 | `npm run size`            | Checks the bundle-size budgets.                            |
+| `npm run check:deploy`    | Checks the Storybook deploy workflow and its smoke check.  |
 
 ## Before you open a pull request
 
@@ -29,13 +30,23 @@ Run the one command that CI runs:
 npm run ci:verify
 ```
 
-It runs lint, unit-structure checks, format check, typecheck, tests, build, a smoke test of the built package, export checks, bundle-size budgets, the type check of the example app and the README example, and the Storybook build.
+It runs lint, unit-structure checks, format check, typecheck, tests, build, a smoke test of the built package, export checks, bundle-size budgets, the type check of the example app and the README example, the checks of the Storybook deploy workflow, and the Storybook build.
 
 Keep pull requests small, and describe what changed and how you checked it. The pull request template lists what to fill in.
 
 ## Commit messages
 
 Commit messages are conventional commits with a required scope, for example `feat(core): add range selection`. `npm run commit` walks you through it, and a git hook rejects messages without a scope.
+
+## Storybook previews
+
+Every pull request from this repository gets a preview of the static Storybook, deployed to its own Vercel project by `.github/workflows/storybook-deploy.yml`. The workflow first runs `npm run ci:verify`, then builds and deploys, then posts the preview URL in the job summary and checks that the index page and a docs page answer. Pull requests from forks get no preview, because GitHub gives them no secrets.
+
+- The preview is built by the workflow, not by Vercel's Git integration, which is turned off in `vercel.json`. Nothing reaches Vercel without passing the verify gate.
+- The workflow reads three repository secrets that the repository owner adds: `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. A fourth, `VERCEL_AUTOMATION_BYPASS_SECRET`, is only needed when the Vercel project has Deployment Protection on. Never put any of them in the repository or in a log.
+- The workflow only runs once it is on the default branch, and previews only appear after the secrets are set.
+- There is no production deployment yet. The production job in the workflow is off unless the repository variable `STORYBOOK_PRODUCTION_DEPLOY` is `enabled`, and it then waits for the `storybook-production` environment to be approved.
+- `npm run check:deploy` checks the workflow and `vercel.json` without running them, and runs the smoke check against a local test server. It is part of `ci:verify`.
 
 ## Changesets
 
