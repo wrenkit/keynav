@@ -1,0 +1,83 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { KeyLegend } from '../decorators/KeyLegend';
+import { keyLegendContent } from '../content/keyLegend';
+
+<Meta title='Docs/Keyboard' />
+
+export const { layouts, typeahead, selection, item, editing, focusTrap, ...labels } =
+  keyLegendContent;
+
+# Keyboard
+
+These are the keys the library handles, per layout. Every table on this page is the same content as the key legend under each demo, so what the legend shows is what is written here. The behavior is the one the integration tests in `src/test/integration` exercise in jsdom, and the Playwright pass in `e2e` checks in Chromium, Firefox and WebKit. A key that would move past an edge with `wrap` off is not handled, so the page can scroll.
+
+## Roving tab stop
+
+One item is in the tab order at a time: it has `tabIndex` 0, and every other item has -1. Tab enters the collection on that item and the next Tab leaves it, however many items there are. An arrow key (or Home, End, or a typeahead match) gives the new item `tabIndex` 0, takes it from the old one, and calls `focus()` on it so the browser scrolls it into view. Disabled items keep their place but are skipped, and are never a tab stop. Nothing is focused until the user presses a key or clicks: the hook never calls `focus()` on the server, on hydration or on mount.
+
+## Lists
+
+<KeyLegend
+  {...labels}
+  heading='List keys'
+  groups={[layouts.vertical, layouts.horizontal]}
+/>
+
+The arrows of the other axis are not handled in a list: Left and Right do nothing in a vertical list, and Up and Down do nothing in a horizontal one. With the `rtl` option, a horizontal list swaps Left and Right.
+
+## Grid
+
+The grid has a fixed number of columns (`columns`), or infers them from the first row of boxes.
+
+<KeyLegend {...labels} heading='Grid keys' groups={[layouts.grid]} />
+
+Page Up and Page Down count the rows that fit in the grid's own box, so the grid has to be the scrolling element for a page to be shorter than the whole grid. The grid layout does not apply `rtl` yet.
+
+## Spatial layout
+
+The spatial layout is for items of different sizes, where a column index would lie. On each arrow key it measures the registered items with `getBoundingClientRect()` and picks a neighbor from where the boxes sit on screen.
+
+<KeyLegend {...labels} heading='Spatial keys' groups={[layouts.spatial]} />
+
+| Step                        | Rule                                                                                                                                                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Band                        | Prefer items whose center sits in a row (or column) band around the current item. The default band is half the current item's height for Left and Right, or half its width for Up and Down. `rowTolerance` sets it in pixels.       |
+| Pick                        | In the arrow's direction, take the nearest item in that band, judged by the centers of the boxes.                                                                                                                                   |
+| Fallback                    | When the band is empty, take the nearest item in that direction, so a short tile can still reach a taller neighbor.                                                                                                                 |
+| Wrap                        | With `wrap` and nothing ahead, jump to the farthest item on the opposite edge of the same row or column.                                                                                                                            |
+| Before the items have boxes | On the server and on the first paint the layout behaves as a vertical list, or as a grid when `columns` is set. Boxes are measured on a key press, never during render, and cached until the container resizes or the items change. |
+
+## Typeahead
+
+<KeyLegend {...labels} heading='Typeahead keys' groups={[typeahead]} />
+
+Matching ignores case. Typeahead is off while Ctrl, Meta or Alt is held, so shortcuts keep working, and a prefix with no match moves nothing. The pause that clears the typed text is a default this library chose, because the WAI-ARIA Authoring Practices do not give one; `typeahead: { timeoutMs }` changes it.
+
+## Selection
+
+Selection keys apply when `selection` is set. Single selection holds one item. Multiple selection has two models: replace, the desktop model, and toggle, the checkbox model. The legend shows the one the demo is set to.
+
+<KeyLegend
+  {...labels}
+  groups={[selection.single, selection.replace, selection.toggle]}
+/>
+
+With the replace model, a key press with `Ctrl` on macOS is a plain move: Cmd is the toggle modifier there, and Ctrl everywhere else. A click with the toggle modifier wins over Shift.
+
+## Item keys
+
+<KeyLegend {...labels} heading='Item keys' groups={[item]} />
+
+A key is handled, and its default action prevented, only when its callback (`onActivate`, `onRename`, `onMenu`) is set. Enter only activates, in every selection model, and a click selects without activating.
+
+## Text fields inside items
+
+<KeyLegend {...labels} heading='Keys in text fields' groups={[editing]} />
+
+An editable element is a text-type `input`, a `textarea`, a `select`, or anything inside a `contenteditable` element. Checkboxes, radios, buttons and other inputs that take no text pause nothing.
+
+## Focus trap
+
+<KeyLegend {...labels} heading='Focus trap keys' groups={[focusTrap]} />
+
+Hidden, disabled and inert elements are skipped. The trap closes nothing by itself: respond to Escape by turning `enabled` off or unmounting the element.

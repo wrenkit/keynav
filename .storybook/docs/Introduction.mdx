@@ -1,0 +1,64 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title='Docs/Introduction' />
+
+# @wrenkit/keynav
+
+Keyboard navigation for collections: lists, regular grids, and uneven or masonry layouts, with typeahead and desktop-style range selection, in a small package with no runtime dependencies. React and `react-dom` are peer dependencies, and the core also runs without React.
+
+The package is not published to npm yet. See [Getting started](?path=/docs/docs-getting-started--docs) for how to use it from this repository.
+
+## When to use it
+
+Use it when you build a card grid, a media library, a picker or a dashboard, and its items need WCAG keyboard behavior without adopting a full component system. You keep your own markup, roles and styles. The hook gives you props to spread, and one item at a time in the tab order.
+
+It is a good fit when:
+
+- the items are not all the same size, so an index cannot say what lies to the right or below (the spatial layout reads where the items sit on screen);
+- you want typeahead and range selection (Shift+Arrow, Ctrl or Cmd to toggle) next to the arrow keys;
+- the same behavior has to work outside React, through the framework-agnostic core.
+
+It is not the right tool for these:
+
+- A tree. Tree navigation is not included yet.
+- A styled widget library. You bring the markup and the CSS, and a visible focus style (WCAG 2.4.7) is yours to provide.
+- A complete accessibility system. If you already use React Aria, keep using it.
+
+## What is in the package
+
+| Entry                            | What it is                                                                                            |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `@wrenkit/keynav`                | The `useKeynav` hook and the layout and selection enums. It bundles the core, typeahead and selection |
+| `@wrenkit/keynav/use-focus-trap` | The `useFocusTrap` hook, in its own entry so an app that does not use it does not download it         |
+| `@wrenkit/keynav/core`           | `createKeynav`, the framework-agnostic controller that the hook wraps                                 |
+| `@wrenkit/keynav/keys`           | Pure key predicates and the `KeyboardKey` enum                                                        |
+| `@wrenkit/keynav/spatial`        | The neighbor picking for the spatial layout                                                           |
+| `@wrenkit/keynav/typeahead`      | The typeahead code, for use with the core                                                             |
+| `@wrenkit/keynav/selection`      | The selection code, for use with the core                                                             |
+| `@wrenkit/keynav/trap`           | `createFocusTrap`, the framework-agnostic focus trap                                                  |
+
+Every entry has a size budget (minified and gzipped) that `npm run size` checks in CI, so a regression fails the build. The pages in this section do not quote sizes: read them from that check, which is where they are measured.
+
+## How it compares
+
+This is a summary, checked on Dec 7, 2026 against each project's own site and npm page. Check them again before you decide, because all three keep changing.
+
+| Library                                                                          | What it is                                                                                                                                   | Gap for this package                                                                                                                                              |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [React Aria](https://react-aria.adobe.com/GridList)                              | Hooks and components with WAI-ARIA behavior, typeahead and selection (`toggle` or `replace`). GridList supports a stack or a grid layout.    | A full system rather than a small hook. It does not advertise picking neighbors from bounding boxes, and adopting it usually means adopting its collection state. |
+| [Radix roving focus](https://www.npmjs.com/package/@radix-ui/react-roving-focus) | A roving tabindex utility, horizontal or vertical, with optional loop and right to left. npm calls it an internal utility.                   | One dimension only: no grid, no spatial layout, no typeahead and no selection model.                                                                              |
+| [Tabster](https://tabster.io/docs/mover/)                                        | Framework-agnostic focus tools driven by a `data-tabster` attribute. Its mover supports vertical, horizontal, grid and grid-linear movement. | The closest layout-aware mover. It is an app-level focus system rather than a small collection hook, and it ships no typeahead or selection model.                |
+
+What this package combines in one small API: spatial movement for uneven layouts, typeahead as the WAI-ARIA Authoring Practices describe it, and range selection. What it is not: a replacement for React Aria if you already want that system, a full focus platform like Tabster, or a styled widget library.
+
+## In this documentation
+
+- [Getting started](?path=/docs/docs-getting-started--docs): use it from this repository and build a keyboard-navigable photo grid.
+- [API](?path=/docs/docs-api--docs): every entry, option and return value.
+- [Keyboard](?path=/docs/docs-keyboard--docs): every key, per layout, as the tests exercise them.
+- [ARIA](?path=/docs/docs-aria--docs): the roles to use and what the hook sets.
+- [WCAG](?path=/docs/docs-wcag--docs): how it maps to success criteria 2.1.1, 2.1.2, 2.4.3, 2.4.7 and 4.1.2.
+- [SSR and frameworks](?path=/docs/docs-ssr-and-frameworks--docs): server rendering, hydration and Strict Mode.
+- The `React` section has a live demo of each hook, with its controls and a key legend under it.
+
+All sample data here is generic: invented list items and photo names, nothing from a real product.

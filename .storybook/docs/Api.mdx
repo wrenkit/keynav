@@ -1,0 +1,102 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title='Docs/API' />
+
+# API
+
+This page lists what each entry exports. The descriptions follow the TSDoc on the types in the source. The options of the live demos, with their controls, are generated from the stories and sit on the [useKeynav](?path=/docs/react-usekeynav--docs) and [useFocusTrap](?path=/docs/react-usefocustrap--docs) pages. Storybook's generator reads component props, not hook options, so the tables here are written by hand from the TSDoc and have to be kept in step with it.
+
+## `useKeynav`
+
+```ts
+import {
+  KeynavLayout,
+  KeynavSelection,
+  SelectionModel,
+  useKeynav,
+} from '@wrenkit/keynav';
+```
+
+`useKeynav(options)` takes the options below. Only `ids` is required.
+
+| Option                                 | What it does                                                                                                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ids`                                  | Every item id, in document order.                                                                                                                                  |
+| `layout`                               | `KeynavLayout.Vertical` (the default), `Horizontal`, `Grid` or `Spatial`.                                                                                          |
+| `columns`                              | Columns of the grid layout, a whole number of at least 1. When it is left out, they are inferred from the registered elements, measured on each key press.         |
+| `wrap`                                 | Whether moving past the last item goes to the first, and the reverse. Defaults to `false`.                                                                         |
+| `rtl`                                  | Whether the collection reads right to left, which swaps the horizontal arrows.                                                                                     |
+| `spatialHandler`                       | For the spatial layout: `getSpatialTargetId` from `@wrenkit/keynav/spatial`. Without it the spatial layout stays a vertical list, or a grid when `columns` is set. |
+| `rowTolerance`                         | For the spatial layout: how far apart in pixels two items can sit and still share a row or column.                                                                 |
+| `typeahead`                            | `true` (the default), `false`, or `{ timeoutMs }`. Typing moves focus to the next enabled item whose name starts with the letters.                                 |
+| `getItemText`                          | Returns the name typeahead matches for an item. Without it, the trimmed text of the item's element.                                                                |
+| `disabledIds`                          | Ids that keep their place but never receive focus.                                                                                                                 |
+| `selection`                            | `KeynavSelection.None` (the default), `Single` or `Multiple`.                                                                                                      |
+| `selectionModel`                       | How plain and modified keys change a multiple selection: `SelectionModel.Replace` (the default) or `Toggle`.                                                       |
+| `selectionFollowsFocus`                | Whether moving focus also selects the focused item. Defaults to `true` for single selection and `false` otherwise.                                                 |
+| `selectedIds`, `defaultSelectedIds`    | Controlled and uncontrolled selection. Ids that are not in `ids` are dropped.                                                                                      |
+| `onSelectedIdsChange`                  | Called with the new selection. With `selectedIds` set, it is the only thing that changes it.                                                                       |
+| `focusedId`, `defaultFocusedId`        | Controlled and uncontrolled focus. Passing `focusedId` makes you the owner: focus only moves once you pass the id back.                                            |
+| `onFocusedIdChange`                    | Called with the id focus moved to (uncontrolled) or should move to (controlled).                                                                                   |
+| `onActivate`, `onRename`, `onMenu`     | Called with the id of the focused item for Enter, F2, and the context menu key or Shift+F10. A key is handled only when its callback is set.                       |
+| `typeaheadHandler`, `selectionHandler` | The typeahead and selection code. The hook passes them for you; they matter only when you use `createKeynav`.                                                      |
+
+It returns:
+
+| Value                                                 | What it is                                                                                                                                                                                             |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `containerProps`                                      | `ref` and `onKeyDown` for the element that holds the items. `onKeyDown` calls `preventDefault` for every key it handles.                                                                               |
+| `getItemProps(id)`                                    | `ref`, `tabIndex` (0 for one item, -1 for the rest) and `data-focused` for one item. With selection on it adds `aria-selected` and `onClick`; in the grid layout, `aria-rowindex` and `aria-colindex`. |
+| `focusedId`                                           | The focused id, or `null` when no item is focused.                                                                                                                                                     |
+| `setFocusedId(id)`                                    | Focuses an item. Controlled, it only calls `onFocusedIdChange`.                                                                                                                                        |
+| `selectedIds`                                         | The selected ids.                                                                                                                                                                                      |
+| `select(id, mode)`, `selectAll()`, `clearSelection()` | Change the selection from code. `mode` is a `SelectMode`: `Replace` (the default), `Toggle` or `Range`.                                                                                                |
+
+## `useFocusTrap`
+
+```ts
+import { useFocusTrap } from '@wrenkit/keynav/use-focus-trap';
+```
+
+`useFocusTrap(options)` returns a ref callback for the element that holds the trap. All options are optional.
+
+| Option            | What it does                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`         | Whether the trap is on. Defaults to `true`. Turning it off returns focus to the element focused before it activated, unless `returnFocus` is `false`.                 |
+| `onDismiss`       | Called once each time Escape is pressed while this trap is the active one. The trap closes nothing by itself: turn `enabled` off or unmount the element (WCAG 2.1.2). |
+| `initialFocusRef` | The element that gets focus when the trap activates, instead of the first tabbable element. Read at activation.                                                       |
+| `returnFocus`     | Whether deactivating returns focus to the element focused before activation. Defaults to `true`.                                                                      |
+
+## `@wrenkit/keynav/keys`
+
+Pure predicates over a keyboard or mouse event. They read nothing else, and the entry imports neither the core nor React.
+
+| Export             | True when                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| `isActivationKey`  | Enter, on the main keyboard or the numeric keypad. Space is not an activation key.                 |
+| `isRenameKey`      | F2.                                                                                                |
+| `isMenuKey`        | The context menu key, or Shift+F10 with no Ctrl, Meta or Alt.                                      |
+| `isToggleModifier` | Meta on macOS and iOS, Ctrl elsewhere. Pass `isMac` as the second argument to decide the platform. |
+| `isRangeModifier`  | Shift.                                                                                             |
+| `isSelectAllKey`   | The toggle modifier with the letter A, and no Shift or Alt.                                        |
+| `KeyboardKey`      | An enum of the keys the library reacts to. Each value is the matching `KeyboardEvent.code`.        |
+
+## `@wrenkit/keynav/core`
+
+`createKeynav(options)` returns the controller the hook wraps. It accepts the same options as `useKeynav`, except the focus options the hook owns, and has no typeahead or selection until you pass `createTypeahead` as `typeaheadHandler` and `createSelection` as `selectionHandler`.
+
+| Method                                                 | What it does                                                                                                   |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `register(id, element)`                                | Registers an item's element. Returns the function that unregisters it.                                         |
+| `setIds(ids)`, `setOptions(options)`                   | Change the ids or the options after creation.                                                                  |
+| `setContainer(element)`                                | Connects the element that holds the items.                                                                     |
+| `handleKeyDown(event)`                                 | Handles a key press. Returns `true` when the key was handled, so the host can call `preventDefault`.           |
+| `handleSelectionKey(event)`, `handleActionKey(event)`  | The selection keys and the item keys on their own, for a host that runs them before deciding where focus goes. |
+| `getTargetId(event)`                                   | The id the key would move focus to, without moving it.                                                         |
+| `getTabIndex(id)`, `getAriaIndices(id)`                | What `getItemProps` reads: 0 or -1, and the grid's row and column indices.                                     |
+| `focusedId`, `setFocusedId(id)`                        | The focused id, and the way to focus an item: state first, then `focus()` on its element.                      |
+| `selectedIds`, `select`, `selectAll`, `clearSelection` | The selection, as in the hook.                                                                                 |
+| `subscribe(listener)`                                  | Calls the listener when focus or selection changes. Returns the unsubscribe function.                          |
+| `destroy()`                                            | Removes every listener, registration and the container.                                                        |
+
+The other entries each export one piece, for use with the core: `getSpatialTargetId` from `/spatial`, `createTypeahead` from `/typeahead`, `createSelection` from `/selection`, and `createFocusTrap` from `/trap`.
