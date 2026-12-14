@@ -150,7 +150,7 @@
     "size": "size-limit",
     "smoke:dist": "node --test scripts/dist-smoke.mjs",
     "check:example": "node ./scripts/check-example.mjs",
-    "check:deploy": "node --test scripts/smoke-deployment.test.mjs",
+    "check:deploy": "node --test scripts/smoke-deployment.test.mjs scripts/deploy-workflow.test.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },
@@ -194,7 +194,8 @@
     "tsup": "^9.0.0",
     "typescript": "latest",
     "typescript-eslint": "^8.75.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   },
   "config": {
     "commitizen": {
