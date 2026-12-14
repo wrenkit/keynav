@@ -32,5 +32,5 @@
       "@content/*": ["./.storybook/content/*"]
     }
   },
-  "include": ["src", "*.ts", ".size-limit.ts", ".storybook"]
+  "include": ["src", "e2e", "*.ts", ".size-limit.ts", ".storybook"]
 }
