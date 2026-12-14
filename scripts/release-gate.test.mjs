@@ -55,11 +55,11 @@ test('a package without the private flag, or with it set to false, is publishabl
   );
 });
 
-test('only the boolean true counts as private', () => {
-  assert.equal(
-    releaseGate({ name: 'a', version: '1.0.0', private: 'true' }).publishable,
-    true,
-  );
+test('only an absent flag or the boolean false is publishable, anything else counts as private', () => {
+  for (const value of ['true', 'false', 1, 0, null, {}, []]) {
+    const result = releaseGate({ name: 'a', version: '1.0.0', private: value });
+    assert.equal(result.publishable, false, `private: ${JSON.stringify(value)}`);
+  }
 });
 
 test('compareVersions orders dotted numbers numerically', () => {

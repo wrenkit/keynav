@@ -20,17 +20,26 @@ export const MIN_NPM_VERSION = '11.5.1';
 const DEFAULT_MANIFEST = new URL('../package.json', import.meta.url);
 const OUTPUT_NAME = 'publishable';
 
-const PRIVATE_REASON =
-  'package.json has "private": true, so nothing is published. Set it to false in the pull ' +
-  'request that makes the package public.';
 const PUBLIC_REASON = 'package.json is not private, so the package may be published.';
 
-/** Whether a package.json may be published. Only the boolean `true` marks it private. */
+/** The reason for a package that is not publishable, naming the value that makes it private. */
+function privateReason(value) {
+  return (
+    `package.json has "private": ${JSON.stringify(value)}, so nothing is published. Remove ` +
+    'the flag or set it to false in the pull request that makes the package public.'
+  );
+}
+
+/**
+ * Whether a package.json may be published. It fails closed: only an absent flag or the boolean
+ * false is publishable. npm treats any other value, such as the string "false", as private.
+ */
 export function releaseGate(manifest) {
-  if (manifest.private === true) {
-    return { publishable: false, reason: PRIVATE_REASON };
+  const flag = manifest.private;
+  if (flag === undefined || flag === false) {
+    return { publishable: true, reason: PUBLIC_REASON };
   }
-  return { publishable: true, reason: PUBLIC_REASON };
+  return { publishable: false, reason: privateReason(flag) };
 }
 
 /** Compares dotted version numbers: -1, 0 or 1. */
