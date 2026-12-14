@@ -5,3 +5,5 @@ dist/
 deploy.env
 coverage/
 storybook-static/
+test-results/
+playwright-report/
