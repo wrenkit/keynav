@@ -1,0 +1,207 @@
+{
+  "heading": "Keys",
+  "keyColumn": "Key",
+  "behaviorColumn": "What it does",
+  "alternativeSeparator": "or",
+  "layouts": {
+    "vertical": {
+      "title": "Vertical list",
+      "rows": [
+        {
+          "keys": ["Down"],
+          "behavior": "Moves to the next item. With wrap on, the last item goes to the first."
+        },
+        {
+          "keys": ["Up"],
+          "behavior": "Moves to the previous item. With wrap on, the first item goes to the last."
+        },
+        {
+          "keys": ["Home"],
+          "behavior": "Moves to the first item that is not disabled."
+        },
+        { "keys": ["End"], "behavior": "Moves to the last item that is not disabled." }
+      ]
+    },
+    "horizontal": {
+      "title": "Horizontal list",
+      "rows": [
+        {
+          "keys": ["Right"],
+          "behavior": "Moves to the next item. When the list reads right to left, it moves to the previous item."
+        },
+        {
+          "keys": ["Left"],
+          "behavior": "Moves to the previous item. When the list reads right to left, it moves to the next item."
+        },
+        {
+          "keys": ["Home"],
+          "behavior": "Moves to the first item that is not disabled."
+        },
+        { "keys": ["End"], "behavior": "Moves to the last item that is not disabled." }
+      ]
+    },
+    "grid": {
+      "title": "Grid",
+      "rows": [
+        {
+          "keys": ["Right", "Left"],
+          "behavior": "Move one cell along the row and stop at its ends. With wrap on, they continue into the next or previous row."
+        },
+        {
+          "keys": ["Down", "Up"],
+          "behavior": "Move one cell down or up the column. Down into a shorter last row lands on its last cell."
+        },
+        {
+          "keys": ["Home", "End"],
+          "behavior": "Move to the first or last cell of the row. On the last row, End goes as far as the row reaches."
+        },
+        {
+          "keys": ["Ctrl/Cmd+Home", "Ctrl/Cmd+End"],
+          "behavior": "Move to the first or last cell of the whole grid."
+        },
+        {
+          "keys": ["Page Up", "Page Down"],
+          "behavior": "Move up or down the column by the rows that fit in the grid's own box, at least one."
+        }
+      ]
+    },
+    "spatial": {
+      "title": "Spatial layout",
+      "rows": [
+        {
+          "keys": ["Arrows"],
+          "behavior": "Move to the nearest item in that direction, judged by where the items sit on screen, not by document order. Left and Right swap when the wall reads right to left."
+        },
+        {
+          "keys": ["Arrows with wrap"],
+          "behavior": "With nothing ahead, jump to the farthest item on the opposite edge of the same row or column."
+        },
+        {
+          "keys": ["Home", "End"],
+          "behavior": "Move to the first or last item in document order, wherever it sits."
+        }
+      ]
+    }
+  },
+  "typeahead": {
+    "title": "Typeahead",
+    "rows": [
+      {
+        "keys": ["Letters"],
+        "behavior": "Move to the next item whose text starts with what you typed. Letters typed quickly narrow the match, and a pause starts a new search."
+      },
+      {
+        "keys": ["The same letter again"],
+        "behavior": "Cycles through the items that start with that letter."
+      },
+      {
+        "keys": ["Space"],
+        "behavior": "Continues a search in progress, so a name with a space in it can be typed. Where Space toggles selection, it toggles."
+      }
+    ]
+  },
+  "selection": {
+    "single": {
+      "title": "Single selection",
+      "rows": [
+        {
+          "keys": ["Arrows", "Home", "End"],
+          "behavior": "Move focus and select the item they reach: the selection follows focus."
+        },
+        { "keys": ["Click"], "behavior": "Selects that item and focuses it." },
+        {
+          "keys": ["Ctrl/Cmd+A"],
+          "behavior": "Selects nothing: only one item can be selected."
+        }
+      ]
+    },
+    "replace": {
+      "title": "Multiple selection, replace model",
+      "rows": [
+        {
+          "keys": ["Arrows", "Home", "End"],
+          "behavior": "Move focus and select only the item they reach."
+        },
+        {
+          "keys": ["Shift+Arrow", "Shift+Home", "Shift+End"],
+          "behavior": "Move focus and select the range from the anchor to the new item, in list order."
+        },
+        {
+          "keys": ["Ctrl/Cmd+Arrow"],
+          "behavior": "Moves focus only. The selection stays where it is."
+        },
+        {
+          "keys": ["Ctrl/Cmd+Space", "Shift+Space"],
+          "behavior": "Toggle the focused item."
+        },
+        {
+          "keys": ["Ctrl/Cmd+A"],
+          "behavior": "Selects every item that is not disabled."
+        },
+        { "keys": ["Click"], "behavior": "Selects only that item and focuses it." },
+        { "keys": ["Ctrl/Cmd+click"], "behavior": "Toggles that item." },
+        {
+          "keys": ["Shift+click"],
+          "behavior": "Selects the range from the anchor to that item."
+        }
+      ]
+    },
+    "toggle": {
+      "title": "Multiple selection, toggle model",
+      "rows": [
+        { "keys": ["Arrows", "Home", "End"], "behavior": "Move focus only." },
+        { "keys": ["Space"], "behavior": "Toggles the focused item." },
+        {
+          "keys": ["Shift+Arrow"],
+          "behavior": "Moves focus and selects the range from the anchor to the new item."
+        },
+        {
+          "keys": ["Shift+Space"],
+          "behavior": "Selects the range from the anchor to the focused item."
+        },
+        { "keys": ["Ctrl/Cmd+A"], "behavior": "Selects nothing." }
+      ]
+    }
+  },
+  "item": {
+    "title": "Item keys",
+    "rows": [
+      {
+        "keys": ["Enter"],
+        "behavior": "Activates the focused item. The Enter key on the number pad does the same."
+      },
+      { "keys": ["F2"], "behavior": "Asks to rename the focused item." },
+      {
+        "keys": ["Shift+F10", "Context menu"],
+        "behavior": "Ask to open the menu of the focused item."
+      }
+    ]
+  },
+  "editing": {
+    "title": "In a text field inside an item",
+    "rows": [
+      {
+        "keys": ["Typing", "Arrows", "Home", "End"],
+        "behavior": "Stay with the field. The collection keys, typeahead and item keys are paused until focus is back on an item."
+      },
+      { "keys": ["Escape"], "behavior": "Is never paused. It stays with your app." }
+    ]
+  },
+  "focusTrap": {
+    "title": "Focus trap",
+    "rows": [
+      {
+        "keys": ["Tab"],
+        "behavior": "Moves to the next control in the dialog. From the last control it goes back to the first."
+      },
+      {
+        "keys": ["Shift+Tab"],
+        "behavior": "Moves to the previous control in the dialog. From the first control it goes to the last."
+      },
+      {
+        "keys": ["Escape"],
+        "behavior": "Asks to close the dialog. When your app closes it, focus goes back to the button that opened it."
+      }
+    ]
+  }
+}

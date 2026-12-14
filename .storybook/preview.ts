@@ -1,5 +1,6 @@
 import type { Preview } from '@storybook/react-vite';
 import { checkAxeViolations, runAxe } from '../src/test/axeReport';
+import { withKeyLegend } from './decorators/KeyLegend';
 import './preview.css';
 
 /** The value the Storybook Vitest addon sets in `VITEST_STORYBOOK` when Vitest is run directly. */
@@ -11,6 +12,7 @@ const STANDALONE_RUN = 'false';
  * is written to the log. In the Storybook UI the a11y panel is the only report and nothing fails.
  */
 const preview: Preview = {
+  decorators: [withKeyLegend],
   afterEach: async ({ id }) => {
     if (import.meta.env.VITEST_STORYBOOK !== STANDALONE_RUN) return;
     checkAxeViolations(id, await runAxe(), (message) => console.warn(message));
