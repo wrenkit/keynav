@@ -141,7 +141,7 @@
     "test:a11y": "vitest run --config .storybook/vitest.config.ts",
     "test:e2e": "playwright test",
     "build": "tsup",
-    "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run typecheck && npm run test && npm run build && npm run smoke:dist && npm run check:exports && npm run size && npm run check:example && npm run build-storybook",
+    "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run typecheck && npm run test && npm run build && npm run smoke:dist && npm run check:exports && npm run size && npm run check:example && npm run check:deploy && npm run build-storybook",
     "lint:units": "node ./scripts/check-unit-structure.mjs",
     "new:unit": "node ./scripts/new-unit.mjs",
     "prepare": "husky",
@@ -150,6 +150,7 @@
     "size": "size-limit",
     "smoke:dist": "node --test scripts/dist-smoke.mjs",
     "check:example": "node ./scripts/check-example.mjs",
+    "check:deploy": "node --test scripts/smoke-deployment.test.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },
