@@ -38,6 +38,10 @@ All options are optional.
 
 Keeping focus inside a dialog is allowed only when keyboard users can leave it (WCAG 2.1.2). The trap never closes anything itself. Escape calls `onDismiss`, and **you must respond by turning `enabled` off or unmounting the element**; also give the dialog a visible close button. A trap without a way out is an accessibility failure.
 
+### Accessibility checks in CI
+
+The story on this page is checked with axe-core in CI (`npm run test:a11y`). A serious or critical violation, such as a dialog or a control without an accessible name (WCAG 4.1.2), fails the job; moderate and minor ones are written to the job log. The story also presses Tab and checks that the first control gets focus (WCAG 2.4.7). axe cannot see an outline, so keep your own `:focus-visible` style.
+
 ## Where the code lives
 
 The trap itself is `createFocusTrap` in its own entry, `@wrenkit/keynav/trap`, and has no React in it. `useFocusTrap` is a thin wrapper over it and is exported from its own entry, `@wrenkit/keynav/use-focus-trap`, so an app that only uses `useKeynav` from the package root does not download it. An app that imports `useKeynav` without `useFocusTrap` does not bundle the trap code, as long as the bundler tree-shakes (the package declares `sideEffects: false`).

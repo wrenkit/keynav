@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId, useRef, useState } from 'react';
+import { expect, userEvent } from 'storybook/test';
 import { focusTrapContent } from '@content/focusTrap';
 import type { FocusTrapDemoContent } from '@content/focusTrap';
 import { useFocusTrap } from '../useFocusTrap';
@@ -84,4 +85,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Playground: Story = {};
+/** Tab from the top of the page moves focus to the first control: the button that opens the dialog. */
+export const Playground: Story = {
+  play: async ({ args, canvas }) => {
+    await userEvent.tab();
+    await expect(canvas.getByRole('button', { name: args.openLabel })).toHaveFocus();
+  },
+};

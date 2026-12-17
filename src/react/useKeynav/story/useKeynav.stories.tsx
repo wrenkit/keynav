@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { expect, userEvent } from 'storybook/test';
 import { playgroundContent } from '@content/playground';
 import type { PlaygroundDemoContent } from '@content/playground';
 import { KeynavLayout, KeynavSelection, SelectionModel } from '@core/enums';
@@ -211,10 +212,28 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Playground: Story = {};
+/** Tab from the top of the page moves focus to the first item of the list. */
+export const Playground: Story = {
+  play: async ({ args, canvas }) => {
+    await userEvent.tab();
+    await expect(canvas.getByText(args.items[0].label)).toHaveFocus();
+  },
+};
 
 /** The spatial layout on tiles of uneven height: arrows go to the nearest tile on screen. */
-export const Masonry: Story = { args: { layout: KeynavLayout.Spatial } };
+export const Masonry: Story = {
+  args: { layout: KeynavLayout.Spatial },
+  play: async ({ args, canvas }) => {
+    await userEvent.tab();
+    await expect(canvas.getByText(args.tiles[0].label)).toHaveFocus();
+  },
+};
 
 /** A text field inside one item: while focus is in it, the collection keys are paused. */
-export const Editing: Story = { args: { editing: true } };
+export const Editing: Story = {
+  args: { editing: true },
+  play: async ({ args, canvas }) => {
+    await userEvent.tab();
+    await expect(canvas.getByText(args.items[0].label)).toHaveFocus();
+  },
+};
