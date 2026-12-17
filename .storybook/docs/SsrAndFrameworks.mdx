@@ -4,13 +4,13 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # SSR and frameworks
 
-Both hooks render on the server, hydrate without a mismatch, survive React Strict Mode, and call `focus()` only after the user has pressed a key. The tests behind each statement run on React 18 and React 19.
+Both hooks render on the server, hydrate without a mismatch and survive React Strict Mode. `useKeynav` calls `focus()` only after the user has pressed a key or clicked. `useFocusTrap` moves focus into its container when the trap activates, so a dialog that is open in the server markup takes focus once the page hydrates. The tests behind each statement run on React 18 and React 19.
 
 ## `useKeynav`
 
 - **Server render.** Nothing reads `window`, `document` or `ResizeObserver` during render. The tests render every layout and option with `react-dom/server` in a Node environment that has no DOM, and check that no browser global is read.
 - **Hydration.** The server markup is the same as the first client render. The tests hydrate it and check that React logs nothing, recovers from no error, and keeps the server's elements.
-- **Before measurement.** The spatial layout needs the boxes of the items, and a grid without `columns` needs them to find its column count. Both exist only in the browser. Until the items have boxes the spatial layout moves like a vertical list. A grid without `columns` reads its boxes after the first commit, and the spatial layout reads them on the first key press, so neither changes the server markup.
+- **Before measurement.** The spatial layout needs the boxes of the items, and a grid without `columns` needs them to find its column count. Both exist only in the browser. Until the items have boxes the spatial layout moves like a vertical list, or like a grid when you set `columns`. A grid without `columns` reads its boxes after the first commit, and the spatial layout reads them on the first key press, so neither changes the server markup.
 - **Strict Mode.** Mounting, unmounting and mounting again leaves one registration per item and one resize observer, and calls no change callback.
 - **No focus on load.** `useKeynav` never calls `focus()` while rendering, on hydration or on mount. Focus moves on a key press, on a click, or when your code calls `setFocusedId`.
 
