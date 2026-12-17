@@ -1363,3 +1363,119 @@ describe('item callbacks', () => {
     expect(enter.defaultPrevented).toBe(false);
   });
 });
+
+describe('pausing while editing', () => {
+  const LIST = ['apple', 'banana', 'cherry'];
+
+  function Editable(props: Partial<UseKeynavOptions> & { type?: string }) {
+    const { type = 'text', ...options } = props;
+    const nav = useKeynav({ ids: LIST, ...options });
+    latest = nav;
+    return (
+      <ul {...nav.containerProps} data-testid='container'>
+        {LIST.map((id) => (
+          <li key={id} data-testid={id} {...nav.getItemProps(id)}>
+            {id}
+            {id === 'banana' && <input aria-label='rename' type={type} />}
+          </li>
+        ))}
+        <button type='button'>outside</button>
+      </ul>
+    );
+  }
+
+  it('keeps letters and arrows in an input inside an item, so focus stays', async () => {
+    const user = userEvent.setup();
+    const onActivate = vi.fn();
+    render(<Editable onActivate={onActivate} />);
+    const input = screen.getByLabelText('rename');
+    await user.click(input);
+    await user.keyboard('chery{ArrowLeft}{ArrowLeft}x{Home}{End}{Enter}');
+    expect(input).toHaveValue('chexry');
+    expect(input).toHaveFocus();
+    expect(latest.focusedId).not.toBe('cherry');
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it('does not prevent the default of a key typed in the input', () => {
+    render(<Editable />);
+    const input = screen.getByLabelText('rename');
+    const event = new KeyboardEvent('keydown', {
+      key: 'a',
+      bubbles: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(event);
+    const arrow = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(arrow);
+    expect(event.defaultPrevented).toBe(false);
+    expect(arrow.defaultPrevented).toBe(false);
+  });
+
+  it('does not feed typeahead while typing, and arrows work again after leaving the field', async () => {
+    const user = userEvent.setup();
+    render(<Editable />);
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByTestId('banana')).toHaveFocus();
+    const input = screen.getByLabelText('rename');
+    await user.click(input);
+    await user.keyboard('c{ArrowDown}');
+    expect(input).toHaveFocus();
+    expect(latest.focusedId).toBe('banana');
+    screen.getByTestId('banana').focus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByTestId('cherry')).toHaveFocus();
+    await user.keyboard('a');
+    expect(screen.getByTestId('apple')).toHaveFocus();
+  });
+
+  it('pauses with controlled focus too', async () => {
+    const user = userEvent.setup();
+    const onFocusedIdChange = vi.fn();
+    const onActivate = vi.fn();
+    render(
+      <Editable
+        focusedId='banana'
+        onFocusedIdChange={onFocusedIdChange}
+        onActivate={onActivate}
+      />,
+    );
+    const input = screen.getByLabelText('rename');
+    await user.click(input);
+    await user.keyboard('abc{ArrowDown}{Enter}');
+    expect(input).toHaveValue('abc');
+    expect(onFocusedIdChange).not.toHaveBeenCalled();
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it('pauses the selection keys in the field', async () => {
+    const user = userEvent.setup();
+    render(
+      <Editable
+        selection={KeynavSelection.Multiple}
+        selectionModel={SelectionModel.Toggle}
+      />,
+    );
+    const input = screen.getByLabelText('rename');
+    input.focus();
+    await user.keyboard('a b');
+    expect(input).toHaveValue('a b');
+    expect(latest.selectedIds).toEqual([]);
+  });
+
+  it.each(['checkbox', 'radio', 'button'])(
+    'does not pause for an input of type %s',
+    async (type) => {
+      const user = userEvent.setup();
+      render(<Editable type={type} />);
+      screen.getByLabelText('rename').focus();
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByTestId('banana')).toHaveFocus();
+    },
+  );
+});

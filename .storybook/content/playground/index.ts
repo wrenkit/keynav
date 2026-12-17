@@ -9,6 +9,7 @@ export type {
   PlaygroundContent,
   PlaygroundControls,
   PlaygroundDemoContent,
+  PlaygroundEditField,
   PlaygroundItem,
   PlaygroundReadout,
   PlaygroundTile,
