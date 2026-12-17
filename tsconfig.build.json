@@ -6,7 +6,8 @@
     "src/react",
     "src/spatial",
     "src/typeahead",
-    "src/selection"
+    "src/selection",
+    "src/trap"
   ],
   "exclude": ["**/*.stories.*", "**/story/**"]
 }
