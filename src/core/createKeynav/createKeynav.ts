@@ -124,10 +124,31 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
     if (changed) notify();
   };
 
-  /** Updates state, then moves DOM focus to the item's element when it is registered. */
-  const moveFocus = (id: string) => {
+  /**
+   * Applies the selection a key press asks for, and returns whether it was a selection key.
+   * `targetId` is the item focus moves to, or `null` for a key that does not move focus.
+   */
+  const selectByKey = (event: KeyboardEvent, targetId: string | null) => {
+    const next = selectionState?.handleKey(event, targetId, {
+      ...getSelectionContext(),
+      selectionModel: state.resolved.selectionModel,
+      currentId: state.tabStopId,
+    });
+    if (next) applySelection(next);
+    return next !== undefined;
+  };
+
+  /**
+   * Updates state, then moves DOM focus to the item's element when it is registered. A key press
+   * (`event`) lets the selection keys decide the selection; otherwise, or when they do not apply,
+   * selection follows focus when it is on.
+   */
+  const moveFocus = (id: string, event?: KeyboardEvent) => {
+    const selectedByKey = event !== undefined && selectByKey(event, id);
     commitFocusedId(id);
-    if (state.resolved.selectionFollowsFocus) select(id, SelectMode.Replace);
+    if (!selectedByKey && state.resolved.selectionFollowsFocus) {
+      select(id, SelectMode.Replace);
+    }
     registry.get(id)?.focus();
   };
 
@@ -253,10 +274,14 @@ export function createKeynav(options: CreateKeynavOptions): Keynav {
     },
     getTargetId,
     handleKeyDown(event) {
+      if (!state.destroyed && selectByKey(event, null)) return true;
       const targetId = getTargetId(event);
       if (targetId === null) return false;
-      moveFocus(targetId);
+      moveFocus(targetId, event);
       return true;
+    },
+    handleSelectionKey(event, targetId = null) {
+      return !state.destroyed && selectByKey(event, targetId);
     },
     getAriaIndices(id) {
       const { ids, layout, columns } = state.resolved;
