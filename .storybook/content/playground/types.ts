@@ -24,6 +24,7 @@ export interface PlaygroundControls {
   rtl: string;
   columns: string;
   selection: string;
+  selectionModel: string;
   typeahead: string;
 }
 

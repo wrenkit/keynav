@@ -2,6 +2,7 @@ import { useCallback, useReducer, useRef, useState, useSyncExternalStore } from 
 import { createKeynav } from '@core/createKeynav';
 import type { KeynavUnregister } from '@core/registry';
 import { KeynavLayout, KeynavSelection } from '@core/enums';
+import { getClickSelectMode } from '@core/selection';
 import type {
   KeynavContainerProps,
   KeynavItemProps,
@@ -168,6 +169,13 @@ export function useKeynav(options: UseKeynavOptions): UseKeynavResult {
       tabIndex: keynav.getTabIndex(id),
       'data-focused': focusedId === id ? '' : undefined,
       'aria-selected': showSelected ? selectedSet.has(id) : undefined,
+      // Selects first: with selection following focus in single mode, focus then re-applies it.
+      onClick: showSelected
+        ? (event) => {
+            keynav.select(id, getClickSelectMode(event));
+            setFocusedId(id);
+          }
+        : undefined,
       ...keynav.getAriaIndices(id),
     }),
     focusedId,

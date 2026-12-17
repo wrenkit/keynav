@@ -49,16 +49,23 @@ export interface Selection {
    */
   select(id: string, mode: SelectMode, context: SelectionContext): readonly string[];
   /**
-   * The selected ids a key press asks for in the replace model of multiple selection, or
-   * `undefined` when the key is not a selection key or the model does not use it (single and
-   * none selection, and the toggle model). `targetId` is the item focus moves to, or `null` for
-   * a key that does not move focus. Like `select`, it only proposes, and sets the anchor.
+   * The selected ids a key press asks for in multiple selection, or `undefined` when the key is
+   * not a selection key for the model (single and none selection are never handled, and
+   * `undefined` also means "focus moves only" for a move in the toggle model). `targetId` is the
+   * item focus moves to, or `null` for a key that does not move focus. Like `select`, it only
+   * proposes, and sets the anchor.
+   *
+   * The replace model (the default):
    *
    * | Key | Result |
    * | --- | --- |
    * | A movement key | Only the target; with Shift, the range from the anchor (or from `currentId` when there is none) to the target; with the toggle modifier (Cmd on macOS, Ctrl elsewhere), the current selection |
    * | Toggle modifier + A | Every enabled id |
    * | Toggle modifier + Space, or Shift + Space | Toggles `currentId` and makes it the anchor |
+   *
+   * The toggle model: movement keys change nothing, except Shift, which extends the range as in
+   * the replace model; Space toggles `currentId` and makes it the anchor; Shift + Space selects
+   * the range from the anchor to `currentId`; there is no select all.
    */
   handleKey(
     event: KeyboardEvent,

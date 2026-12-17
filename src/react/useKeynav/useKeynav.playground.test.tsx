@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playgroundContent } from '@content/playground';
-import { KeynavLayout, KeynavSelection } from '@core/enums';
+import { KeynavLayout, KeynavSelection, SelectionModel } from '@core/enums';
 import { KeyboardKey } from '@keys/KeyboardKey';
 import { composeStories } from '@storybook/react-vite';
 import * as stories from './story/useKeynav.stories';
@@ -55,6 +55,7 @@ describe('playground content', () => {
       'layout',
       'rtl',
       'selection',
+      'selectionModel',
       'typeahead',
       'wrap',
     ]);
@@ -307,6 +308,17 @@ describe('Playground story: controls and snippets', () => {
     expect(argTypes.typeahead?.description).toBe(playgroundContent.controls.typeahead);
     expect(argTypes.columns?.description).toBe(playgroundContent.controls.columns);
     expect(argTypes.selection?.description).toBe(playgroundContent.controls.selection);
+    expect(argTypes.selectionModel?.description).toBe(
+      playgroundContent.controls.selectionModel,
+    );
+  });
+
+  it('lets the selection model control pick replace or toggle, with replace as the default', () => {
+    expect(Playground.argTypes.selectionModel?.options).toEqual([
+      SelectionModel.Replace,
+      SelectionModel.Toggle,
+    ]);
+    expect(Playground.args.selectionModel).toBe(SelectionModel.Replace);
   });
 
   it('lets the selection control pick none, single or multiple', () => {
@@ -421,5 +433,65 @@ describe('Playground story: selection', () => {
     render(<Masonry selection={KeynavSelection.Single} />);
     const listbox = screen.getByRole('listbox', { name: masonryLabel });
     expect(within(listbox).getAllByRole('option')).toHaveLength(tiles.length);
+  });
+});
+
+describe('Playground story: toggle model and pointer', () => {
+  const [, second, third] = items;
+
+  function selectedLabels() {
+    return screen
+      .getAllByRole('option')
+      .filter((option) => option.getAttribute('aria-selected') === 'true')
+      .map((option) => option.textContent);
+  }
+
+  it('keeps focus and selection apart in the toggle model, in two readouts', async () => {
+    const user = userEvent.setup();
+    render(
+      <Playground
+        selection={KeynavSelection.Multiple}
+        selectionModel={SelectionModel.Toggle}
+      />,
+    );
+    await user.tab();
+    await user.keyboard(
+      `${keyboard(KeyboardKey.ArrowDown)} ${keyboard(KeyboardKey.ArrowDown)}`,
+    );
+    const [focused, selected] = screen.getAllByRole('status');
+    expect(focused).toHaveTextContent(`${focusedReadout.label}: ${third.id}`);
+    expect(selected).toHaveTextContent(`${selectedReadout.label}: ${second.id}`);
+    expect(selectedLabels()).toEqual([second.label]);
+    await user.keyboard(' ');
+    expect(selectedLabels()).toEqual([second.label, third.label]);
+  });
+
+  it('replaces the selection when an arrow moves focus in the replace model', async () => {
+    const user = userEvent.setup();
+    render(<Playground selection={KeynavSelection.Multiple} />);
+    await user.tab();
+    await user.keyboard(
+      `${keyboard(KeyboardKey.ArrowDown)}${keyboard(KeyboardKey.ArrowDown)}`,
+    );
+    expect(selectedLabels()).toEqual([third.label]);
+  });
+
+  it('selects and focuses an item on a click, and toggles it with Ctrl', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('navigator', { platform: 'Win32' });
+    render(<Playground selection={KeynavSelection.Multiple} />);
+    await user.click(screen.getByRole('option', { name: second.label }));
+    expect(selectedLabels()).toEqual([second.label]);
+    expect(screen.getByRole('option', { name: second.label })).toHaveFocus();
+    await user.keyboard('{Control>}');
+    await user.click(screen.getByRole('option', { name: third.label }));
+    await user.keyboard('{/Control}');
+    expect(selectedLabels()).toEqual([second.label, third.label]);
+    const [focused, selected] = screen.getAllByRole('status');
+    expect(focused).toHaveTextContent(`${focusedReadout.label}: ${third.id}`);
+    expect(selected).toHaveTextContent(
+      `${selectedReadout.label}: ${second.id}, ${third.id}`,
+    );
+    vi.unstubAllGlobals();
   });
 });

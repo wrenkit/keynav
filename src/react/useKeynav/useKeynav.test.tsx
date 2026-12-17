@@ -1000,7 +1000,7 @@ describe('selection keys', () => {
     expect(selected(LIST)).toEqual(['b']);
   });
 
-  it('does not select with arrows in the toggle model', async () => {
+  it('does not select with plain arrows in the toggle model', async () => {
     const user = userEvent.setup();
     render(
       <Collection
@@ -1010,8 +1010,215 @@ describe('selection keys', () => {
       />,
     );
     await user.tab();
-    await user.keyboard('{Shift>}{ArrowDown}{/Shift}{ArrowDown}');
+    await user.keyboard('{ArrowDown}{ArrowDown}');
     expect(selected(LIST)).toEqual([]);
     expect(screen.getByTestId('c')).toHaveFocus();
+  });
+
+  it('toggles with Space and extends a range with Shift in the toggle model', async () => {
+    const user = userEvent.setup();
+    render(
+      <Collection
+        ids={LIST}
+        selection={KeynavSelection.Multiple}
+        selectionModel={SelectionModel.Toggle}
+      />,
+    );
+    await user.tab();
+    await user.keyboard('{ArrowDown} ');
+    expect(selected(LIST)).toEqual(['b']);
+    await user.keyboard('{ArrowDown}{ArrowDown} ');
+    expect(selected(LIST)).toEqual(['b', 'd']);
+    await user.keyboard('{ArrowDown}{Shift>}{ArrowUp}{ArrowUp}{/Shift}');
+    expect(selected(LIST)).toEqual(['c', 'd']);
+    expect(screen.getByTestId('c')).toHaveFocus();
+  });
+});
+
+describe('pointer selection', () => {
+  const PLATFORMS = [
+    { name: 'macOS', platform: 'MacIntel', command: 'Meta' },
+    { name: 'Windows', platform: 'Win32', command: 'Control' },
+  ];
+  const LIST = ['a', 'b', 'c', 'd', 'e'];
+
+  const selected = (ids: readonly string[]) =>
+    ids.filter((id) => screen.getByTestId(id).getAttribute('aria-selected') === 'true');
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  describe.each(PLATFORMS)('on $name', ({ platform, command }) => {
+    beforeEach(() => {
+      vi.stubGlobal('navigator', { platform });
+    });
+
+    it.each([SelectionModel.Replace, SelectionModel.Toggle])(
+      'selects only the clicked item and focuses it on a plain click (%s model)',
+      async (selectionModel) => {
+        const user = userEvent.setup();
+        render(
+          <Collection
+            ids={LIST}
+            selection={KeynavSelection.Multiple}
+            selectionModel={selectionModel}
+            defaultSelectedIds={['a', 'b']}
+          />,
+        );
+        await user.click(screen.getByTestId('d'));
+        expect(selected(LIST)).toEqual(['d']);
+        expect(screen.getByTestId('d')).toHaveFocus();
+        expect(screen.getByTestId('d')).toHaveAttribute('data-focused');
+        expect(screen.getByTestId('d')).toHaveAttribute('tabindex', '0');
+      },
+    );
+
+    it('toggles the clicked item and focuses it on a click with the command key', async () => {
+      const user = userEvent.setup();
+      render(
+        <Collection
+          ids={LIST}
+          selection={KeynavSelection.Multiple}
+          defaultSelectedIds={['a']}
+        />,
+      );
+      await user.keyboard(`{${command}>}`);
+      await user.click(screen.getByTestId('c'));
+      expect(selected(LIST)).toEqual(['a', 'c']);
+      expect(screen.getByTestId('c')).toHaveFocus();
+      await user.click(screen.getByTestId('a'));
+      expect(selected(LIST)).toEqual(['c']);
+      await user.keyboard(`{/${command}}`);
+    });
+
+    it('selects the range from the anchor to the clicked item on a Shift click', async () => {
+      const user = userEvent.setup();
+      render(<Collection ids={LIST} selection={KeynavSelection.Multiple} />);
+      await user.click(screen.getByTestId('b'));
+      await user.keyboard('{Shift>}');
+      await user.click(screen.getByTestId('d'));
+      expect(selected(LIST)).toEqual(['b', 'c', 'd']);
+      expect(screen.getByTestId('d')).toHaveFocus();
+      await user.click(screen.getByTestId('a'));
+      expect(selected(LIST)).toEqual(['a', 'b']);
+      await user.keyboard('{/Shift}');
+    });
+
+    it('keeps the anchor across command clicks, so Shift extends from the last toggled item', async () => {
+      const user = userEvent.setup();
+      render(<Collection ids={LIST} selection={KeynavSelection.Multiple} />);
+      await user.click(screen.getByTestId('a'));
+      await user.keyboard(`{${command}>}`);
+      await user.click(screen.getByTestId('c'));
+      await user.keyboard(`{/${command}}{Shift>}`);
+      await user.click(screen.getByTestId('e'));
+      await user.keyboard('{/Shift}');
+      expect(selected(LIST)).toEqual(['c', 'd', 'e']);
+    });
+  });
+
+  it('keeps one item selected in single selection, whatever the modifier', async () => {
+    vi.stubGlobal('navigator', { platform: 'Win32' });
+    const user = userEvent.setup();
+    render(<Collection ids={LIST} selection={KeynavSelection.Single} />);
+    await user.click(screen.getByTestId('b'));
+    await user.click(screen.getByTestId('d'));
+    expect(selected(LIST)).toEqual(['d']);
+    expect(screen.getByTestId('d')).toHaveFocus();
+  });
+
+  it('lets a command click clear the one selected item in single selection', async () => {
+    vi.stubGlobal('navigator', { platform: 'Win32' });
+    const user = userEvent.setup();
+    render(
+      <Collection
+        ids={LIST}
+        selection={KeynavSelection.Single}
+        selectionFollowsFocus={false}
+      />,
+    );
+    await user.click(screen.getByTestId('b'));
+    await user.keyboard('{Control>}');
+    await user.click(screen.getByTestId('b'));
+    await user.keyboard('{/Control}');
+    expect(selected(LIST)).toEqual([]);
+    expect(screen.getByTestId('b')).toHaveFocus();
+  });
+
+  it('selects before it focuses, so selection following focus keeps the clicked item selected', async () => {
+    vi.stubGlobal('navigator', { platform: 'Win32' });
+    const user = userEvent.setup();
+    render(<Collection ids={LIST} selection={KeynavSelection.Single} />);
+    await user.click(screen.getByTestId('b'));
+    await user.keyboard('{Control>}');
+    await user.click(screen.getByTestId('c'));
+    await user.keyboard('{/Control}');
+    expect(selected(LIST)).toEqual(['c']);
+    // Selection following focus re-selects the focused item, so single selection cannot be
+    // cleared by a command click until `selectionFollowsFocus` is turned off.
+    await user.keyboard('{Control>}');
+    await user.click(screen.getByTestId('c'));
+    await user.keyboard('{/Control}');
+    expect(selected(LIST)).toEqual(['c']);
+  });
+
+  it('reports a click once through onSelectedIdsChange and onFocusedIdChange', async () => {
+    const user = userEvent.setup();
+    const onSelectedIdsChange = vi.fn();
+    const onFocusedIdChange = vi.fn();
+    render(
+      <Collection
+        ids={LIST}
+        selection={KeynavSelection.Multiple}
+        onSelectedIdsChange={onSelectedIdsChange}
+        onFocusedIdChange={onFocusedIdChange}
+      />,
+    );
+    await user.click(screen.getByTestId('c'));
+    expect(onSelectedIdsChange.mock.calls).toEqual([[['c']]]);
+    expect(onFocusedIdChange.mock.calls).toEqual([['c']]);
+  });
+
+  it('only calls the callbacks with controlled selection and focus', async () => {
+    const user = userEvent.setup();
+    const onSelectedIdsChange = vi.fn();
+    const onFocusedIdChange = vi.fn();
+    render(
+      <Collection
+        ids={LIST}
+        selection={KeynavSelection.Multiple}
+        selectedIds={['a']}
+        onSelectedIdsChange={onSelectedIdsChange}
+        focusedId='a'
+        onFocusedIdChange={onFocusedIdChange}
+      />,
+    );
+    await user.click(screen.getByTestId('c'));
+    expect(onSelectedIdsChange).toHaveBeenCalledWith(['c']);
+    expect(onFocusedIdChange).toHaveBeenCalledWith('c');
+    expect(selected(LIST)).toEqual(['a']);
+    expect(screen.getByTestId('a')).toHaveAttribute('data-focused');
+  });
+
+  it('does not select a disabled item', async () => {
+    const user = userEvent.setup();
+    render(
+      <Collection
+        ids={LIST}
+        selection={KeynavSelection.Multiple}
+        disabledIds={['c']}
+        defaultSelectedIds={['a']}
+      />,
+    );
+    await user.click(screen.getByTestId('c'));
+    expect(selected(LIST)).toEqual(['a']);
+  });
+
+  it('leaves out onClick when selection is not set or none', () => {
+    render(<Collection ids={LIST} />);
+    expect(latest.getItemProps('a').onClick).toBeUndefined();
+    render(<Collection ids={LIST} selection={KeynavSelection.None} />);
+    expect(latest.getItemProps('a').onClick).toBeUndefined();
   });
 });

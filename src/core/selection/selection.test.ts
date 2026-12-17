@@ -315,7 +315,7 @@ describe('handleKey', () => {
   function move(
     selection: ReturnType<typeof createSelection>,
     event: KeyboardEvent,
-    targetId: string,
+    targetId: string | null,
     context: SelectionKeyContext,
   ) {
     const next = selection.handleKey(event, targetId, context);
@@ -343,18 +343,6 @@ describe('handleKey', () => {
     }
   });
 
-  it('does nothing in the toggle model', () => {
-    const context = keyContext({ selectionModel: SelectionModel.Toggle });
-    const selection = createSelection();
-    expect(selection.handleKey(keydown('ArrowDown'), 'b', context)).toBeUndefined();
-    expect(
-      selection.handleKey(keydown('a', { ctrlKey: true }), null, context),
-    ).toBeUndefined();
-    expect(
-      selection.handleKey(keydown(' ', { shiftKey: true }), null, context),
-    ).toBeUndefined();
-  });
-
   it('uses the replace model when no model is given or when it is replace', () => {
     for (const selectionModel of [undefined, SelectionModel.Replace]) {
       const selection = createSelection();
@@ -363,6 +351,151 @@ describe('handleKey', () => {
       ).toEqual(['b']);
     }
   });
+
+  describe.each(PLATFORMS)(
+    'in the toggle model on $name',
+    ({ platform, command, other }) => {
+      beforeEach(() => {
+        vi.stubGlobal('navigator', { platform });
+      });
+
+      const toggleContext = (overrides: Partial<SelectionKeyContext> = {}) =>
+        keyContext({ selectionModel: SelectionModel.Toggle, ...overrides });
+
+      it('leaves plain and toggle-modifier moves to focus only', () => {
+        const selection = createSelection(['a']);
+        expect(
+          selection.handleKey(keydown('ArrowDown'), 'b', toggleContext()),
+        ).toBeUndefined();
+        expect(
+          selection.handleKey(keydown('ArrowDown', command), 'b', toggleContext()),
+        ).toBeUndefined();
+        expect(selection.anchorId).toBeNull();
+      });
+
+      it('extends a range from the anchor on Shift and a move', () => {
+        const selection = createSelection();
+        pick(selection, 'b', SelectMode.Replace, multiple());
+        const next = move(
+          selection,
+          keydown('ArrowDown', { shiftKey: true }),
+          'd',
+          toggleContext({ currentId: 'b' }),
+        );
+        expect(next).toEqual(['b', 'c', 'd']);
+        expect(selection.anchorId).toBe('b');
+      });
+
+      it('starts the Shift range at the item focus moves from when there is no anchor', () => {
+        const selection = createSelection();
+        expect(
+          selection.handleKey(
+            keydown('ArrowDown', { shiftKey: true }),
+            'b',
+            toggleContext({ currentId: 'a' }),
+          ),
+        ).toEqual(['a', 'b']);
+      });
+
+      it('lets the toggle modifier win over Shift on a move', () => {
+        const selection = createSelection(['a']);
+        expect(
+          selection.handleKey(
+            keydown('ArrowDown', { ...command, shiftKey: true }),
+            'c',
+            toggleContext(),
+          ),
+        ).toBeUndefined();
+      });
+
+      it('toggles the current item on plain Space and makes it the anchor', () => {
+        const selection = createSelection(['a']);
+        const next = move(
+          selection,
+          keydown(' '),
+          null,
+          toggleContext({ currentId: 'c' }),
+        );
+        expect(next).toEqual(['a', 'c']);
+        expect(selection.anchorId).toBe('c');
+        expect(
+          move(selection, keydown(' '), null, toggleContext({ currentId: 'c' })),
+        ).toEqual(['a']);
+      });
+
+      it('toggles on Space with the toggle modifier or the modifier of the other platform', () => {
+        const selection = createSelection();
+        expect(
+          selection.handleKey(keydown(' ', command), null, toggleContext()),
+        ).toEqual(['a']);
+        expect(selection.handleKey(keydown(' ', other), null, toggleContext())).toEqual(
+          ['a'],
+        );
+      });
+
+      it('toggles instead of selecting a range on the toggle modifier with Shift and Space', () => {
+        const selection = createSelection();
+        pick(selection, 'b', SelectMode.Replace, multiple());
+        const next = selection.handleKey(
+          keydown(' ', { ...command, shiftKey: true }),
+          null,
+          toggleContext({ currentId: 'd' }),
+        );
+        expect(next).toEqual(['b', 'd']);
+      });
+
+      it('selects the range from the anchor to the current item on Shift+Space', () => {
+        const selection = createSelection();
+        pick(selection, 'b', SelectMode.Replace, multiple());
+        const next = selection.handleKey(
+          keydown(' ', { shiftKey: true }),
+          null,
+          toggleContext({ currentId: 'd' }),
+        );
+        expect(next).toEqual(['b', 'c', 'd']);
+        expect(selection.anchorId).toBe('b');
+      });
+
+      it('selects just the current item on Shift+Space when there is no anchor', () => {
+        const selection = createSelection();
+        const next = selection.handleKey(
+          keydown(' ', { shiftKey: true }),
+          null,
+          toggleContext({ currentId: 'c' }),
+        );
+        expect(next).toEqual(['c']);
+        expect(selection.anchorId).toBe('c');
+      });
+
+      it('does not handle Space with Alt or without a current item, nor select all', () => {
+        const selection = createSelection();
+        expect(
+          selection.handleKey(keydown(' ', { altKey: true }), null, toggleContext()),
+        ).toBeUndefined();
+        expect(
+          selection.handleKey(keydown(' '), null, toggleContext({ currentId: null })),
+        ).toBeUndefined();
+        expect(
+          selection.handleKey(keydown('a', command), null, toggleContext()),
+        ).toBeUndefined();
+      });
+
+      it('does not toggle a disabled current item', () => {
+        const selection = createSelection(['a']);
+        const context = toggleContext({ currentId: 'b', disabled: new Set(['b']) });
+        expect(selection.handleKey(keydown(' '), null, context)).toEqual(['a']);
+      });
+
+      it('does nothing for single and none selection', () => {
+        const selection = createSelection();
+        for (const mode of [KeynavSelection.Single, KeynavSelection.None]) {
+          expect(
+            selection.handleKey(keydown(' '), null, toggleContext({ selection: mode })),
+          ).toBeUndefined();
+        }
+      });
+    },
+  );
 
   it('does not handle other keys', () => {
     const selection = createSelection(['a']);
