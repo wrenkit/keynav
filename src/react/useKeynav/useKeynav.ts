@@ -132,7 +132,10 @@ export function useKeynav(options: UseKeynavOptions): UseKeynavResult {
         if (keynav.handleKeyDown(event.nativeEvent)) event.preventDefault();
         return;
       }
-      if (keynav.handleSelectionKey(event.nativeEvent)) {
+      if (
+        keynav.handleActionKey(event.nativeEvent) ||
+        keynav.handleSelectionKey(event.nativeEvent)
+      ) {
         event.preventDefault();
         return;
       }

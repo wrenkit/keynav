@@ -18,6 +18,7 @@ const {
   masonryLabel,
   focusedReadout,
   selectedReadout,
+  actionsLog,
 } = playgroundContent;
 const FIRST = items[0];
 const SECOND = items[1];
@@ -493,5 +494,64 @@ describe('Playground story: toggle model and pointer', () => {
       `${selectedReadout.label}: ${second.id}, ${third.id}`,
     );
     vi.unstubAllGlobals();
+  });
+});
+
+describe('Playground story: item callbacks', () => {
+  const getLog = () => screen.getByRole('log', { name: actionsLog.label });
+
+  it('has an actions log with text from content for every callback', () => {
+    expect(actionsLog.label.trim()).not.toBe('');
+    expect(actionsLog.empty.trim()).not.toBe('');
+    expect(Object.keys(actionsLog.labels).sort()).toEqual([
+      'onActivate',
+      'onMenu',
+      'onRename',
+    ]);
+    for (const label of Object.values(actionsLog.labels))
+      expect(label.trim()).not.toBe('');
+  });
+
+  it('shows the empty text until a callback is called', () => {
+    render(<Playground />);
+    expect(getLog()).toHaveTextContent(actionsLog.empty);
+  });
+
+  const ACTION_KEYS: { name: keyof typeof actionsLog.labels; keys: string }[] = [
+    { name: 'onActivate', keys: '{Enter}' },
+    { name: 'onActivate', keys: '{NumpadEnter}' },
+    { name: 'onRename', keys: '{F2}' },
+    { name: 'onMenu', keys: '{ContextMenu}' },
+    { name: 'onMenu', keys: '{Shift>}{F10}{/Shift}' },
+  ];
+
+  it.each(ACTION_KEYS)(
+    'logs $name for $keys with the focused id',
+    async ({ name, keys }) => {
+      const user = userEvent.setup();
+      render(<Playground />);
+      await user.tab();
+      await user.keyboard(keyboard(KeyboardKey.ArrowDown));
+      await user.keyboard(keys);
+      expect(getLog()).toHaveTextContent(`${actionsLog.labels[name]}: ${SECOND.id}`);
+    },
+  );
+
+  it('logs in the grid layout and with selection on, where Enter does not select', async () => {
+    const user = userEvent.setup();
+    render(
+      <Playground
+        layout={KeynavLayout.Grid}
+        columns={GRID_COLUMNS}
+        selection={KeynavSelection.Multiple}
+      />,
+    );
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(getLog()).toHaveTextContent(`${actionsLog.labels.onActivate}: ${FIRST.id}`);
+    expect(screen.getByRole('gridcell', { name: FIRST.label })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
   });
 });
