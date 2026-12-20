@@ -1,0 +1,21 @@
+{
+  "title": "Photo grid",
+  "intro": "Use the keyboard only. Tab moves into the grid, the arrow keys move to the nearest photo in that direction, typing letters jumps to a photo by name, Shift with an arrow key selects a range, and Enter opens the focused photo.",
+  "gridLabel": "Photos",
+  "openedLabel": "Opened",
+  "nothingOpened": "Nothing opened yet.",
+  "photos": [
+    { "id": "harbor", "name": "Harbor at dawn", "height": 132 },
+    { "id": "pine", "name": "Pine forest", "height": 88 },
+    { "id": "dunes", "name": "Desert dunes", "height": 112 },
+    { "id": "market", "name": "Night market", "height": 150 },
+    { "id": "lake", "name": "Lake in winter", "height": 76 },
+    { "id": "bridge", "name": "Old stone bridge", "height": 124 },
+    { "id": "orchard", "name": "Orchard in spring", "height": 96 },
+    { "id": "lighthouse", "name": "Lighthouse", "height": 140 },
+    { "id": "meadow", "name": "Mountain meadow", "height": 84 },
+    { "id": "street", "name": "Rainy street", "height": 118 },
+    { "id": "canyon", "name": "Red canyon", "height": 104 },
+    { "id": "coast", "name": "Rocky coast", "height": 146 }
+  ]
+}
