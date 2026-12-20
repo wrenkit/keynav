@@ -1,16 +1,16 @@
 /* The Path Sizes, Test Results and Performance panels. Tokens follow the manager's data-theme. */
 .kn-report {
-  --kn-canvas: #0e1012;
-  --kn-surface: #15181c;
-  --kn-raised: #1c2026;
-  --kn-border: #272c35;
-  --kn-ink: #eceef0;
-  --kn-muted: #a3aab5;
-  --kn-accent: #f0ab54;
-  --kn-bar: #e5993e;
-  --kn-track: #272c35;
-  --kn-ok: #4ade80;
-  --kn-bad: #f87171;
+  --kn-canvas: #0d1117;
+  --kn-surface: #161b22;
+  --kn-raised: #21262d;
+  --kn-border: #30363d;
+  --kn-ink: #e6edf3;
+  --kn-muted: #8b949e;
+  --kn-accent: #58a6ff;
+  --kn-bar: #58a6ff;
+  --kn-track: #21262d;
+  --kn-ok: #3fb950;
+  --kn-bad: #f85149;
 
   box-sizing: border-box;
   height: 100%;
@@ -28,17 +28,17 @@
 }
 
 :root[data-theme='light'] .kn-report {
-  --kn-canvas: #f8f7f4;
-  --kn-surface: #ffffff;
-  --kn-raised: #f1efe9;
-  --kn-border: #dcd8cf;
-  --kn-ink: #16181a;
-  --kn-muted: #525860;
-  --kn-accent: #9a4305;
-  --kn-bar: #b45309;
-  --kn-track: #e4e0d7;
-  --kn-ok: #14532d;
-  --kn-bad: #b91c1c;
+  --kn-canvas: #ffffff;
+  --kn-surface: #f6f8fa;
+  --kn-raised: #f6f8fa;
+  --kn-border: #d0d7de;
+  --kn-ink: #1f2328;
+  --kn-muted: #57606a;
+  --kn-accent: #0969da;
+  --kn-bar: #0969da;
+  --kn-track: #eaeef2;
+  --kn-ok: #1a7f37;
+  --kn-bad: #cf222e;
 }
 
 .kn-report *,

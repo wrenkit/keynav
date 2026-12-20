@@ -48,7 +48,7 @@
 }
 
 .sbdocs.sbdocs-content a.doc-button--primary {
-  background: var(--doc-accent);
+  background: var(--doc-accent-solid);
   color: var(--doc-accent-contrast);
 }
 
@@ -429,7 +429,7 @@
   width: 1.8rem;
   height: 1.8rem;
   border-radius: 999px;
-  background: var(--doc-accent);
+  background: var(--doc-accent-solid);
   color: var(--doc-accent-contrast);
   font-weight: 700;
 }
@@ -538,7 +538,7 @@
   overflow: hidden;
   border: 1px solid var(--doc-border);
   border-radius: var(--doc-radius);
-  background: var(--doc-surface);
+  background: var(--doc-code-bg);
 }
 
 .doc-code__bar {
@@ -588,7 +588,7 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  background: var(--doc-surface);
+  background: var(--doc-code-bg);
 }
 
 .sbdocs.sbdocs-content .doc-code__body pre.prismjs {
@@ -600,28 +600,28 @@
 
 /* Terminal */
 .doc-code--terminal {
-  border-color: #2c313a;
+  border-color: var(--doc-terminal-border);
   background: var(--doc-terminal-bg);
 }
 
 .doc-code--terminal .doc-code__bar {
-  border-bottom-color: #2c313a;
+  border-bottom-color: var(--doc-terminal-border);
   background: var(--doc-terminal-bar);
 }
 
 .doc-code--terminal .doc-code__language {
-  color: #a3aab5;
+  color: var(--doc-terminal-muted);
 }
 
 .sbdocs.sbdocs-content .doc-code--terminal button.doc-code__copy {
-  border-color: #4a515c;
-  background: #1c2026;
-  color: #eceef0;
+  border-color: var(--doc-terminal-button-border);
+  background: var(--doc-terminal-button);
+  color: var(--doc-terminal-ink);
 }
 
 .sbdocs.sbdocs-content .doc-code--terminal button.doc-code__copy:hover {
-  border-color: #e5993e;
-  color: #f0ab54;
+  border-color: #58a6ff;
+  color: #58a6ff;
 }
 
 .sbdocs.sbdocs-content pre.doc-code__terminal {
@@ -643,7 +643,7 @@
 .doc-code__prompt {
   display: inline-block;
   width: 1.4em;
-  color: #e5993e;
+  color: #58a6ff;
   user-select: none;
 }
 

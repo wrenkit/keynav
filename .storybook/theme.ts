@@ -6,63 +6,63 @@ const FONTS = {
   fontCode: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
 };
 
-/** The dark theme, the default: graphite surfaces with a warm amber accent. */
+/** The dark theme, the default: neutral graphite surfaces with a crisp blue accent. */
 export const keynavDarkTheme = create({
   base: 'dark',
   brandTitle: '@wrenkit/keynav',
   brandTarget: '_self',
 
-  colorPrimary: '#e5993e',
-  colorSecondary: '#e5993e',
+  colorPrimary: '#1f6feb',
+  colorSecondary: '#58a6ff',
 
-  appBg: '#15181c',
-  appContentBg: '#0e1012',
-  appPreviewBg: '#0e1012',
-  appBorderColor: '#272c35',
+  appBg: '#161b22',
+  appContentBg: '#0d1117',
+  appPreviewBg: '#0d1117',
+  appBorderColor: '#30363d',
   appBorderRadius: 8,
 
-  textColor: '#eceef0',
-  textMutedColor: '#a3aab5',
-  textInverseColor: '#0e1012',
+  textColor: '#e6edf3',
+  textMutedColor: '#8b949e',
+  textInverseColor: '#ffffff',
 
-  barBg: '#15181c',
-  barTextColor: '#a3aab5',
-  barSelectedColor: '#f0ab54',
-  barHoverColor: '#f0ab54',
+  barBg: '#161b22',
+  barTextColor: '#8b949e',
+  barSelectedColor: '#58a6ff',
+  barHoverColor: '#58a6ff',
 
-  inputBg: '#1c2026',
-  inputBorder: '#3a414d',
-  inputTextColor: '#eceef0',
+  inputBg: '#0d1117',
+  inputBorder: '#30363d',
+  inputTextColor: '#e6edf3',
 
   ...FONTS,
 });
 
-/** The light theme: warm paper surfaces with a deep ochre accent. */
+/** The light theme: white and off-white surfaces with a crisp blue accent. */
 export const keynavLightTheme = create({
   base: 'light',
   brandTitle: '@wrenkit/keynav',
   brandTarget: '_self',
 
-  colorPrimary: '#9a4305',
-  colorSecondary: '#9a4305',
+  colorPrimary: '#0969da',
+  colorSecondary: '#0969da',
 
-  appBg: '#f1efe9',
-  appContentBg: '#f8f7f4',
-  appPreviewBg: '#f8f7f4',
-  appBorderColor: '#dcd8cf',
+  appBg: '#f6f8fa',
+  appContentBg: '#ffffff',
+  appPreviewBg: '#ffffff',
+  appBorderColor: '#d0d7de',
   appBorderRadius: 8,
 
-  textColor: '#16181a',
-  textMutedColor: '#525860',
+  textColor: '#1f2328',
+  textMutedColor: '#57606a',
 
-  barBg: '#f8f7f4',
-  barTextColor: '#525860',
-  barSelectedColor: '#9a4305',
-  barHoverColor: '#9a4305',
+  barBg: '#ffffff',
+  barTextColor: '#57606a',
+  barSelectedColor: '#0969da',
+  barHoverColor: '#0550ae',
 
   inputBg: '#ffffff',
-  inputBorder: '#b8b2a6',
-  inputTextColor: '#16181a',
+  inputBorder: '#d0d7de',
+  inputTextColor: '#1f2328',
 
   ...FONTS,
 });

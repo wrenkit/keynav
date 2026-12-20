@@ -1,5 +1,6 @@
 import type { StorybookConfig } from '@storybook/react-vite';
 import remarkGfm from 'remark-gfm';
+import { readFileSync } from 'node:fs';
 import rehypeTableScopes from './rehypeTableScopes';
 
 /**
@@ -32,6 +33,9 @@ const config: StorybookConfig = {
     },
     '@storybook/addon-a11y',
   ],
+  // The manager page head: recolours Storybook's gold docs icons in the sidebar to the blue accent.
+  managerHead: (head = '') =>
+    `${head}${readFileSync(new URL('./manager-head.html', import.meta.url), 'utf8')}`,
   viteFinal: (viteConfig) => ({
     ...viteConfig,
     resolve: { ...viteConfig.resolve, tsconfigPaths: true },

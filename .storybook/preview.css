@@ -2,31 +2,31 @@
 
 :root,
 :root[data-theme='dark'] {
-  --demo-surface: #15181c;
-  --demo-ink: #eceef0;
-  --demo-ink-muted: #a3aab5;
-  --demo-border: #3a414d;
-  --demo-border-strong: #6b7380;
-  --demo-accent: #e5993e;
-  --demo-accent-ink: #0e1012;
-  --demo-focus-bg: #3a2a16;
-  --demo-selected-bg: #eceef0;
-  --demo-selected-ink: #0e1012;
-  --demo-header-bg: #1c2026;
+  --demo-surface: #161b22;
+  --demo-ink: #e6edf3;
+  --demo-ink-muted: #8b949e;
+  --demo-border: #30363d;
+  --demo-border-strong: #6e7681;
+  --demo-accent: #58a6ff;
+  --demo-accent-ink: #0d1117;
+  --demo-focus-bg: #1f3a5f;
+  --demo-selected-bg: #e6edf3;
+  --demo-selected-ink: #0d1117;
+  --demo-header-bg: #21262d;
 }
 
 :root[data-theme='light'] {
   --demo-surface: #ffffff;
-  --demo-ink: #16181a;
-  --demo-ink-muted: #525860;
-  --demo-border: #cfcac0;
-  --demo-border-strong: #6f6a60;
-  --demo-accent: #9a4305;
+  --demo-ink: #1f2328;
+  --demo-ink-muted: #57606a;
+  --demo-border: #d0d7de;
+  --demo-border-strong: #8c959f;
+  --demo-accent: #0969da;
   --demo-accent-ink: #ffffff;
-  --demo-focus-bg: #f6e3c8;
-  --demo-selected-bg: #16181a;
+  --demo-focus-bg: #ddf4ff;
+  --demo-selected-bg: #1f2328;
   --demo-selected-ink: #ffffff;
-  --demo-header-bg: #f1efe9;
+  --demo-header-bg: #f6f8fa;
 }
 
 /* Demo styles for the useKeynav Playground story. Nothing here ships in the package. */
@@ -245,7 +245,7 @@
  * opacity in the muted ink, and the track uses the neutral docs tint.
  */
 .sbdocs .docblock-argstable label[for^='control-'] {
-  background: var(--doc-muted) !important;
+  background: var(--doc-surface-tint) !important;
   border-color: var(--doc-border-strong) !important;
 }
 

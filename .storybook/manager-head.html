@@ -1,0 +1,15 @@
+<style>
+  /* Storybook draws the docs icon in the sidebar in its own gold. It follows the blue accent of
+     each mode instead, and stays as Storybook draws it on the selected row. */
+  #storybook-explorer-menu svg[type='docs'] {
+    color: #58a6ff;
+  }
+
+  html[data-theme='light'] #storybook-explorer-menu svg[type='docs'] {
+    color: #0969da;
+  }
+
+  html #storybook-explorer-menu [data-selected='true'] svg[type='docs'] {
+    color: #ffffff;
+  }
+</style>
