@@ -14,3 +14,11 @@ export type {
   FocusTrapDemoContent,
   FocusTrapDialogContent,
 } from './focusTrap';
+export { keyLegendContent } from './keyLegend';
+export type {
+  KeyLegendContent,
+  KeyLegendGroup,
+  KeyLegendLabels,
+  KeyLegendRow,
+  KeyLegendSelection,
+} from './keyLegend';

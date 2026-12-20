@@ -1,5 +1,8 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 
+/** Where unit tests live: the library, and the units that support Storybook. */
+const UNIT_TESTS = ['src/**/*.test.{ts,tsx}', '.storybook/**/*.test.{ts,tsx}'];
+
 /** Tests that must run with no `window` or `document`: they render on the server. */
 const SERVER_TESTS = 'src/**/*.server.test.{ts,tsx}';
 
@@ -24,7 +27,7 @@ export default defineConfig({
           name: 'dom',
           environment: 'jsdom',
           setupFiles: ['src/test/setup'],
-          include: ['src/**/*.test.{ts,tsx}'],
+          include: UNIT_TESTS,
           exclude: [...configDefaults.exclude, SERVER_TESTS],
         },
       },

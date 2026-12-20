@@ -1,0 +1,79 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title='Docs/Getting started' />
+
+# Getting started
+
+## Install
+
+The package is not published to npm yet, so there is nothing to install from a registry. Until it is, build it from this repository:
+
+```bash
+npm ci
+npm run build
+```
+
+That writes the package entries to `dist/`. Once the package is published, you will install it with `npm install @wrenkit/keynav`. It needs React 18 or 19 (`react` and `react-dom` are peer dependencies) and nothing else.
+
+## A keyboard-navigable photo grid
+
+`PhotoGrid` below is a wall of photo names of different sizes. Arrow keys move to the nearest photo on screen, typing letters jumps to a photo by name, Shift+Arrow selects a range, Enter opens the focused photo, and one photo is in the tab order at a time.
+
+```tsx
+import { KeynavLayout, KeynavSelection, useKeynav } from '@wrenkit/keynav';
+import { getSpatialTargetId } from '@wrenkit/keynav/spatial';
+
+interface Photo {
+  id: string;
+  name: string;
+}
+
+interface PhotoGridProps {
+  photos: Photo[];
+  onOpen: (id: string) => void;
+}
+
+export function PhotoGrid({ photos, onOpen }: PhotoGridProps) {
+  const { containerProps, getItemProps } = useKeynav({
+    ids: photos.map((photo) => photo.id),
+    layout: KeynavLayout.Spatial,
+    spatialHandler: getSpatialTargetId,
+    selection: KeynavSelection.Multiple,
+    getItemText: (id) => photos.find((photo) => photo.id === id)?.name ?? '',
+    onActivate: onOpen,
+  });
+
+  return (
+    <ul
+      {...containerProps}
+      role='listbox'
+      aria-label='Photos'
+      aria-multiselectable='true'
+    >
+      {photos.map((photo) => (
+        <li key={photo.id} role='option' {...getItemProps(photo.id)}>
+          {photo.name}
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+What each part does:
+
+1. **`ids`** lists every item, in document order. Everything else is keyed by these ids.
+2. **`layout`** picks what the arrows mean. `KeynavLayout.Spatial` reads where the items sit on screen, so it suits items of different sizes. It needs `spatialHandler`, the neighbor picking from `@wrenkit/keynav/spatial`, which lives in its own entry so apps that never use the layout do not download it. A fixed grid uses `KeynavLayout.Grid`, and a list uses `Vertical` or `Horizontal`.
+3. **`selection`** turns selection on. The hook then adds `aria-selected` and a click handler to each item, and returns `selectedIds`.
+4. **`getItemText`** gives typeahead the name to match. Without it the trimmed text of the item's element is used.
+5. **`onActivate`** is called with the id of the focused item when the user presses Enter.
+6. **`containerProps`** goes on the element that holds the items, and **`getItemProps(id)`** on each item. You write the markup and choose the role: a multi-select wall of options is a `listbox` of `option`s, which is what `aria-multiselectable` is for. See [ARIA](?path=/docs/docs-aria--docs).
+
+The hook renders no DOM, so the look is yours too. Keep a visible `:focus-visible` outline (see [WCAG](?path=/docs/docs-wcag--docs)) and style the focused item with the `data-focused` attribute if you want a different cue from the browser's.
+
+## Where to go next
+
+- [Keyboard](?path=/docs/docs-keyboard--docs) lists every key for each layout.
+- [API](?path=/docs/docs-api--docs) lists every option.
+- The live demos under `React` let you change the layout and selection and watch the key legend follow.
+- For a dialog, use `useFocusTrap` from `@wrenkit/keynav/use-focus-trap`.
