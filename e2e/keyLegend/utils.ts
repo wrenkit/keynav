@@ -1,6 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 import { getDocsUrl } from '../storybook';
-import { LAYOUT_CONTROL_SUFFIX } from './constants';
+import {
+  DOCS_STORY_ELEMENT_PREFIX,
+  LAYOUT_CONTROL_SUFFIX,
+  PLAYGROUND_STORY_ID,
+} from './constants';
 
 /** The legend's tables, in the order they are shown, found by their role like a reader would. */
 export function getLegendTables(scope: Page | Locator): Locator {
@@ -15,7 +19,13 @@ export async function readLegendTitles(scope: Page | Locator): Promise<string[]>
 /** Opens one docs page on its own and waits for its first demo to have rendered its legend. */
 export async function openDocsPage(page: Page, id: string): Promise<void> {
   await page.goto(getDocsUrl(id));
-  await page.locator('#storybook-docs').getByRole('table').first().waitFor();
+  // The first table on the page can be the Controls table, and another demo's legend can mount
+  // before the first demo's, so wait for the legend of the first demo, the Playground, itself.
+  await getLegendTables(
+    page.locator(`#${DOCS_STORY_ELEMENT_PREFIX}${PLAYGROUND_STORY_ID}`),
+  )
+    .first()
+    .waitFor();
 }
 
 /** The select that sets the layout of the first demo on a docs page. */
