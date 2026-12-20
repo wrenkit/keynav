@@ -1,3 +1,4 @@
+import { DocLink } from '../DocLink';
 import type { DocHeroProps } from './types';
 
 /**
@@ -19,13 +20,13 @@ export function DocHero({
       {actions.length > 0 && (
         <p className='doc-hero__actions'>
           {actions.map(({ href, label, primary }) => (
-            <a
+            <DocLink
               key={href}
               className={primary ? 'doc-button doc-button--primary' : 'doc-button'}
               href={href}
             >
               {label}
-            </a>
+            </DocLink>
           ))}
         </p>
       )}

@@ -2,7 +2,7 @@ import type { Preview } from '@storybook/react-vite';
 import { checkAxeViolations, runAxe } from '../src/test/axeReport';
 import { withKeyLegend } from './decorators/KeyLegend';
 import { withStoryLandmarks } from './decorators/StoryLandmarks';
-import { DocsCode, DocsPre } from './components';
+import { DocsAnchor, DocsCode, DocsPre } from './components';
 import { ThemedDocsContainer, withThemeMode } from './previewTheme';
 import './preview.css';
 import './components/shared.css';
@@ -36,7 +36,7 @@ const preview: Preview = {
     options: { storySort: { order: STORY_ORDER } },
     docs: {
       container: ThemedDocsContainer,
-      components: { code: DocsCode, pre: DocsPre },
+      components: { a: DocsAnchor, code: DocsCode, pre: DocsPre },
     },
   },
   // Declares the toolbar's color mode, so Storybook keeps it and passes it to the preview.
