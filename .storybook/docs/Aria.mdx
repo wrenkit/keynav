@@ -1,0 +1,37 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title='Docs/ARIA' />
+
+# ARIA roles
+
+The hook sets the tab index, the selected state, and the grid indices. You set the role of the container and of the items, and the accessible name of the container. This page says which roles go with which layout and what the hook adds to each.
+
+## What the hook sets
+
+| Attribute                        | On               | When                                                                                                                  |
+| -------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `tabIndex`                       | every item       | Always: 0 on one item, -1 on the rest.                                                                                |
+| `data-focused`                   | the focused item | Always. An empty string on that item and absent elsewhere, for styling.                                               |
+| `aria-selected`                  | every item       | Only when `selection` is single or multiple. `true` or `false` on every item. Put it only on a role that supports it. |
+| `aria-rowindex`, `aria-colindex` | every item       | Only in the grid layout, so a cell has its place even when the rows are not explicit.                                 |
+
+## Roles
+
+| Role                             | Container                                                                                                                                                                | Items                                                                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `listbox` with `option`          | `role='listbox'`, an `aria-label` or `aria-labelledby`, `aria-orientation='horizontal'` when it is horizontal, and `aria-multiselectable='true'` for multiple selection. | `role='option'`. The hook adds `aria-selected` to every option when selection is on.                                 |
+| `grid` with `row` and `gridcell` | `role='grid'` and an accessible name, with the cells inside `role='row'` elements, and `aria-multiselectable='true'` for multiple selection.                             | `role='gridcell'`. The hook adds `aria-rowindex` and `aria-colindex`, and `aria-selected` when selection is on.      |
+| `toolbar` with buttons           | `role='toolbar'` and an accessible name, for a set of buttons that is not selectable. `aria-orientation` says which way the arrows go.                                   | Native `button` elements. A toolbar's buttons do not take `aria-selected`, so a selectable set is a listbox instead. |
+
+A tree (`role='tree'`) is not covered: tree navigation is not included yet.
+
+## Rules that the library leaves to you
+
+- **A name.** Give the container an accessible name with `aria-label` or `aria-labelledby`. A listbox or grid without one fails WCAG 4.1.2.
+- **One selected state.** Do not mix `aria-selected` and `aria-checked` on the same collection. The hook uses `aria-selected`.
+- **Focus is not selection.** In multiple selection, focus and selection are different states, so style them differently and keep both visible. Selection follows focus only in single selection by default.
+- **Real focus.** The hook moves real DOM focus (roving tabindex). It does not use `aria-activedescendant`.
+- **Virtualized collections.** If you render only some of the items, set `aria-setsize` and `aria-posinset` on the ones you render, as the WAI-ARIA Authoring Practices ask. The hook does not know about the items you leave out.
+- **Right to left.** Set `dir='rtl'` on the container and pass the `rtl` option so the arrows follow the reading direction.
+
+Every story in this Storybook is checked with axe-core in CI (`npm run test:a11y`), and so is every page of this documentation. A serious or critical violation fails the job; moderate and minor ones are written to the log.
