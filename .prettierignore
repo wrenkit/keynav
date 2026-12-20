@@ -5,3 +5,5 @@ build
 package-lock.json
 graphify-out
 storybook-static
+dist
+coverage

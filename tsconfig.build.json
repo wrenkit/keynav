@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/core",
+    "src/keys",
+    "src/react",
+    "src/spatial",
+    "src/typeahead",
+    "src/selection",
+    "src/trap",
+    "src/use-focus-trap"
+  ],
+  "exclude": ["**/*.stories.*", "**/story/**"]
+}

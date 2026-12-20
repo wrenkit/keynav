@@ -15,38 +15,184 @@
     "node": ">=24 <25"
   },
   "type": "module",
-  "main": "src/index.ts",
-  "types": "src/index.ts",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./core": {
+      "import": {
+        "types": "./dist/core.d.ts",
+        "default": "./dist/core.js"
+      },
+      "require": {
+        "types": "./dist/core.d.cts",
+        "default": "./dist/core.cjs"
+      }
+    },
+    "./keys": {
+      "import": {
+        "types": "./dist/keys.d.ts",
+        "default": "./dist/keys.js"
+      },
+      "require": {
+        "types": "./dist/keys.d.cts",
+        "default": "./dist/keys.cjs"
+      }
+    },
+    "./spatial": {
+      "import": {
+        "types": "./dist/spatial.d.ts",
+        "default": "./dist/spatial.js"
+      },
+      "require": {
+        "types": "./dist/spatial.d.cts",
+        "default": "./dist/spatial.cjs"
+      }
+    },
+    "./typeahead": {
+      "import": {
+        "types": "./dist/typeahead.d.ts",
+        "default": "./dist/typeahead.js"
+      },
+      "require": {
+        "types": "./dist/typeahead.d.cts",
+        "default": "./dist/typeahead.cjs"
+      }
+    },
+    "./selection": {
+      "import": {
+        "types": "./dist/selection.d.ts",
+        "default": "./dist/selection.js"
+      },
+      "require": {
+        "types": "./dist/selection.d.cts",
+        "default": "./dist/selection.cjs"
+      }
+    },
+    "./trap": {
+      "import": {
+        "types": "./dist/trap.d.ts",
+        "default": "./dist/trap.js"
+      },
+      "require": {
+        "types": "./dist/trap.d.cts",
+        "default": "./dist/trap.cjs"
+      }
+    },
+    "./use-focus-trap": {
+      "import": {
+        "types": "./dist/use-focus-trap.d.ts",
+        "default": "./dist/use-focus-trap.js"
+      },
+      "require": {
+        "types": "./dist/use-focus-trap.d.cts",
+        "default": "./dist/use-focus-trap.cjs"
+      }
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "core": [
+        "./dist/core.d.ts"
+      ],
+      "keys": [
+        "./dist/keys.d.ts"
+      ],
+      "spatial": [
+        "./dist/spatial.d.ts"
+      ],
+      "typeahead": [
+        "./dist/typeahead.d.ts"
+      ],
+      "selection": [
+        "./dist/selection.d.ts"
+      ],
+      "trap": [
+        "./dist/trap.d.ts"
+      ],
+      "use-focus-trap": [
+        "./dist/use-focus-trap.d.ts"
+      ]
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "lint": "eslint src",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test",
-    "build": "echo build-placeholder",
-    "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run test && npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:a11y": "vitest run --config .storybook/vitest.config.ts",
+    "test:e2e": "playwright test",
+    "build": "tsup",
+    "ci:verify": "npm run lint && npm run lint:units && npm run format:check && npm run typecheck && npm run test && npm run build && npm run smoke:dist && npm run check:exports && npm run size && npm run build-storybook",
     "lint:units": "node ./scripts/check-unit-structure.mjs",
     "new:unit": "node ./scripts/new-unit.mjs",
     "prepare": "husky",
-    "commit": "cz"
+    "commit": "cz",
+    "check:exports": "publint --strict --pack npm && attw --pack .",
+    "size": "size-limit",
+    "smoke:dist": "node --test scripts/dist-smoke.mjs",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "peerDependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "@playwright/test": "1.65.2",
+    "@size-limit/esbuild": "^14.3.0",
+    "@size-limit/file": "^14.3.0",
+    "@storybook/addon-a11y": "^11.0.3",
     "@storybook/addon-docs": "latest",
+    "@storybook/addon-vitest": "11.0.3",
     "@storybook/react-vite": "latest",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
     "@types/react": "latest",
     "@types/react-dom": "latest",
+    "@vitest/browser": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "axe-core": "4.14.1",
     "commitizen": "^6.0.0",
     "cz-conventional-changelog": "^6.1.1",
     "eslint": "latest",
     "husky": "^9.1.7",
+    "jsdom": "^31.0.1",
+    "playwright": "1.65.2",
     "prettier": "latest",
+    "publint": "^0.3.25",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "size-limit": "^14.3.0",
+    "storybook": "^11.0.3",
+    "tsup": "^9.0.0",
     "typescript": "latest",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
   },
   "config": {
     "commitizen": {

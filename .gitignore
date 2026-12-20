@@ -3,3 +3,7 @@ dist/
 .DS_Store
 .vercel
 deploy.env
+coverage/
+storybook-static/
+test-results/
+playwright-report/

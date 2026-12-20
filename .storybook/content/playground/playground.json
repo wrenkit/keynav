@@ -1,0 +1,64 @@
+{
+  "toolbarLabel": "Keyboard navigable list",
+  "gridLabel": "Keyboard navigable grid",
+  "masonryLabel": "Keyboard navigable masonry",
+  "focusedReadout": {
+    "label": "Focused id",
+    "empty": "none"
+  },
+  "selectedReadout": {
+    "label": "Selected ids",
+    "empty": "none"
+  },
+  "actionsLog": {
+    "label": "Last action",
+    "empty": "none",
+    "labels": {
+      "onActivate": "Activated",
+      "onRename": "Rename requested",
+      "onMenu": "Menu requested"
+    }
+  },
+  "editField": {
+    "itemId": "drafts",
+    "label": "Rename Drafts"
+  },
+  "controls": {
+    "layout": "How the items are arranged, which decides what the arrow keys do.",
+    "wrap": "Whether moving past the last item goes to the first, and the reverse.",
+    "rtl": "Whether the collection reads right to left, which swaps the horizontal arrows.",
+    "columns": "Number of columns for the grid layout. Other layouts ignore it.",
+    "selection": "How many items can be selected. Single selects the focused item as focus moves. Multiple selects with the keys and the pointer of the selection model below.",
+    "selectionModel": "How multiple selection reads keys. Replace is the desktop model: arrows replace the selection, Shift+Arrow extends a range from the anchor, Ctrl or Cmd with an arrow moves focus only, Ctrl or Cmd with Space or Shift+Space toggles the focused item, and Ctrl or Cmd with A selects all. Toggle is the checkbox model: arrows move focus only, Space toggles the focused item, and Shift+Arrow or Shift+Space extends a range. In both models a click selects only that item, a Ctrl or Cmd click toggles it, and a Shift click selects the range from the anchor.",
+    "editing": "Puts a text field inside one item, in the list layouts. While focus is in the field, every collection key, typeahead included, is ignored so typing and caret movement stay in the field; Escape is left to the app. Checkboxes and buttons inside an item do not pause the keys.",
+    "typeahead": "Whether typing letters moves focus to the next item whose name starts with them. The typed prefix resets after a 500 ms pause, a default this library chose (the WAI-ARIA Authoring Practices give no figure)."
+  },
+  "items": [
+    { "id": "inbox", "label": "Inbox" },
+    { "id": "drafts", "label": "Drafts" },
+    { "id": "sent", "label": "Sent" },
+    { "id": "starred", "label": "Starred" },
+    { "id": "archive", "label": "Archive" },
+    { "id": "spam", "label": "Spam" },
+    { "id": "trash", "label": "Trash" },
+    { "id": "travel", "label": "Travel" },
+    { "id": "receipts", "label": "Receipts" },
+    { "id": "projects", "label": "Projects" },
+    { "id": "family", "label": "Family" },
+    { "id": "later", "label": "Read later" }
+  ],
+  "tiles": [
+    { "id": "photos", "label": "Photos", "height": 132 },
+    { "id": "notes", "label": "Notes", "height": 72 },
+    { "id": "maps", "label": "Maps", "height": 104 },
+    { "id": "music", "label": "Music", "height": 88 },
+    { "id": "files", "label": "Files", "height": 148 },
+    { "id": "mail", "label": "Mail", "height": 64 },
+    { "id": "calendar", "label": "Calendar", "height": 96 },
+    { "id": "tasks", "label": "Tasks", "height": 120 },
+    { "id": "weather", "label": "Weather", "height": 80 },
+    { "id": "clock", "label": "Clock", "height": 112 },
+    { "id": "books", "label": "Books", "height": 68 },
+    { "id": "podcasts", "label": "Podcasts", "height": 140 }
+  ]
+}
