@@ -1,10 +1,14 @@
 import { Meta } from '@storybook/addon-docs/blocks';
+import { Callout, DocHero, EntryMap } from '../components';
+import { docs } from '../content/docs';
 
 <Meta title='Docs/API' />
 
-# API
+<DocHero {...docs.pages.api} />
 
 This page lists what each entry exports. The descriptions follow the TSDoc on the types in the source. The options of the live demos, with their controls, are generated from the stories and sit on the [useKeynav](?path=/docs/react-usekeynav--docs) and [useFocusTrap](?path=/docs/react-usefocustrap--docs) pages. Storybook's generator reads component props, not hook options, so the tables here are written by hand from the TSDoc and have to be kept in step with it.
+
+<EntryMap label={docs.mapLabel} items={docs.map} kindLabels={docs.mapKindLabels} />
 
 ## `useKeynav`
 

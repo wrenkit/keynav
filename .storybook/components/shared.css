@@ -1,0 +1,236 @@
+/* Design tokens and docs styling for the Storybook documentation pages. Nothing here ships in the package. */
+
+:root {
+  --doc-surface: #ffffff;
+  --doc-surface-muted: #f5f7fa;
+  --doc-surface-tint: #eef3fd;
+  --doc-border: #d5dbe4;
+  --doc-border-strong: #8a94a6;
+  --doc-ink: #14181f;
+  --doc-ink-muted: #4a5363;
+  --doc-accent: #1d4ed8;
+  --doc-accent-ink: #1e3a8a;
+  --doc-success: #15803d;
+  --doc-success-tint: #e8f6ee;
+  --doc-info-tint: #eaf1fe;
+  --doc-warning: #92400e;
+  --doc-warning-tint: #fdf3e3;
+  --doc-code-bg: #eef1f5;
+  --doc-radius: 10px;
+  --doc-radius-sm: 6px;
+  --doc-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --doc-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Typography */
+.sbdocs.sbdocs-content {
+  max-width: 60rem;
+  color: var(--doc-ink);
+  font-family: var(--doc-font);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.sbdocs.sbdocs-content p,
+.sbdocs.sbdocs-content li {
+  color: var(--doc-ink);
+}
+
+.sbdocs.sbdocs-content h1 {
+  margin: 0 0 0.75rem;
+  font-size: 2.4rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.sbdocs.sbdocs-content h2 {
+  margin: 2.75rem 0 0.9rem;
+  padding-block-end: 0.4rem;
+  border-bottom: 1px solid var(--doc-border);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sbdocs.sbdocs-content h3 {
+  margin: 2rem 0 0.6rem;
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.sbdocs.sbdocs-content h4 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.sbdocs.sbdocs-content a {
+  color: var(--doc-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.sbdocs.sbdocs-content a:hover {
+  color: var(--doc-accent-ink);
+  text-decoration-thickness: 2px;
+}
+
+/* Inline code and keycaps */
+.sbdocs.sbdocs-content :not(pre) > code {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius-sm);
+  background: var(--doc-code-bg);
+  color: var(--doc-ink);
+  font-family: var(--doc-mono);
+  font-size: 0.86em;
+  white-space: normal;
+}
+
+.sbdocs.sbdocs-content kbd,
+.doc-keycap {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.45em;
+  border: 1px solid var(--doc-border-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--doc-surface);
+  color: var(--doc-ink);
+  font-family: var(--doc-mono);
+  font-size: 0.82em;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Code blocks */
+.sbdocs.sbdocs-content pre {
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius);
+}
+
+/* Blockquotes become notes */
+.sbdocs.sbdocs-content blockquote {
+  margin: 1.25rem 0;
+  padding: 0.75rem 1rem;
+  border-inline-start: 4px solid var(--doc-accent);
+  border-radius: 0 var(--doc-radius-sm) var(--doc-radius-sm) 0;
+  background: var(--doc-info-tint);
+  color: var(--doc-ink);
+}
+
+.sbdocs.sbdocs-content blockquote p {
+  margin: 0;
+}
+
+/* Tables: every markdown table and the key legend tables */
+.sbdocs.sbdocs-content table {
+  width: 100%;
+  margin: 1.25rem 0 1.75rem;
+  border: 1px solid var(--doc-border);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--doc-radius);
+  overflow: hidden;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.sbdocs.sbdocs-content table th,
+.sbdocs.sbdocs-content table td {
+  padding: 0.6rem 0.85rem;
+  border: 0;
+  border-bottom: 1px solid var(--doc-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.sbdocs.sbdocs-content table thead th {
+  background: var(--doc-surface-tint);
+  color: var(--doc-accent-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.sbdocs.sbdocs-content table tbody tr:nth-child(even) td {
+  background: var(--doc-surface-muted);
+}
+
+.sbdocs.sbdocs-content table tbody tr:hover td {
+  background: var(--doc-info-tint);
+}
+
+.sbdocs.sbdocs-content table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.sbdocs.sbdocs-content table td:first-child {
+  font-weight: 550;
+}
+
+.sbdocs.sbdocs-content table td:first-child code {
+  white-space: nowrap;
+}
+
+/* The key legend's own table keeps its caption styling */
+.sbdocs.sbdocs-content .key-legend__table caption {
+  padding: 0.5rem 0.85rem 0.25rem;
+}
+
+/* Ordered lists read as numbered steps */
+.sbdocs.sbdocs-content > ol {
+  margin: 1.25rem 0 1.75rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: doc-step;
+}
+
+.sbdocs.sbdocs-content > ol > li {
+  position: relative;
+  margin: 0 0 0.6rem;
+  padding: 0.8rem 1rem 0.8rem 3.6rem;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius);
+  background: var(--doc-surface);
+  counter-increment: doc-step;
+}
+
+.sbdocs.sbdocs-content > ol > li::before {
+  content: counter(doc-step);
+  position: absolute;
+  inset-block-start: 0.8rem;
+  inset-inline-start: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 999px;
+  background: var(--doc-accent);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* Unordered lists get a little more air */
+.sbdocs.sbdocs-content > ul > li {
+  margin-bottom: 0.35rem;
+}
+
+.sbdocs.sbdocs-content > ul > li::marker {
+  color: var(--doc-accent);
+}
+
+/* Key legend tables span the docs column, like the markdown tables, and match their look */
+.sbdocs.sbdocs-content .key-legend__table {
+  width: 100%;
+  max-width: none;
+}
+
+.sbdocs.sbdocs-content .key-legend {
+  width: 100%;
+}

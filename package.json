@@ -193,6 +193,7 @@
     "publint": "^0.3.25",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "remark-gfm": "^4.0.1",
     "size-limit": "^14.3.0",
     "storybook": "^11.0.3",
     "tsup": "^9.0.0",

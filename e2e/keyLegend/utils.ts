@@ -12,10 +12,14 @@ export async function readLegendTitles(scope: Page | Locator): Promise<string[]>
   return getLegendTables(scope).locator('caption').allTextContents();
 }
 
-/** Opens one docs page on its own and waits for its first demo to have rendered its legend. */
+/**
+ * Opens one docs page on its own and waits for its first demo to have rendered its legend. It waits
+ * for a legend table, not any table: the docs text now has tables of its own, which can render
+ * before the demo does.
+ */
 export async function openDocsPage(page: Page, id: string): Promise<void> {
   await page.goto(getDocsUrl(id));
-  await page.locator('#storybook-docs').getByRole('table').first().waitFor();
+  await getLegendTables(page.locator('#storybook-docs')).first().waitFor();
 }
 
 /** The select that sets the layout of the first demo on a docs page. */

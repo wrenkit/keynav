@@ -1,8 +1,10 @@
 import { Meta } from '@storybook/addon-docs/blocks';
+import { Callout, DocHero, Fact, FactGrid } from '../components';
+import { docs } from '../content/docs';
 
 <Meta title='Docs/ARIA' />
 
-# ARIA roles
+<DocHero {...docs.pages.aria} />
 
 The hook sets the tab index, the selected state, and the grid indices. You set the role of the container and of the items, and the accessible name of the container. This page says which roles go with which layout and what the hook adds to each.
 
@@ -27,11 +29,37 @@ A tree (`role='tree'`) is not covered: tree navigation is not included yet.
 
 ## Rules that the library leaves to you
 
-- **A name.** Give the container an accessible name with `aria-label` or `aria-labelledby`. A listbox or grid without one fails WCAG 4.1.2.
-- **One selected state.** Do not mix `aria-selected` and `aria-checked` on the same collection. The hook uses `aria-selected`.
-- **Focus is not selection.** In multiple selection, focus and selection are different states, so style them differently and keep both visible. Selection follows focus only in single selection by default.
-- **Real focus.** The hook moves real DOM focus (roving tabindex). It does not use `aria-activedescendant`.
-- **Virtualized collections.** If you render only some of the items, set `aria-setsize` and `aria-posinset` on the ones you render, as the WAI-ARIA Authoring Practices ask. The hook does not know about the items you leave out.
-- **Right to left.** Set `dir='rtl'` on the container and pass the `rtl` option so the arrows follow the reading direction.
+<FactGrid label='Rules that the library leaves to you'>
+  <Fact title='A name' badge='Yours' tone='warning'>
+    Give the container an accessible name with `aria-label` or `aria-labelledby`. A
+    listbox or grid without one fails WCAG 4.1.2.
+  </Fact>
+  <Fact title='One selected state' badge='Yours' tone='warning'>
+    Do not mix `aria-selected` and `aria-checked` on the same collection. The hook uses
+    `aria-selected`.
+  </Fact>
+  <Fact title='Focus is not selection' badge='Yours' tone='warning'>
+    In multiple selection, focus and selection are different states, so style them
+    differently and keep both visible. Selection follows focus only in single selection
+    by default.
+  </Fact>
+  <Fact title='Real focus' badge='Library' tone='success'>
+    The hook moves real DOM focus (roving tabindex). It does not use
+    `aria-activedescendant`.
+  </Fact>
+  <Fact title='Virtualized collections' badge='Yours' tone='warning'>
+    If you render only some of the items, set `aria-setsize` and `aria-posinset` on the
+    ones you render, as the WAI-ARIA Authoring Practices ask. The hook does not know
+    about the items you leave out.
+  </Fact>
+  <Fact title='Right to left' badge='Yours' tone='warning'>
+    Set `dir='rtl'` on the container and pass the `rtl` option so the arrows follow the
+    reading direction.
+  </Fact>
+</FactGrid>
 
-Every story in this Storybook is checked with axe-core in CI (`npm run test:a11y`), and so is every page of this documentation. A serious or critical violation fails the job; moderate and minor ones are written to the log.
+<Callout tone='tip' title='Checked in CI'>
+  Every story in this Storybook is checked with axe-core in CI (`npm run test:a11y`),
+  and so is every page of this documentation. A serious or critical violation fails the
+  job; moderate and minor ones are written to the log.
+</Callout>
