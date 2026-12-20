@@ -155,6 +155,8 @@
     "check:release": "node --test scripts/changesets.test.mjs scripts/lint-workflows.test.mjs scripts/release-gate.test.mjs scripts/release-workflow.test.mjs",
     "changeset": "changeset",
     "storybook": "storybook dev -p 6006",
+    "bench": "node ./scripts/benchmark.mjs",
+    "reports:storybook": "node ./scripts/storybook-reports.mjs && npm run bench",
     "build-storybook": "storybook build"
   },
   "peerDependencies": {

@@ -1,4 +1,4 @@
-import { Controls, Meta, Source, Story } from '@storybook/addon-docs/blocks';
+import { Controls, Meta, Story } from '@storybook/addon-docs/blocks';
 import * as UseKeynavStories from './useKeynav.stories';
 import {
   useKeynavControlledExample,
@@ -12,6 +12,7 @@ import {
   useKeynavTypeaheadCoreExample,
 } from './example';
 import {
+  CodeBlock,
   Callout,
   DocHero,
   Fact,
@@ -32,7 +33,7 @@ import { docs } from '../../../../.storybook/content/docs';
 
 Pass the ids of your items in document order. Spread `containerProps` on the element that wraps them and `getItemProps(id)` on each item.
 
-<Source code={useKeynavListExample} language='tsx' />
+<CodeBlock code={useKeynavListExample} language='tsx' />
 
 ## Options
 
@@ -56,7 +57,7 @@ Pass the ids of your items in document order. Spread `containerProps` on the ele
 | `selectionFollowsFocus`, `selectedIds`, `defaultSelectedIds`, `onSelectedIdsChange` | See below.                                                                                                                                                                                                          |
 | `selectionHandler`                                                                  | The selection code, `createSelection` from `@wrenkit/keynav/selection`. `useKeynav` passes it for you, so you only set it to use your own. `createKeynav` from the core has no selection until you pass it.         |
 
-<Source code={useKeynavGridExample} language='tsx' />
+<CodeBlock code={useKeynavGridExample} language='tsx' />
 
 <LayoutDiagramGrid label={docs.layoutsLabel} diagrams={docs.layouts} />
 
@@ -89,7 +90,7 @@ The neighbor picking ships in its own entry, `@wrenkit/keynav/spatial`, so apps 
 
 - Boxes are measured when a key is pressed, never during render, and cached until the container resizes or the items change.
 
-<Source code={useKeynavSpatialExample} language='tsx' />
+<CodeBlock code={useKeynavSpatialExample} language='tsx' />
 
 ### Typeahead
 
@@ -116,7 +117,7 @@ Typing a letter moves focus to the next item whose name starts with it, and typi
 
 **Where the code lives.** Typeahead ships in its own entry, `@wrenkit/keynav/typeahead`, so the core stays small. `useKeynav` from `@wrenkit/keynav` includes it and turns it on by default, so React users do nothing. `typeahead: false` turns it off at run time, but the code is still in the `@wrenkit/keynav` bundle; to leave it out of your bundle, build on `@wrenkit/keynav/core` instead. With `createKeynav` you opt in by passing `createTypeahead` as `typeaheadHandler`; without it no key is treated as typeahead, whatever `typeahead` says.
 
-<Source code={useKeynavTypeaheadCoreExample} language='ts' />
+<CodeBlock code={useKeynavTypeaheadCoreExample} language='ts' />
 
 ### Key predicates
 
@@ -131,7 +132,7 @@ Typing a letter moves focus to the next item whose name starts with it, and typi
 
 `isToggleModifier` and `isSelectAllKey` read the platform from `navigator` when they are called, never when the module loads, so they are safe to import on the server. Pass `isMac` as the second argument to decide the platform yourself.
 
-<Source code={useKeynavKeysExample} language='tsx' />
+<CodeBlock code={useKeynavKeysExample} language='tsx' />
 
 ### Item keys
 
@@ -226,17 +227,17 @@ With `selectionFollowsFocus` on, the keys above still decide for key presses, an
 
 With controlled focus, `useKeynav` applies the selection keys on the key press, before the parent decides where focus goes. In your own host, call `handleSelectionKey` on the core controller the same way.
 
-<Source code={useKeynavSelectionExample} language='tsx' />
+<CodeBlock code={useKeynavSelectionExample} language='tsx' />
 
 **Where the code lives.** Selection ships in its own entry, `@wrenkit/keynav/selection`, so the core stays small. `useKeynav` from `@wrenkit/keynav` includes it, so React users do nothing; with `selection` left unset or none it is never used, but its code is still in the `@wrenkit/keynav` bundle. To leave it out, build on `@wrenkit/keynav/core`. With `createKeynav` you opt in by passing `createSelection` as `selectionHandler`; without it nothing can be selected, whatever `selection` says: `selectedIds` stays empty and `select`, `selectAll` and `clearSelection` do nothing. The handler is called once when the controller is created; if you change it later, the current selection moves to the new one, and removing it drops the selection.
 
-<Source code={useKeynavSelectionCoreExample} language='ts' />
+<CodeBlock code={useKeynavSelectionCoreExample} language='ts' />
 
 ### Controlled focus
 
 Pass `focusedId` to own the focused item yourself. A key press then calls `onFocusedIdChange` with the id focus should move to, and focus only moves once you pass that id back.
 
-<Source code={useKeynavControlledExample} language='tsx' />
+<CodeBlock code={useKeynavControlledExample} language='tsx' />
 
 ## Accessibility
 
@@ -314,4 +315,4 @@ A server component can render that client component and pass it serializable pro
 
 The navigation logic lives in `@wrenkit/keynav/core`, which has no React dependency and no `use client` directive. `useKeynav` is a thin adapter over it, so the same behavior works in any framework.
 
-<Source code={useKeynavCoreExample} language='ts' />
+<CodeBlock code={useKeynavCoreExample} language='ts' />

@@ -9,3 +9,4 @@ export { SizeChart } from './SizeChart';
 export { StatGrid } from './StatGrid';
 export { StatusBadge } from './StatusBadge';
 export { Fact, FactGrid } from './FactGrid';
+export { CodeBlock, DocsCode, DocsPre } from './CodeBlock';

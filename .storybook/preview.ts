@@ -1,7 +1,9 @@
 import type { Preview } from '@storybook/react-vite';
 import { checkAxeViolations, runAxe } from '../src/test/axeReport';
 import { withKeyLegend } from './decorators/KeyLegend';
-import { keynavTheme } from './theme';
+import { withStoryLandmarks } from './decorators/StoryLandmarks';
+import { DocsCode, DocsPre } from './components';
+import { ThemedDocsContainer, withThemeMode } from './previewTheme';
 import './preview.css';
 import './components/shared.css';
 import './components/components.css';
@@ -32,9 +34,16 @@ const STORY_ORDER: (string | string[])[] = [
 const preview: Preview = {
   parameters: {
     options: { storySort: { order: STORY_ORDER } },
-    docs: { theme: keynavTheme },
+    docs: {
+      container: ThemedDocsContainer,
+      components: { code: DocsCode, pre: DocsPre },
+    },
   },
-  decorators: [withKeyLegend],
+  // Declares the toolbar's color mode, so Storybook keeps it and passes it to the preview.
+  globalTypes: {
+    colorMode: { description: 'Dark or light theme' },
+  },
+  decorators: [withThemeMode, withStoryLandmarks, withKeyLegend],
   afterEach: async ({ id }) => {
     if (import.meta.env.VITEST_STORYBOOK !== STANDALONE_RUN) return;
     checkAxeViolations(id, await runAxe(), (message) => console.warn(message));

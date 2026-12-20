@@ -1,0 +1,88 @@
+{
+  "generatedAt": "2026-12-20T21:09:37.837Z",
+  "command": "npm run reports:storybook",
+  "environment": {
+    "node": "v24.24.0",
+    "platform": "linux x64",
+    "cpu": "Intel(R) Xeon(R) Processor"
+  },
+  "suites": [
+    {
+      "name": "Unit and integration (Vitest)",
+      "command": "npm test",
+      "runner": "vitest",
+      "total": 2042,
+      "passed": 2042,
+      "failed": 0,
+      "skipped": 0,
+      "files": 65,
+      "projects": {
+        "server": 43,
+        "dom": 1999
+      }
+    },
+    {
+      "name": "Package output (dist smoke)",
+      "command": "npm run smoke:dist",
+      "runner": "node --test",
+      "total": 78,
+      "passed": 78,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "Deployment workflow",
+      "command": "npm run check:deploy",
+      "runner": "node --test",
+      "total": 35,
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "Release workflow and changesets",
+      "command": "npm run check:release",
+      "runner": "node --test",
+      "total": 42,
+      "passed": 42,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "End to end, chromium (Playwright)",
+      "command": "npm run test:e2e -- --project=chromium",
+      "runner": "playwright",
+      "total": 43,
+      "passed": 43,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "End to end, firefox (Playwright)",
+      "command": "npm run test:e2e -- --project=firefox",
+      "runner": "playwright",
+      "total": 43,
+      "passed": 43,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "End to end, webkit (Playwright)",
+      "command": "npm run test:e2e -- --project=webkit",
+      "runner": "playwright",
+      "total": 43,
+      "passed": 43,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "Story axe checks (Storybook + axe)",
+      "command": "npm run test:a11y",
+      "runner": "vitest browser, chromium",
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "generatedAt": "2026-12-20T20:52:03.546Z",
+  "command": "npm run size (size-limit --json)",
+  "measure": "minified + gzipped ESM, without the react and react-dom peer dependencies",
+  "runtimeDependencies": 0,
+  "paths": [
+    {
+      "exportPath": "@wrenkit/keynav/core",
+      "name": "core (@wrenkit/keynav/core)",
+      "size": 3792,
+      "limit": 3850,
+      "passed": true
+    },
+    {
+      "exportPath": "@wrenkit/keynav",
+      "name": "root: React adapter + core (@wrenkit/keynav)",
+      "size": 5909,
+      "limit": 6000,
+      "passed": true
+    },
+    {
+      "exportPath": "@wrenkit/keynav/keys",
+      "name": "keys (@wrenkit/keynav/keys)",
+      "size": 447,
+      "limit": 1000,
+      "passed": true
+    },
+    {
+      "exportPath": "@wrenkit/keynav/spatial",
+      "name": "spatial (@wrenkit/keynav/spatial)",
+      "size": 1135,
+      "limit": 1300,
+      "passed": true
+    },
+    {
+      "exportPath": "@wrenkit/keynav/typeahead",
+      "name": "typeahead (@wrenkit/keynav/typeahead)",
+      "size": 502,
+      "limit": 550,
+      "passed": true
+    },
+    {
+      "exportPath": "@wrenkit/keynav/selection",
+      "name": "selection (@wrenkit/keynav/selection)",
+      "size": 872,
+      "limit": 1200,
+      "passed": true
+    },
+    {
+      "exportPath": "@wrenkit/keynav/trap",
+      "name": "trap (@wrenkit/keynav/trap)",
+      "size": 940,
+      "limit": 1000,
+      "passed": true
+    },
+    {
+      "exportPath": "@wrenkit/keynav/use-focus-trap",
+      "name": "use-focus-trap (@wrenkit/keynav/use-focus-trap)",
+      "size": 1213,
+      "limit": 1250,
+      "passed": true
+    }
+  ]
+}

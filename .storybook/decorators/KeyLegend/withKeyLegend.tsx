@@ -9,11 +9,12 @@ const { heading, keyColumn, behaviorColumn, alternativeSeparator } = keyLegendCo
  * Puts the key legend under a story. It reads the story's title and args on every render, so the
  * legend changes with the Controls panel: pick another layout and the keys change with it.
  */
-export const withKeyLegend: Decorator = (Story, { title, args }) => (
+export const withKeyLegend: Decorator = (Story, { title, name, args }) => (
   <>
     <Story />
     <KeyLegend
       heading={heading}
+      storyName={name}
       keyColumn={keyColumn}
       behaviorColumn={behaviorColumn}
       alternativeSeparator={alternativeSeparator}

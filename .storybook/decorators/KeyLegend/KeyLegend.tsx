@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import type { KeyLegendProps } from './types';
+import { LEGEND_NAME_SEPARATOR } from './constants';
 
 /**
  * A table of keys per group, under a heading. It only shows what it is given: which groups, and
@@ -8,6 +9,7 @@ import type { KeyLegendProps } from './types';
  */
 export function KeyLegend({
   heading,
+  storyName,
   keyColumn,
   behaviorColumn,
   alternativeSeparator,
@@ -16,8 +18,13 @@ export function KeyLegend({
   if (groups.length === 0) return null;
 
   return (
-    <section className='key-legend' aria-label={heading}>
-      <h3 className='key-legend__heading'>{heading}</h3>
+    <section
+      className='key-legend'
+      aria-label={
+        storyName ? `${heading}${LEGEND_NAME_SEPARATOR}${storyName}` : heading
+      }
+    >
+      <h2 className='key-legend__heading'>{heading}</h2>
       {groups.map(({ title, rows }) => (
         <table key={title} className='key-legend__table'>
           <caption className='key-legend__title'>{title}</caption>

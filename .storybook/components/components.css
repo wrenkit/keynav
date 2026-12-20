@@ -6,11 +6,7 @@
   padding: 2rem 2.25rem;
   border: 1px solid var(--doc-border);
   border-radius: 16px;
-  background: linear-gradient(
-    135deg,
-    var(--doc-surface-tint) 0%,
-    var(--doc-surface) 70%
-  );
+  background: var(--doc-surface);
 }
 
 .sbdocs.sbdocs-content .doc-hero__eyebrow {
@@ -53,7 +49,7 @@
 
 .sbdocs.sbdocs-content a.doc-button--primary {
   background: var(--doc-accent);
-  color: #ffffff;
+  color: var(--doc-accent-contrast);
 }
 
 .sbdocs.sbdocs-content a.doc-button:hover {
@@ -126,7 +122,7 @@
 .sbdocs.sbdocs-content .doc-card:hover,
 .sbdocs.sbdocs-content .doc-card:focus-within {
   border-color: var(--doc-accent);
-  box-shadow: 0 2px 10px rgb(29 78 216 / 12%);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 25%);
 }
 
 .doc-card__tag {
@@ -292,20 +288,20 @@
 
 .doc-badge--react,
 .doc-badge--info {
-  border-color: #bfd3fb;
+  border-color: var(--doc-info-border);
   background: var(--doc-info-tint);
   color: var(--doc-accent-ink);
 }
 
 .doc-badge--plain,
 .doc-badge--success {
-  border-color: #b7e0c6;
+  border-color: var(--doc-success-border);
   background: var(--doc-success-tint);
-  color: #14532d;
+  color: var(--doc-success);
 }
 
 .doc-badge--warning {
-  border-color: #f0d3a3;
+  border-color: var(--doc-warning-border);
   background: var(--doc-warning-tint);
   color: var(--doc-warning);
 }
@@ -340,13 +336,13 @@
 }
 
 .doc-layout__box {
-  fill: #ffffff;
+  fill: var(--doc-diagram-fill);
   stroke: var(--doc-border-strong);
   stroke-width: 1.5;
 }
 
 .doc-layout__box--start {
-  fill: #dbe7ff;
+  fill: var(--doc-diagram-start);
   stroke: var(--doc-accent);
   stroke-width: 2;
 }
@@ -377,21 +373,21 @@
 .doc-callout {
   margin: 1.25rem 0;
   padding: 0.85rem 1.1rem;
-  border: 1px solid #bfd3fb;
+  border: 1px solid var(--doc-info-border);
   border-inline-start: 4px solid var(--doc-accent);
   border-radius: var(--doc-radius);
   background: var(--doc-info-tint);
 }
 
 .doc-callout--tip {
-  border-color: #b7e0c6;
+  border-color: var(--doc-success-border);
   border-inline-start-color: var(--doc-success);
   background: var(--doc-success-tint);
 }
 
 .doc-callout--warning {
-  border-color: #f0d3a3;
-  border-inline-start-color: #d97706;
+  border-color: var(--doc-warning-border);
+  border-inline-start-color: var(--doc-warning-bar);
   background: var(--doc-warning-tint);
 }
 
@@ -434,7 +430,7 @@
   height: 1.8rem;
   border-radius: 999px;
   background: var(--doc-accent);
-  color: #ffffff;
+  color: var(--doc-accent-contrast);
   font-weight: 700;
 }
 
@@ -534,4 +530,124 @@
 
 .doc-layout__arrowhead {
   fill: var(--doc-accent-ink);
+}
+
+/* Code blocks: one container, a header bar with the language and the copy button */
+.doc-code {
+  margin: 1.25rem 0 1.75rem;
+  overflow: hidden;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius);
+  background: var(--doc-surface);
+}
+
+.doc-code__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0.6rem 0.4rem 1rem;
+  border-bottom: 1px solid var(--doc-border);
+  background: var(--doc-surface-muted);
+}
+
+.doc-code__language {
+  color: var(--doc-ink-muted);
+  font-family: var(--doc-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sbdocs.sbdocs-content button.doc-code__copy {
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--doc-border-strong);
+  border-radius: var(--doc-radius-sm);
+  background: var(--doc-surface);
+  color: var(--doc-ink);
+  font-family: var(--doc-font);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sbdocs.sbdocs-content button.doc-code__copy:hover {
+  border-color: var(--doc-accent);
+  color: var(--doc-accent-ink);
+}
+
+.sbdocs.sbdocs-content button.doc-code__copy:focus-visible {
+  outline: 2px solid var(--doc-accent);
+  outline-offset: 2px;
+}
+
+/* Storybook's source block inside: no border, no margin, no shadow, and no copy tab of its own */
+.sbdocs.sbdocs-content .doc-code__body .docblock-source {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--doc-surface);
+}
+
+.sbdocs.sbdocs-content .doc-code__body pre.prismjs {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 0;
+  background: transparent;
+}
+
+/* Terminal */
+.doc-code--terminal {
+  border-color: #2c313a;
+  background: var(--doc-terminal-bg);
+}
+
+.doc-code--terminal .doc-code__bar {
+  border-bottom-color: #2c313a;
+  background: var(--doc-terminal-bar);
+}
+
+.doc-code--terminal .doc-code__language {
+  color: #a3aab5;
+}
+
+.sbdocs.sbdocs-content .doc-code--terminal button.doc-code__copy {
+  border-color: #4a515c;
+  background: #1c2026;
+  color: #eceef0;
+}
+
+.sbdocs.sbdocs-content .doc-code--terminal button.doc-code__copy:hover {
+  border-color: #e5993e;
+  color: #f0ab54;
+}
+
+.sbdocs.sbdocs-content pre.doc-code__terminal {
+  margin: 0;
+  padding: 0.9rem 1.1rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--doc-terminal-bg);
+  color: var(--doc-terminal-ink);
+  font-family: var(--doc-mono);
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.doc-code__line {
+  display: block;
+}
+
+.doc-code__prompt {
+  display: inline-block;
+  width: 1.4em;
+  color: #e5993e;
+  user-select: none;
+}
+
+/* Storybook still draws its own copy tab inside the source block; the header bar has ours. */
+.sbdocs.sbdocs-content .doc-code__body .docblock-source button {
+  display: none;
 }
