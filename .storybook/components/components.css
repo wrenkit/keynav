@@ -449,7 +449,36 @@
 
 /* Keycaps */
 .doc-keycaps {
-  white-space: nowrap;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.doc-keycap__glyph + .doc-keycap__text {
+  margin-inline-start: 0.3em;
+}
+
+.doc-keycap__glyph {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI Symbol',
+    'Apple Symbols',
+    'Noto Sans Symbols',
+    'Noto Sans Symbols 2',
+    'DejaVu Sans',
+    sans-serif;
+  font-size: 1.05em;
+}
+
+.doc-keycaps__joiner {
+  margin-inline: 0.25rem;
+  color: var(--doc-ink-muted, inherit);
+}
+
+.doc-keycaps__suffix {
+  margin-inline-start: 0.35rem;
 }
 
 .doc-keycaps__plus {

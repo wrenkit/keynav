@@ -1,13 +1,15 @@
 import { Fragment } from 'react';
+import { Keycap } from '@reports/components/Keycap';
 import type { KeyLegendProps } from './types';
 import { LEGEND_NAME_SEPARATOR } from './constants';
 
 /**
  * A card of keys above a demo: a header bar with the heading and a short subtitle, then one
- * titled section per group, each a list of rows with the key caps on one side and what they do on
- * the other. It only shows what it is given: which groups, and every word, come from the key
- * legend content. Nothing in it can take focus, so it never adds a stop to the tab order of the
- * demo it sits above.
+ * titled section per group, each group a full-width row of its own, with a list of rows of key
+ * caps on one side and what they do on the other. Each key or combination is drawn by Keycap,
+ * with key symbols and both platforms where a modifier differs. It only shows what it is given:
+ * which groups, and every word, come from the key legend content. Nothing in it can take focus,
+ * so it never adds a stop to the tab order of the demo it sits above.
  */
 export function KeyLegend({
   heading,
@@ -44,7 +46,7 @@ export function KeyLegend({
                             {alternativeSeparator}
                           </span>
                         )}
-                        <kbd className='key-legend__key'>{key}</kbd>
+                        <Keycap keys={key} />
                       </Fragment>
                     ))}
                   </span>

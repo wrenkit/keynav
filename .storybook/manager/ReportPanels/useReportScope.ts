@@ -17,8 +17,3 @@ export function useReportScope(): ReportScopeState {
   const [showAll, setShowAll] = useState(false);
   return { scope, showAll: showAll || scope === undefined, setShowAll };
 }
-
-/** Whether a test case belongs to a scope: its file starts with one of the scope's prefixes. */
-export function matchesScope(file: string, scope: ReportScope): boolean {
-  return scope.testFiles.some((prefix) => file.startsWith(prefix));
-}

@@ -61,17 +61,48 @@ describe('KeyLegend', () => {
     expect(within(rows[1]).getByText('Moves to the start.')).toBeInTheDocument();
   });
 
+  it('draws each key as keycaps with its symbol, and names it for screen readers', () => {
+    render(<KeyLegend {...LABELS} groups={GROUPS} />);
+    const [first] = within(
+      screen.getByRole('region', { name: 'First group' }),
+    ).getAllByRole('listitem');
+    expect(
+      within(first)
+        .getAllByRole('img')
+        .map((combo) => combo.getAttribute('aria-label')),
+    ).toEqual(['Down arrow', 'Right arrow']);
+    expect(
+      [...first.querySelectorAll('.doc-keycap__glyph')].map(
+        (glyph) => glyph.textContent,
+      ),
+    ).toEqual(['\u2193', '\u2192']);
+  });
+
+  it('draws a combination as separate keycaps, with both platforms where a modifier differs', () => {
+    render(<KeyLegend {...LABELS} groups={GROUPS} />);
+    const [single] = within(
+      screen.getByRole('region', { name: 'Second group' }),
+    ).getAllByRole('listitem');
+    expect([...single.querySelectorAll('kbd')].map((kbd) => kbd.textContent)).toEqual([
+      '\u2318Cmd',
+      'Ctrl',
+      'A',
+    ]);
+    expect(within(single).getByRole('img')).toHaveAccessibleName(
+      'Command on macOS or Control on Windows and Linux + A',
+    );
+  });
+
   it('shows each key as a key cap and puts the separator between alternatives only', () => {
     render(<KeyLegend {...LABELS} groups={GROUPS} />);
     const [first] = within(
       screen.getByRole('region', { name: 'First group' }),
     ).getAllByRole('listitem');
     const keys = first.querySelector('.key-legend__keys') as HTMLElement;
-    expect([...keys.querySelectorAll('kbd')].map((kbd) => kbd.textContent)).toEqual([
-      'Down',
-      'Right',
-    ]);
-    expect(keys.textContent).toBe(`Down${LABELS.alternativeSeparator}Right`);
+    expect(
+      [...keys.querySelectorAll('[data-keys]')].map((c) => c.getAttribute('data-keys')),
+    ).toEqual(['Down', 'Right']);
+    expect(keys.textContent).toBe(`\u2193${LABELS.alternativeSeparator}\u2192`);
 
     const [single] = within(
       screen.getByRole('region', { name: 'Second group' }),

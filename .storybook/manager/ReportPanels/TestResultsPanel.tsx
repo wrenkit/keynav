@@ -10,19 +10,11 @@ import './ReportPanels.css';
 const report = tests as TestsReport;
 const text = reportPanelContent.testResults;
 const PASSED = 'passed';
-const AXE_RUNNER = 'axe';
 const MS_PER_SECOND = 1000;
 
 /** Whether a recorded case covers the scope of the open story. */
-function coversScope(
-  testCase: TestCase,
-  testFiles: string[],
-  axeStories: string[],
-): boolean {
-  if (testCase.r === AXE_RUNNER) {
-    return axeStories.includes(`${testCase.f}#${testCase.t}`);
-  }
-  return testFiles.some((prefix) => testCase.f.startsWith(prefix));
+function coversScope(testCase: TestCase, scopeId: string): boolean {
+  return testCase.k.includes(scopeId);
 }
 
 /** A duration in milliseconds: `2.40 ms` under a second, otherwise `1.06 s`. */
@@ -47,9 +39,7 @@ export function TestResultsPanel({ active }: ReportPanelProps) {
   const cases =
     showAll || !scope
       ? report.cases
-      : report.cases.filter((testCase) =>
-          coversScope(testCase, scope.testFiles, scope.axeStories),
-        );
+      : report.cases.filter((testCase) => coversScope(testCase, scope.id));
   const passed = cases.filter(({ st }) => st === PASSED).length;
   const duration = cases.reduce((sum, { d }) => sum + d, 0);
   const allPassed = cases.length > 0 && passed === cases.length;
@@ -99,9 +89,7 @@ export function TestResultsPanel({ active }: ReportPanelProps) {
           </thead>
           <tbody>
             {cases.map((testCase, index) => (
-              <tr
-                key={`${testCase.r}|${testCase.f}|${testCase.s}|${testCase.t}|${index}`}
-              >
+              <tr key={`${testCase.r}|${testCase.s}|${testCase.t}|${index}`}>
                 <td>
                   <span className={`kn-report__pill ${statusClass(testCase.st)}`}>
                     {text.statusLabels[testCase.st] ?? testCase.st}
@@ -109,9 +97,6 @@ export function TestResultsPanel({ active }: ReportPanelProps) {
                 </td>
                 <th scope='row'>{testCase.t}</th>
                 <td className='kn-report__suite'>{testCase.s}</td>
-                <td>
-                  <code>{testCase.f}</code>
-                </td>
                 <td>{testCase.r}</td>
                 <td className='kn-report__num'>{formatMs(testCase.d)}</td>
               </tr>

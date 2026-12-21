@@ -35,7 +35,7 @@ export const reportPanelContent = {
       total: number | string,
       duration: string,
     ) => `${passed} / ${total} passed · ${duration} total`,
-    caseColumns: ['Status', 'Test case', 'Suite', 'File', 'Runner', 'Duration'],
+    caseColumns: ['Status', 'Test case', 'Suite', 'Runner', 'Duration'],
     statusLabels: {
       passed: 'Pass',
       failed: 'Fail',

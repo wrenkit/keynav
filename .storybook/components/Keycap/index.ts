@@ -1,2 +1,3 @@
 export { Keycap } from './Keycap';
-export type { KeycapProps } from './types';
+export { parseKeyCombo, speakKeyCombo } from './utils';
+export type { KeycapProps, KeyCombo, KeyFace, KeyStep } from './types';

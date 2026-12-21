@@ -178,7 +178,7 @@
 
 .key-legend {
   box-sizing: border-box;
-  max-width: 56rem;
+  width: 100%;
   overflow: hidden;
   border: 1px solid var(--demo-border);
   border-radius: 0.75rem;
@@ -211,7 +211,7 @@
 
 .key-legend__groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   padding: 0.875rem 1rem 1rem;
 }
@@ -256,18 +256,17 @@
   align-items: center;
 }
 
-.key-legend__key {
-  display: inline-block;
-  padding: 0.0625rem 0.4375rem;
-  border: 1px solid var(--demo-border-strong);
-  border-bottom-width: 2px;
-  border-radius: 0.3125rem;
+/* Keycaps in the legend take the demo's colors; the docs pages give them their own. */
+.key-legend .doc-keycap {
+  border-color: var(--demo-border-strong);
   background: var(--demo-surface);
   color: var(--demo-ink);
-  font-family: ui-monospace, monospace;
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  white-space: nowrap;
+}
+
+.key-legend .doc-keycaps__plus,
+.key-legend .doc-keycaps__joiner,
+.key-legend .doc-keycaps__suffix {
+  color: var(--demo-ink-muted);
 }
 
 .key-legend__separator {

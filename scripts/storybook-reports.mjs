@@ -15,6 +15,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { cpus } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { publishCase } from './report-scope-cases.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPORTS = resolve(ROOT, '.storybook/manager/reports');
@@ -297,7 +298,7 @@ async function tests() {
         command: 'npm run reports:storybook',
         environment: environment(),
         suites,
-        cases,
+        cases: cases.map(publishCase),
       },
       null,
       2,

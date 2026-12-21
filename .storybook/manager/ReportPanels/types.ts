@@ -76,8 +76,8 @@ export interface ReportPanelProps {
 
 /** One test case in `tests.json`, with compact keys written by the report script. */
 export interface TestCase {
-  /** File, relative to the repository root. */
-  f: string;
+  /** The ids of the report scopes this case covers. Its repository file path is not published. */
+  k: string[];
   /** Suite, the chain of describe titles. */
   s: string;
   /** Test title. */
