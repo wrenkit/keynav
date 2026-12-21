@@ -9,18 +9,13 @@ import {
   TRAP_STORY_ID,
 } from './constants';
 import { keyLegendContent } from './content';
-import {
-  getLayoutControl,
-  getLegendTables,
-  openDocsPage,
-  readLegendTitles,
-} from './utils';
+import { chooseLayout, getLegendRows, openDocsPage, readLegendTitles } from './utils';
 
 const { layouts, typeahead, selection, item, editing, focusTrap } = keyLegendContent;
 
 const titleOf = ({ title }: { title: string }) => title;
 
-test.describe('key legend: the keys of the layout under each demo', () => {
+test.describe('key legend: the keys of the playground, in a card above it', () => {
   for (const layout of Object.values(KeynavLayout)) {
     test(`the ${layout} layout shows its own keys, then typeahead and the item keys`, async ({
       page,
@@ -30,9 +25,7 @@ test.describe('key legend: the keys of the layout under each demo', () => {
         [layouts[layout], typeahead, item].map(titleOf),
       );
       for (const { keys, behavior } of layouts[layout].rows) {
-        const row = getLegendTables(page)
-          .getByRole('row')
-          .filter({ hasText: behavior });
+        const row = getLegendRows(page).filter({ hasText: behavior });
         await expect(row, behavior).toHaveCount(1);
         for (const key of keys)
           await expect(row.locator('kbd', { hasText: key })).toBeVisible();
@@ -42,7 +35,10 @@ test.describe('key legend: the keys of the layout under each demo', () => {
 
   test('the legend is named, and nothing in it can take focus', async ({ page }) => {
     await openStory(page, PLAYGROUND_STORY_ID);
-    const region = page.getByRole('region', { name: keyLegendContent.heading });
+    const region = page.locator('.key-legend');
+    await expect(
+      region.getByRole('heading', { level: 2, name: keyLegendContent.heading }),
+    ).toBeVisible();
     await expect(region).toBeVisible();
     await expect(
       region.locator('a, button, input, select, textarea, [tabindex]'),
@@ -111,7 +107,7 @@ test.describe('key legend: the keys of the layout under each demo', () => {
       KeynavLayout.Horizontal,
       KeynavLayout.Spatial,
     ]) {
-      await getLayoutControl(page).selectOption(layout);
+      await chooseLayout(page, layout);
       await expect
         .poll(async () => (await readLegendTitles(page))[0], { message: layout })
         .toBe(layouts[layout].title);
@@ -121,4 +117,54 @@ test.describe('key legend: the keys of the layout under each demo', () => {
       'the page was reloaded',
     ).toBe(true);
   });
+});
+
+test.describe('key legend: above each playground, with only the keys that playground uses', () => {
+  const { layouts, typeahead, selection, item, editing, focusTrap } = keyLegendContent;
+  const scoped: [string, string[]][] = [
+    ['react-usekeynav--vertical-list', [layouts[KeynavLayout.Vertical].title]],
+    ['react-usekeynav--horizontal-toolbar', [layouts[KeynavLayout.Horizontal].title]],
+    ['react-usekeynav--grid', [layouts[KeynavLayout.Grid].title]],
+    [
+      'react-usekeynav--typeahead',
+      [layouts[KeynavLayout.Vertical], typeahead].map(titleOf),
+    ],
+    [
+      'react-usekeynav--selection',
+      [layouts[KeynavLayout.Vertical], selection.replace].map(titleOf),
+    ],
+    [
+      'react-usekeynav--editing',
+      [layouts[KeynavLayout.Vertical], item, editing].map(titleOf),
+    ],
+    ['react-usekeynav--dynamic-items-story', [layouts[KeynavLayout.Vertical].title]],
+    ['react-usefocustrap--nested-dialogs-story', [focusTrap.title]],
+    ['core-createkeynav--vanilla-list', [layouts[KeynavLayout.Vertical].title]],
+    ['core-createkeynav--vanilla-grid', [layouts[KeynavLayout.Grid].title]],
+    ['core-createkeynav--vanilla-spatial', [layouts[KeynavLayout.Spatial].title]],
+    [
+      'core-createkeynav--vanilla-selection-and-typeahead',
+      [layouts[KeynavLayout.Vertical], typeahead, selection.replace].map(titleOf),
+    ],
+    ['core-createfocustrap--vanilla-dialog-trap', [focusTrap.title]],
+  ];
+
+  for (const [storyId, titles] of scoped) {
+    test(`${storyId} shows only its own key groups`, async ({ page }) => {
+      await openStory(page, storyId);
+      expect(await readLegendTitles(page)).toEqual(titles);
+    });
+
+    test(`${storyId} puts the legend card above the demo`, async ({ page }) => {
+      await openStory(page, storyId);
+      const legendBox = await page.locator('.key-legend').boundingBox();
+      const demoBox = await page
+        .locator('.keynav-playground, .focus-trap-demo')
+        .first()
+        .boundingBox();
+      expect(legendBox).not.toBeNull();
+      expect(demoBox).not.toBeNull();
+      expect(legendBox!.y + legendBox!.height).toBeLessThanOrEqual(demoBox!.y + 1);
+    });
+  }
 });

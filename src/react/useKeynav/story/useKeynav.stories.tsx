@@ -1,8 +1,10 @@
+import { REPORT_SCOPES } from '@reports/reportScope';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, userEvent } from 'storybook/test';
 import { playgroundContent } from '@content/playground';
-import type { PlaygroundDemoContent } from '@content/playground';
+import { KEYNAV_EVENT_ARGS, KEYNAV_EVENT_ARG_TYPES } from './storyEvents';
+import type { KeynavEvents } from './storyEvents';
 import { KeynavLayout, KeynavSelection, SelectionModel } from '@core/enums';
 import { getSpatialTargetId } from '@spatial';
 import type { UseKeynavOptions } from '../types';
@@ -11,15 +13,6 @@ import { useKeynav } from '../useKeynav';
 const { controls, ...demo } = playgroundContent;
 
 function KeynavDemo({
-  items,
-  tiles,
-  toolbarLabel,
-  gridLabel,
-  masonryLabel,
-  focusedReadout,
-  selectedReadout,
-  actionsLog,
-  editField,
   layout = KeynavLayout.Vertical,
   columns = 1,
   rtl,
@@ -28,15 +21,35 @@ function KeynavDemo({
   selection = KeynavSelection.None,
   selectionModel = SelectionModel.Replace,
   editing = false,
-}: PlaygroundDemoContent &
-  Pick<
-    UseKeynavOptions,
-    'layout' | 'columns' | 'wrap' | 'rtl' | 'typeahead' | 'selection' | 'selectionModel'
-  > & { editing?: boolean }) {
+  onFocusedIdChange,
+  onSelectedIdsChange,
+  onActivate,
+  onRename,
+  onMenu,
+}: Pick<
+  UseKeynavOptions,
+  'layout' | 'columns' | 'wrap' | 'rtl' | 'typeahead' | 'selection' | 'selectionModel'
+> &
+  KeynavEvents & { editing?: boolean }) {
+  const {
+    items,
+    tiles,
+    toolbarLabel,
+    gridLabel,
+    masonryLabel,
+    focusedReadout,
+    selectedReadout,
+    actionsLog,
+    editField,
+  } = demo;
   const masonry = layout === KeynavLayout.Spatial;
   const [lastAction, setLastAction] = useState<string | null>(null);
-  const logAction = (name: keyof typeof actionsLog.labels) => (id: string) =>
-    setLastAction(`${actionsLog.labels[name]}: ${id}`);
+  const logAction =
+    (name: keyof typeof actionsLog.labels, handler?: (id: string) => void) =>
+    (id: string) => {
+      handler?.(id);
+      setLastAction(`${actionsLog.labels[name]}: ${id}`);
+    };
   const { containerProps, getItemProps, focusedId, selectedIds } = useKeynav({
     ids: (masonry ? tiles : items).map((item) => item.id),
     layout,
@@ -48,9 +61,11 @@ function KeynavDemo({
     selection,
     selectionModel,
     spatialHandler: getSpatialTargetId,
-    onActivate: logAction('onActivate'),
-    onRename: logAction('onRename'),
-    onMenu: logAction('onMenu'),
+    onActivate: logAction('onActivate', onActivate),
+    onRename: logAction('onRename', onRename),
+    onMenu: logAction('onMenu', onMenu),
+    onFocusedIdChange,
+    onSelectedIdsChange,
   });
   const dir = rtl ? 'rtl' : 'ltr';
   // `aria-selected` is not valid on a toolbar's buttons, so a selectable list is a listbox.
@@ -166,37 +181,62 @@ function KeynavDemo({
 }
 
 const meta = {
+  parameters: { reportScope: REPORT_SCOPES.keynavPlayground },
   title: 'React/useKeynav',
   component: KeynavDemo,
   argTypes: {
     layout: {
       description: controls.layout,
-      control: 'select',
+      control: 'inline-radio',
       options: [
         KeynavLayout.Vertical,
         KeynavLayout.Horizontal,
         KeynavLayout.Grid,
         KeynavLayout.Spatial,
       ],
+      table: { category: 'Options', defaultValue: { summary: 'vertical' } },
     },
-    wrap: { description: controls.wrap, control: 'boolean' },
-    rtl: { description: controls.rtl, control: 'boolean' },
-    columns: { description: controls.columns, control: { type: 'number', min: 1 } },
+    wrap: {
+      description: controls.wrap,
+      control: 'boolean',
+      table: { category: 'Options', defaultValue: { summary: 'false' } },
+    },
+    rtl: {
+      description: controls.rtl,
+      control: 'boolean',
+      table: { category: 'Options', defaultValue: { summary: 'false' } },
+    },
+    columns: {
+      description: controls.columns,
+      control: { type: 'number', min: 1, max: 12 },
+      table: { category: 'Options', defaultValue: { summary: '4' } },
+    },
     selection: {
       description: controls.selection,
-      control: 'select',
+      control: 'inline-radio',
       options: [KeynavSelection.None, KeynavSelection.Single, KeynavSelection.Multiple],
+      table: { category: 'Options', defaultValue: { summary: 'none' } },
     },
     selectionModel: {
       description: controls.selectionModel,
-      control: 'select',
+      control: 'inline-radio',
       options: [SelectionModel.Replace, SelectionModel.Toggle],
+      table: { category: 'Options', defaultValue: { summary: 'replace' } },
     },
-    typeahead: { description: controls.typeahead, control: 'boolean' },
-    editing: { description: controls.editing, control: 'boolean' },
+    typeahead: {
+      description: controls.typeahead,
+      control: 'boolean',
+      table: { category: 'Options', defaultValue: { summary: 'true' } },
+    },
+    editing: {
+      description: controls.editing,
+      control: 'boolean',
+      table: { category: 'Demo', defaultValue: { summary: 'false' } },
+    },
+    ...KEYNAV_EVENT_ARG_TYPES,
   },
   args: {
-    ...demo,
+    ...KEYNAV_EVENT_ARGS,
     layout: KeynavLayout.Vertical,
     wrap: false,
     rtl: false,
@@ -216,24 +256,26 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {
   play: async ({ args, canvas }) => {
     await userEvent.tab();
-    await expect(canvas.getByText(args.items[0].label)).toHaveFocus();
+    await expect(canvas.getByText(demo.items[0].label)).toHaveFocus();
   },
 };
 
 /** The spatial layout on tiles of uneven height: arrows go to the nearest tile on screen. */
 export const Masonry: Story = {
+  parameters: { reportScope: REPORT_SCOPES.masonry },
   args: { layout: KeynavLayout.Spatial },
   play: async ({ args, canvas }) => {
     await userEvent.tab();
-    await expect(canvas.getByText(args.tiles[0].label)).toHaveFocus();
+    await expect(canvas.getByText(demo.tiles[0].label)).toHaveFocus();
   },
 };
 
 /** A text field inside one item: while focus is in it, the collection keys are paused. */
 export const Editing: Story = {
+  parameters: { reportScope: REPORT_SCOPES.editing },
   args: { editing: true },
   play: async ({ args, canvas }) => {
     await userEvent.tab();
-    await expect(canvas.getByText(args.items[0].label)).toHaveFocus();
+    await expect(canvas.getByText(demo.items[0].label)).toHaveFocus();
   },
 };

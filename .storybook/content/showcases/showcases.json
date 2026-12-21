@@ -1,0 +1,140 @@
+{
+  "focusedReadout": { "label": "Focused id", "empty": "none" },
+  "selectedReadout": { "label": "Selected ids", "empty": "none" },
+  "countReadout": { "label": "Selected count" },
+  "typeaheadReadout": { "label": "Typed", "empty": "nothing yet" },
+  "actionsLog": {
+    "label": "Last action",
+    "empty": "none",
+    "labels": {
+      "onActivate": "Activated",
+      "onRename": "Rename requested",
+      "onMenu": "Menu requested"
+    }
+  },
+  "vertical": {
+    "label": "Mail folders",
+    "items": [
+      { "id": "inbox", "label": "Inbox" },
+      { "id": "drafts", "label": "Drafts" },
+      { "id": "sent", "label": "Sent" },
+      { "id": "starred", "label": "Starred" },
+      { "id": "archive", "label": "Archive" },
+      { "id": "spam", "label": "Spam" },
+      { "id": "trash", "label": "Trash" },
+      { "id": "travel", "label": "Travel" }
+    ],
+    "disabledIds": ["spam"]
+  },
+  "toolbar": {
+    "label": "Text formatting",
+    "items": [
+      { "id": "bold", "label": "Bold" },
+      { "id": "italic", "label": "Italic" },
+      { "id": "underline", "label": "Underline" },
+      { "id": "link", "label": "Link" },
+      { "id": "list", "label": "List" },
+      { "id": "quote", "label": "Quote" }
+    ]
+  },
+  "grid": {
+    "label": "Month picker",
+    "columns": 4,
+    "items": [
+      { "id": "jan", "label": "Jan" },
+      { "id": "feb", "label": "Feb" },
+      { "id": "mar", "label": "Mar" },
+      { "id": "apr", "label": "Apr" },
+      { "id": "may", "label": "May" },
+      { "id": "jun", "label": "Jun" },
+      { "id": "jul", "label": "Jul" },
+      { "id": "aug", "label": "Aug" },
+      { "id": "sep", "label": "Sep" },
+      { "id": "oct", "label": "Oct" },
+      { "id": "nov", "label": "Nov" },
+      { "id": "dec", "label": "Dec" },
+      { "id": "q1", "label": "Q1" },
+      { "id": "q2", "label": "Q2" },
+      { "id": "q3", "label": "Q3" },
+      { "id": "q4", "label": "Q4" }
+    ]
+  },
+  "typeahead": {
+    "label": "Fruit list",
+    "items": [
+      { "id": "apple", "label": "Apple" },
+      { "id": "apricot", "label": "Apricot" },
+      { "id": "avocado", "label": "Avocado" },
+      { "id": "banana", "label": "Banana" },
+      { "id": "blueberry", "label": "Blueberry" },
+      { "id": "cherry", "label": "Cherry" },
+      { "id": "coconut", "label": "Coconut" },
+      { "id": "date", "label": "Date" },
+      { "id": "fig", "label": "Fig" },
+      { "id": "grape", "label": "Grape" },
+      { "id": "guava", "label": "Guava" },
+      { "id": "kiwi", "label": "Kiwi" },
+      { "id": "lemon", "label": "Lemon" },
+      { "id": "lime", "label": "Lime" },
+      { "id": "mango", "label": "Mango" },
+      { "id": "melon", "label": "Melon" },
+      { "id": "orange", "label": "Orange" },
+      { "id": "peach", "label": "Peach" },
+      { "id": "pear", "label": "Pear" },
+      { "id": "plum", "label": "Plum" }
+    ]
+  },
+  "selection": {
+    "label": "Selectable files",
+    "items": [
+      { "id": "report", "label": "Report" },
+      { "id": "budget", "label": "Budget" },
+      { "id": "slides", "label": "Slides" },
+      { "id": "notes", "label": "Notes" },
+      { "id": "photo", "label": "Photo" },
+      { "id": "invoice", "label": "Invoice" },
+      { "id": "contract", "label": "Contract" },
+      { "id": "sketch", "label": "Sketch" }
+    ]
+  },
+  "dynamic": {
+    "label": "Editable task list",
+    "addLabel": "Add item",
+    "removeLabel": "Remove focused item",
+    "disableLabel": "Disable focused item",
+    "enableLabel": "Enable all",
+    "newItemPrefix": "Task",
+    "disabledReadout": { "label": "Disabled ids", "empty": "none" },
+    "items": [
+      { "id": "task-1", "label": "Task 1" },
+      { "id": "task-2", "label": "Task 2" },
+      { "id": "task-3", "label": "Task 3" },
+      { "id": "task-4", "label": "Task 4" },
+      { "id": "task-5", "label": "Task 5" }
+    ]
+  },
+  "nested": {
+    "openLabel": "Open settings",
+    "outer": {
+      "title": "Settings",
+      "description": "Tab and Shift+Tab stay inside this dialog. Open the confirmation to see a second trap on top.",
+      "openInnerLabel": "Reset settings",
+      "fieldLabel": "Display name",
+      "closeLabel": "Close settings"
+    },
+    "inner": {
+      "title": "Reset settings?",
+      "description": "Tab cycles inside this confirmation only. Escape closes it and returns to Settings.",
+      "cancelLabel": "Cancel",
+      "confirmLabel": "Reset"
+    },
+    "depthReadout": { "label": "Open dialogs" }
+  },
+  "controls": {
+    "wrap": "Whether moving past the last item goes to the first, and the reverse.",
+    "rtl": "Whether the toolbar reads right to left, which swaps Arrow Left and Arrow Right.",
+    "columns": "Number of columns in the grid.",
+    "selection": "How many items can be selected.",
+    "selectionModel": "How multiple selection reads keys: replace (desktop) or toggle (checkbox)."
+  }
+}

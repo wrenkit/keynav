@@ -1,7 +1,9 @@
 import React from 'react';
 import performance from '../reports/performance.json';
+import { ScopeBar } from './ScopeBar';
 import { reportPanelContent } from './content';
 import type { PerformanceReport, ReportPanelProps } from './types';
+import { useReportScope } from './useReportScope';
 import { formatDuration, formatInteger, formatTimestamp, logShare } from './utils';
 import './ReportPanels.css';
 
@@ -10,8 +12,14 @@ const text = reportPanelContent.performance;
 
 /** The measured time of each core operation, with a bar relative to the slowest one. */
 export function PerformancePanel({ active }: ReportPanelProps) {
+  const scopeState = useReportScope();
   if (!active) return null;
-  const slowest = Math.max(...report.results.map(({ medianNsPerOp }) => medianNsPerOp));
+  const { scope, showAll } = scopeState;
+  const results =
+    showAll || !scope
+      ? report.results
+      : report.results.filter(({ id }) => scope.benchmarks.includes(id));
+  const slowest = Math.max(...results.map(({ medianNsPerOp }) => medianNsPerOp));
   const { node, platform, cpu } = report.environment;
 
   return (
@@ -33,6 +41,10 @@ export function PerformancePanel({ active }: ReportPanelProps) {
           {text.intro} {report.method}
         </p>
       </header>
+      <ScopeBar
+        {...scopeState}
+        showAllLabel={reportPanelContent.scope.showAllBenchmarks}
+      />
       <table className='kn-report__table'>
         <thead>
           <tr>
@@ -44,7 +56,7 @@ export function PerformancePanel({ active }: ReportPanelProps) {
           </tr>
         </thead>
         <tbody>
-          {report.results.map((result) => (
+          {results.map((result) => (
             <tr key={result.id}>
               <th scope='row'>
                 {result.name}

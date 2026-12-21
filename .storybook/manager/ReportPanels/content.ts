@@ -1,5 +1,12 @@
 /** Every word the three report panels show. */
 export const reportPanelContent = {
+  scope: {
+    wholePackage: 'Whole package',
+    scopedTo: (label: string) => `Scoped to ${label}`,
+    showAllPaths: 'Show all package paths',
+    showAllBenchmarks: 'Show all benchmarks',
+    showAllTests: 'Show all test cases',
+  },
   generated: 'Measured',
   refresh: 'Refresh with',
   pathSizes: {
@@ -15,12 +22,26 @@ export const reportPanelContent = {
   testResults: {
     title: 'Test results',
     intro:
-      'Counts from the last full run of every suite, recorded by the report script. A suite passes when none of its tests failed.',
+      'Every test case of the last full run, recorded by the report script, with the time each one took. A suite passes when none of its tests failed.',
     columns: ['Suite', 'Command', 'Passed', 'Failed', 'Skipped', 'Total', 'Status'],
     passed: 'Passed',
     failed: 'Failed',
     summary: (passed: number | string, total: number | string) =>
       `${passed} of ${total} tests passed across all suites`,
+    scopedIntro:
+      'Every test case that covers this playground: its unit and integration tests, its end to end tests in each browser, and its axe check, with the time each one took.',
+    scopedSummary: (
+      passed: number | string,
+      total: number | string,
+      duration: string,
+    ) => `${passed} / ${total} passed · ${duration} total`,
+    caseColumns: ['Status', 'Test case', 'Suite', 'File', 'Runner', 'Duration'],
+    statusLabels: {
+      passed: 'Pass',
+      failed: 'Fail',
+      skipped: 'Skip',
+    } as Record<string, string>,
+    noCases: 'No recorded test case covers this playground.',
     environment: 'Run on',
   },
   performance: {

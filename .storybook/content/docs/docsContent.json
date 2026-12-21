@@ -45,7 +45,7 @@
     "keyboard": {
       "eyebrow": "@wrenkit/keynav · Reference",
       "title": "Keyboard",
-      "lead": "Every key the library handles, per layout. Each table is the same content as the key legend under the live demos.",
+      "lead": "Every key the library handles, per layout. Each list is the same content as the key legend above the live demos.",
       "compact": true,
       "actions": [
         {

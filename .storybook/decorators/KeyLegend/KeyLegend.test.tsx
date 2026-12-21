@@ -5,6 +5,7 @@ import { KeyLegend } from './KeyLegend';
 
 const LABELS = {
   heading: 'Keys',
+  subtitle: 'Keys and what they do',
   keyColumn: 'Key',
   behaviorColumn: 'What it does',
   alternativeSeparator: 'or',
@@ -22,35 +23,39 @@ const GROUPS: KeyLegendGroup[] = [
 ];
 
 describe('KeyLegend', () => {
-  it('is a named region with a heading', () => {
+  it('is a named region with a heading and a subtitle in its header', () => {
     render(<KeyLegend {...LABELS} groups={GROUPS} />);
     const region = screen.getByRole('region', { name: LABELS.heading });
-    expect(within(region).getByRole('heading', { name: LABELS.heading })).toBeVisible();
+    const heading = within(region).getByRole('heading', {
+      level: 2,
+      name: LABELS.heading,
+    });
+    expect(heading).toBeVisible();
+    expect(heading.closest('header')).toHaveTextContent(LABELS.subtitle);
   });
 
-  it('shows one table per group, named by its title', () => {
-    render(<KeyLegend {...LABELS} groups={GROUPS} />);
-    expect(screen.getAllByRole('table').map((table) => table.textContent)).toHaveLength(
-      2,
-    );
-    expect(screen.getByRole('table', { name: 'First group' })).toBeInTheDocument();
-    expect(screen.getByRole('table', { name: 'Second group' })).toBeInTheDocument();
+  it('names the region after the story when a story name is given', () => {
+    render(<KeyLegend {...LABELS} storyName='Grid' groups={GROUPS} />);
+    expect(screen.getByRole('region', { name: 'Keys, Grid' })).toBeInTheDocument();
   });
 
-  it('gives each table the two column headers', () => {
+  it('shows one named section per group, with its title as a heading', () => {
     render(<KeyLegend {...LABELS} groups={GROUPS} />);
-    const table = screen.getByRole('table', { name: 'First group' });
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2);
     expect(
-      within(table)
-        .getAllByRole('columnheader')
-        .map((header) => header.textContent),
-    ).toEqual([LABELS.keyColumn, LABELS.behaviorColumn]);
+      within(screen.getByRole('region', { name: 'First group' })).getByRole('heading', {
+        level: 3,
+        name: 'First group',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Second group' })).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('puts every row in a table, with its keys and its behavior', () => {
+  it('puts every row in a list, with its keys and its behavior', () => {
     render(<KeyLegend {...LABELS} groups={GROUPS} />);
-    const table = screen.getByRole('table', { name: 'First group' });
-    const rows = within(table).getAllByRole('row').slice(1);
+    const group = screen.getByRole('region', { name: 'First group' });
+    const rows = within(group).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
     expect(within(rows[1]).getByText('Home')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Moves to the start.')).toBeInTheDocument();
@@ -58,15 +63,20 @@ describe('KeyLegend', () => {
 
   it('shows each key as a key cap and puts the separator between alternatives only', () => {
     render(<KeyLegend {...LABELS} groups={GROUPS} />);
-    const [first] = within(screen.getByRole('table', { name: 'First group' }))
-      .getAllByRole('row')
-      .slice(1);
-    const keyCell = within(first).getAllByRole('cell')[0];
-    expect([...keyCell.querySelectorAll('kbd')].map((kbd) => kbd.textContent)).toEqual([
+    const [first] = within(
+      screen.getByRole('region', { name: 'First group' }),
+    ).getAllByRole('listitem');
+    const keys = first.querySelector('.key-legend__keys') as HTMLElement;
+    expect([...keys.querySelectorAll('kbd')].map((kbd) => kbd.textContent)).toEqual([
       'Down',
       'Right',
     ]);
-    expect(keyCell.textContent).toBe(`Down${LABELS.alternativeSeparator}Right`);
+    expect(keys.textContent).toBe(`Down${LABELS.alternativeSeparator}Right`);
+
+    const [single] = within(
+      screen.getByRole('region', { name: 'Second group' }),
+    ).getAllByRole('listitem');
+    expect(single.querySelector('.key-legend__separator')).toBeNull();
   });
 
   it('is not in the tab order: nothing in it can take focus', () => {

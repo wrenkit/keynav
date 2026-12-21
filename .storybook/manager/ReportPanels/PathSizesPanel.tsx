@@ -1,7 +1,9 @@
 import React from 'react';
 import sizes from '../reports/sizes.json';
+import { ScopeBar } from './ScopeBar';
 import { reportPanelContent } from './content';
 import type { ReportPanelProps, SizesReport } from './types';
+import { useReportScope } from './useReportScope';
 import {
   formatBytes,
   formatInteger,
@@ -16,8 +18,14 @@ const text = reportPanelContent.pathSizes;
 
 /** Every export path with its gzipped size, its budget and how much of the budget it uses. */
 export function PathSizesPanel({ active }: ReportPanelProps) {
+  const scopeState = useReportScope();
   if (!active) return null;
-  const allPassed = report.paths.every(({ passed }) => passed);
+  const { scope, showAll } = scopeState;
+  const paths =
+    showAll || !scope
+      ? report.paths
+      : report.paths.filter(({ exportPath }) => scope.paths.includes(exportPath));
+  const allPassed = paths.every(({ passed }) => passed);
 
   return (
     <section className='kn-report' aria-label={text.title}>
@@ -33,6 +41,7 @@ export function PathSizesPanel({ active }: ReportPanelProps) {
         </p>
         <p className='kn-report__intro'>{text.intro}</p>
       </header>
+      <ScopeBar {...scopeState} showAllLabel={reportPanelContent.scope.showAllPaths} />
       <div className='kn-report__badges'>
         <span className='kn-report__badge'>{text.zeroDependencies}</span>
         <span
@@ -52,7 +61,7 @@ export function PathSizesPanel({ active }: ReportPanelProps) {
           </tr>
         </thead>
         <tbody>
-          {report.paths.map(({ exportPath, size, limit, passed }) => (
+          {paths.map(({ exportPath, size, limit, passed }) => (
             <tr key={exportPath}>
               <th scope='row'>
                 <code>{exportPath}</code>

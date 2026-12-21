@@ -11,21 +11,6 @@ import './components/components.css';
 /** The value the Storybook Vitest addon sets in `VITEST_STORYBOOK` when Vitest is run directly. */
 const STANDALONE_RUN = 'false';
 
-/** The sidebar order: the guide pages first, in reading order, then the live demos. */
-const STORY_ORDER: (string | string[])[] = [
-  'Docs',
-  [
-    'Introduction',
-    'Getting started',
-    'API',
-    'Keyboard',
-    'ARIA',
-    'WCAG',
-    'SSR and frameworks',
-  ],
-  'React',
-];
-
 /**
  * When Vitest runs the stories directly (`npm run test:a11y`), every story is checked after it
  * renders: axe runs on the page, any serious or critical violation fails the story, and the rest
@@ -33,7 +18,6 @@ const STORY_ORDER: (string | string[])[] = [
  */
 const preview: Preview = {
   parameters: {
-    options: { storySort: { order: STORY_ORDER } },
     docs: {
       container: ThemedDocsContainer,
       components: { a: DocsAnchor, code: DocsCode, pre: DocsPre },

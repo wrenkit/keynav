@@ -37,6 +37,8 @@ export interface TestsReport {
   command: string;
   environment: ReportEnvironment;
   suites: TestSuite[];
+  /** Every individual test case of every suite. */
+  cases: TestCase[];
 }
 
 /** Where a report was produced. */
@@ -70,4 +72,20 @@ export interface PerformanceReport {
 export interface ReportPanelProps {
   /** Whether the panel is the selected one. A hidden panel renders nothing. */
   active: boolean;
+}
+
+/** One test case in `tests.json`, with compact keys written by the report script. */
+export interface TestCase {
+  /** File, relative to the repository root. */
+  f: string;
+  /** Suite, the chain of describe titles. */
+  s: string;
+  /** Test title. */
+  t: string;
+  /** `passed`, `failed` or `skipped`. */
+  st: string;
+  /** Duration in milliseconds, as the runner measured it. */
+  d: number;
+  /** Runner: `vitest`, `axe`, `node --test` or `playwright <project>`. */
+  r: string;
 }
