@@ -52,6 +52,8 @@ const STORY_ORDER: StorySortOrder = [
  */
 const config: StorybookConfig = {
   framework: '@storybook/react-vite',
+  // Served from the site root: the favicon files replace Storybook's default favicon.
+  staticDirs: ['./public'],
   storySorts: [{ order: STORY_ORDER, includeNames: true }],
   stories: [
     { directory: './docs', files: '*.mdx' },
