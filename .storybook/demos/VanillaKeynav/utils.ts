@@ -1,4 +1,5 @@
-import { ID_SEPARATOR, READOUT_SEPARATOR } from './constants';
+import { KeynavLayout } from '@core/enums';
+import { ID_SEPARATOR, READOUT_SEPARATOR, VANILLA_CLASS } from './constants';
 import type { VanillaReadout } from './types';
 
 /** Creates an element with a class and, optionally, text. */
@@ -28,4 +29,14 @@ export function createReadout(className: string): HTMLOutputElement {
   const output = createElement('output', className);
   output.setAttribute('aria-live', 'polite');
   return output;
+}
+
+/**
+ * The classes of a list container: a vertical list stacks its items in one column, and a
+ * horizontal list lays them out in a row that wraps, as the React demos do.
+ */
+export function getListClass(layout: KeynavLayout): string {
+  return layout === KeynavLayout.Horizontal
+    ? VANILLA_CLASS.horizontal
+    : VANILLA_CLASS.vertical;
 }

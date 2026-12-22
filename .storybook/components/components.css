@@ -166,9 +166,11 @@
   font-size: 0.9rem;
 }
 
-/* Size chart */
+/* Size chart: on a narrow screen the table keeps its columns and the figure scrolls sideways. */
 .doc-chart {
+  max-width: 100%;
   margin: 1.25rem 0 1.75rem;
+  overflow-x: auto;
 }
 
 .sbdocs.sbdocs-content table.doc-chart__table {
@@ -489,6 +491,37 @@
 @media (max-width: 40rem) {
   .sbdocs.sbdocs-content .doc-map__row {
     grid-template-columns: 1fr;
+  }
+
+  /*
+   * The size chart fits a phone: entry names may break after a slash, cells are closer together,
+   * and the share puts its bar above its percentage.
+   */
+  .sbdocs.sbdocs-content .doc-chart__table th,
+  .sbdocs.sbdocs-content .doc-chart__table td {
+    padding-inline: 0.4rem;
+  }
+
+  .sbdocs.sbdocs-content .doc-chart__table th[scope='row'] {
+    white-space: normal;
+  }
+
+  .doc-chart__bar-cell {
+    width: 25%;
+  }
+
+  .doc-chart__track {
+    width: 100%;
+  }
+
+  .doc-chart__share {
+    display: block;
+    width: auto;
+  }
+
+  /* A long unbroken title, such as the package name, shrinks to fit a narrow phone. */
+  .sbdocs.sbdocs-content .doc-hero__title {
+    font-size: min(2.4rem, 8.5vw);
   }
 
   .doc-hero {

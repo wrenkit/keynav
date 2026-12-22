@@ -248,6 +248,19 @@ body,
   white-space: nowrap;
 }
 
+/*
+ * On a narrow screen a markdown table can be wider than the column. It becomes its own
+ * scroll container, so the table scrolls sideways and the page does not. Storybook draws its
+ * Controls table in a wrapper that scrolls on its own (see preview.css).
+ */
+@media (max-width: 48rem) {
+  .sbdocs.sbdocs-content table:not(.docblock-argstable) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
 /* The key legend's own table keeps its caption styling */
 .sbdocs.sbdocs-content .key-legend__table caption {
   padding: 0.5rem 0.85rem 0.25rem;

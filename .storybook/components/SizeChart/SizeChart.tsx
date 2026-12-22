@@ -1,5 +1,6 @@
+import { Fragment } from 'react';
 import type { SizeChartProps } from './types';
-import { budgetShare, formatBytes } from './utils';
+import { budgetShare, formatBytes, splitEntryName } from './utils';
 
 /**
  * A horizontal bar chart of each entry point's gzipped size against its size budget. It is a real
@@ -30,7 +31,14 @@ export function SizeChart({ caption, entries, labels, note }: SizeChartProps) {
             return (
               <tr key={entry}>
                 <th scope='row'>
-                  <code>{entry}</code>
+                  <code>
+                    {splitEntryName(entry).map((part, index) => (
+                      <Fragment key={part}>
+                        {index > 0 ? <wbr /> : null}
+                        {part}
+                      </Fragment>
+                    ))}
+                  </code>
                 </th>
                 <td className='doc-chart__bar-cell'>
                   <span className='doc-chart__track' aria-hidden='true'>

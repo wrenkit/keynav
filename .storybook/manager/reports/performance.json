@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T11:17:30.330Z",
+  "generatedAt": "2026-12-22T14:55:01.856Z",
   "environment": {
     "node": "v24.24.0",
     "platform": "linux x64",
@@ -12,45 +12,45 @@
       "name": "Linear next / previous",
       "detail": "ArrowDown and ArrowUp on a vertical list of 1000 items, with wrap",
       "items": 1000,
-      "medianNsPerOp": 1496.8,
-      "minNsPerOp": 1332.7,
-      "opsPerSecond": 668105
+      "medianNsPerOp": 1563.8,
+      "minNsPerOp": 1420.2,
+      "opsPerSecond": 639467
     },
     {
       "id": "grid",
       "name": "Grid 2D move",
       "detail": "ArrowRight and ArrowDown in a 10-column grid of 1000 items",
       "items": 1000,
-      "medianNsPerOp": 13375.9,
-      "minNsPerOp": 12636.3,
-      "opsPerSecond": 74761
+      "medianNsPerOp": 12161.3,
+      "minNsPerOp": 12016.1,
+      "opsPerSecond": 82228
     },
     {
       "id": "spatial",
       "name": "Spatial neighbor pick",
       "detail": "ArrowRight from one tile among 1000 uneven tiles, judged by their boxes",
       "items": 1000,
-      "medianNsPerOp": 37273.2,
-      "minNsPerOp": 34942.3,
-      "opsPerSecond": 26829
+      "medianNsPerOp": 36027.3,
+      "minNsPerOp": 35296.2,
+      "opsPerSecond": 27757
     },
     {
       "id": "typeahead",
       "name": "Typeahead match",
       "detail": "One typed letter matched against the names of 1000 items",
       "items": 1000,
-      "medianNsPerOp": 10019.8,
-      "minNsPerOp": 7439.7,
-      "opsPerSecond": 99802
+      "medianNsPerOp": 7386.2,
+      "minNsPerOp": 7245.3,
+      "opsPerSecond": 135387
     },
     {
       "id": "trap",
       "name": "Focus trap Tab cycle",
       "detail": "Tab from the last of 20 buttons back to the first, then Shift+Tab back",
       "items": 1000,
-      "medianNsPerOp": 458155.3,
-      "minNsPerOp": 424634.5,
-      "opsPerSecond": 2183
+      "medianNsPerOp": 413505.3,
+      "minNsPerOp": 410361.7,
+      "opsPerSecond": 2418
     }
   ]
 }

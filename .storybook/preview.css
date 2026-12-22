@@ -282,6 +282,11 @@
   .key-legend__row {
     grid-template-columns: 1fr;
   }
+
+  /* Four grid cells with a minimum width are wider than a phone; they shrink to fit the row. */
+  .keynav-playground__row > .keynav-playground__item {
+    min-width: 0;
+  }
 }
 
 /* Hidden from sight, still read by screen readers: the story heading and the legend's story name. */
@@ -295,6 +300,17 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/*
+ * On a narrow screen Storybook's Controls table scrolls sideways inside its wrapper. Only there:
+ * the scroll container would keep the table's bottom margin inside it and add space on desktop.
+ */
+@media (max-width: 48rem) {
+  .sbdocs div:has(> table.docblock-argstable) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }
 
 /*

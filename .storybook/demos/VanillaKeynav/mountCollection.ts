@@ -8,7 +8,13 @@ import { getSpatialTargetId } from '@spatial';
 import { createTypeahead } from '@typeahead';
 import { ITEM_ID_ATTRIBUTE, VANILLA_BADGE_ATTRIBUTE, VANILLA_CLASS } from './constants';
 import type { VanillaActions, VanillaItem, VanillaReadout, VanillaTile } from './types';
-import { createElement, createReadout, formatReadout, joinIds } from './utils';
+import {
+  createElement,
+  createReadout,
+  formatReadout,
+  getListClass,
+  joinIds,
+} from './utils';
 
 /** How a vanilla collection is laid out and what it shows under it. */
 export interface CollectionSetup {
@@ -99,7 +105,11 @@ export function mountCollection(
   const isGrid = layout === KeynavLayout.Grid;
   const container = createElement(
     'div',
-    masonry ? VANILLA_CLASS.masonry : isGrid ? VANILLA_CLASS.grid : VANILLA_CLASS.list,
+    masonry
+      ? VANILLA_CLASS.masonry
+      : isGrid
+        ? VANILLA_CLASS.grid
+        : getListClass(layout),
   );
   container.setAttribute('aria-label', label);
   container.setAttribute('dir', rtl ? 'rtl' : 'ltr');

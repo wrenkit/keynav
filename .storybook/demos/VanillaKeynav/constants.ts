@@ -1,8 +1,8 @@
 /** Class names shared with the React playground styles in `preview.css`. */
 export const VANILLA_CLASS = {
   root: 'keynav-playground vanilla-demo',
-  list: 'keynav-playground__list',
   vertical: 'keynav-playground__list keynav-playground__list--vertical',
+  horizontal: 'keynav-playground__list keynav-playground__list--horizontal',
   grid: 'keynav-playground__grid vanilla-demo__grid',
   row: 'keynav-playground__row',
   masonry: 'keynav-playground__masonry',
