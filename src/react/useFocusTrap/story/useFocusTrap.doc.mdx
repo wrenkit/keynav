@@ -76,7 +76,7 @@ All options are optional.
 
 ### Accessibility checks in CI
 
-The story on this page is checked with axe-core in CI (`npm run test:a11y`). A serious or critical violation, such as a dialog or a control without an accessible name (WCAG 4.1.2), fails the job; moderate and minor ones are written to the job log. The story also presses Tab and checks that the first control gets focus (WCAG 2.4.7). axe cannot see an outline, so keep your own `:focus-visible` style.
+The story on this page is checked with axe-core in CI. A serious or critical violation, such as a dialog or a control without an accessible name (WCAG 4.1.2), fails the job; moderate and minor ones are written to the job log. The story also presses Tab and checks that the first control gets focus (WCAG 2.4.7). axe cannot see an outline, so keep your own `:focus-visible` style.
 
 ## SSR and frameworks
 

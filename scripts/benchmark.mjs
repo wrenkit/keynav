@@ -35,7 +35,6 @@ const results = runBenchmarks();
 
 const report = {
   generatedAt: new Date().toISOString(),
-  command: 'npm run bench',
   environment: {
     node: process.version,
     platform: `${process.platform} ${process.arch}`,

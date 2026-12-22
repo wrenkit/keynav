@@ -9,10 +9,9 @@ export interface SizePath {
   passed: boolean;
 }
 
-/** The data of the Path Sizes panel, written by `npm run reports:storybook`. */
+/** The data of the Path Sizes panel, written by the report script. */
 export interface SizesReport {
   generatedAt: string;
-  command: string;
   measure: string;
   runtimeDependencies: number;
   paths: SizePath[];
@@ -21,7 +20,6 @@ export interface SizesReport {
 /** One test suite in `tests.json`. */
 export interface TestSuite {
   name: string;
-  command: string;
   runner: string;
   total: number;
   passed: number;
@@ -31,10 +29,9 @@ export interface TestSuite {
   projects?: Record<string, number>;
 }
 
-/** The data of the Test Results panel, written by `npm run reports:storybook`. */
+/** The data of the Test Results panel, written by the report script. */
 export interface TestsReport {
   generatedAt: string;
-  command: string;
   environment: ReportEnvironment;
   suites: TestSuite[];
   /** Every individual test case of every suite. */
@@ -59,10 +56,9 @@ export interface BenchmarkResult {
   opsPerSecond: number;
 }
 
-/** The data of the Performance panel, written by `npm run bench`. */
+/** The data of the Performance panel, written by the benchmark script. */
 export interface PerformanceReport {
   generatedAt: string;
-  command: string;
   environment: ReportEnvironment;
   method: string;
   results: BenchmarkResult[];

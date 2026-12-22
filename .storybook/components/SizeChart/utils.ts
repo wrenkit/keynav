@@ -1,7 +1,7 @@
 const BYTES_PER_KB = 1000;
 const PERCENT = 100;
 
-/** Formats bytes the way `npm run size` prints them: bytes below 1 kB, otherwise kB with two decimals. */
+/** Formats bytes the way size-limit prints them: bytes below 1 kB, otherwise kB with two decimals. */
 export function formatBytes(bytes: number): string {
   if (bytes < BYTES_PER_KB) return `${bytes} B`;
   return `${(bytes / BYTES_PER_KB).toFixed(2)} kB`;

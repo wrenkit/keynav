@@ -12,7 +12,7 @@ import './components/components.css';
 const STANDALONE_RUN = 'false';
 
 /**
- * When Vitest runs the stories directly (`npm run test:a11y`), every story is checked after it
+ * When Vitest runs the stories directly (the Storybook accessibility run), every story is checked after it
  * renders: axe runs on the page, any serious or critical violation fails the story, and the rest
  * is written to the log. In the Storybook UI the a11y panel is the only report and nothing fails.
  */

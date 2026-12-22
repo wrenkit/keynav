@@ -31,9 +31,6 @@ export function PerformancePanel({ active }: ReportPanelProps) {
             {reportPanelContent.generated} {formatTimestamp(report.generatedAt)}
           </span>
           <span>
-            {reportPanelContent.refresh} <code>{report.command}</code>
-          </span>
-          <span>
             {text.environment} {node}, {platform}, {cpu}
           </span>
         </p>

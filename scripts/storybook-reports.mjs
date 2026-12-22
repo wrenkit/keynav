@@ -70,7 +70,6 @@ async function sizes() {
   });
   await writeReport('sizes.json', {
     generatedAt: new Date().toISOString(),
-    command: 'npm run size (size-limit --json)',
     measure:
       'minified + gzipped ESM, without the react and react-dom peer dependencies',
     runtimeDependencies: Object.keys(pkg.dependencies ?? {}).length,
@@ -168,7 +167,7 @@ function playwrightCases(report, project) {
 const NODE_CASE_REPORTER = resolve(ROOT, 'scripts/node-test-cases-reporter.mjs');
 
 /** Runs `node --test`, and returns the TAP summary and every test case it ran. */
-function nodeTests(name, command, files) {
+function nodeTests(name, files) {
   const casesFile = resolve(TMP, `node-${name.replace(/\W+/g, '-')}.jsonl`);
   const result = run('node', [
     '--test',
@@ -179,7 +178,7 @@ function nodeTests(name, command, files) {
     ...files,
   ]);
   return {
-    suite: { name, command, runner: 'node --test', ...readTapSummary(result.stdout) },
+    suite: { name, runner: 'node --test', ...readTapSummary(result.stdout) },
     casesFile,
   };
 }
@@ -197,7 +196,6 @@ async function vitestUnit() {
     cases: vitestCases(report, 'vitest'),
     suite: {
       name: 'Unit and integration (Vitest)',
-      command: 'npm test',
       runner: 'vitest',
       total: report.numTotalTests,
       passed: report.numPassedTests,
@@ -222,7 +220,6 @@ function playwrightProject(project) {
     cases: playwrightCases(report, project),
     suite: {
       name: `End to end, ${project} (Playwright)`,
-      command: `npm run test:e2e -- --project=${project}`,
       runner: 'playwright',
       total: expected + unexpected + flaky + skipped,
       passed: expected + flaky,
@@ -247,7 +244,6 @@ async function storybookAxe() {
     cases: vitestCases(report, 'axe'),
     suite: {
       name: 'Story axe checks (Storybook + axe)',
-      command: 'npm run test:a11y',
       runner: 'vitest browser, chromium',
       total: report.numTotalTests,
       passed: report.numPassedTests,
@@ -266,14 +262,12 @@ async function tests() {
   await mkdir(TMP, { recursive: true });
   const runs = [
     await vitestUnit(),
-    nodeTests('Package output (dist smoke)', 'npm run smoke:dist', [
-      'scripts/dist-smoke.mjs',
-    ]),
-    nodeTests('Deployment workflow', 'npm run check:deploy', [
+    nodeTests('Package output (dist smoke)', ['scripts/dist-smoke.mjs']),
+    nodeTests('Deployment workflow', [
       'scripts/smoke-deployment.test.mjs',
       'scripts/deploy-workflow.test.mjs',
     ]),
-    nodeTests('Release workflow and changesets', 'npm run check:release', [
+    nodeTests('Release workflow and changesets', [
       'scripts/changesets.test.mjs',
       'scripts/lint-workflows.test.mjs',
       'scripts/release-gate.test.mjs',
@@ -295,7 +289,6 @@ async function tests() {
     `${JSON.stringify(
       {
         generatedAt: new Date().toISOString(),
-        command: 'npm run reports:storybook',
         environment: environment(),
         suites,
         cases: cases.map(publishCase),

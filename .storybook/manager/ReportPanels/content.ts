@@ -8,7 +8,6 @@ export const reportPanelContent = {
     showAllTests: 'Show all test cases',
   },
   generated: 'Measured',
-  refresh: 'Refresh with',
   pathSizes: {
     title: 'Bundle size per export path',
     intro:
@@ -23,7 +22,7 @@ export const reportPanelContent = {
     title: 'Test results',
     intro:
       'Every test case of the last full run, recorded by the report script, with the time each one took. A suite passes when none of its tests failed.',
-    columns: ['Suite', 'Command', 'Passed', 'Failed', 'Skipped', 'Total', 'Status'],
+    columns: ['Suite', 'Passed', 'Failed', 'Skipped', 'Total', 'Status'],
     passed: 'Passed',
     failed: 'Failed',
     summary: (passed: number | string, total: number | string) =>

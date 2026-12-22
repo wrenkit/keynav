@@ -35,9 +35,6 @@ export function PathSizesPanel({ active }: ReportPanelProps) {
           <span>
             {reportPanelContent.generated} {formatTimestamp(report.generatedAt)}
           </span>
-          <span>
-            {reportPanelContent.refresh} <code>npm run reports:storybook</code>
-          </span>
         </p>
         <p className='kn-report__intro'>{text.intro}</p>
       </header>

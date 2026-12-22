@@ -348,7 +348,7 @@
       "size": "Size",
       "budget": "Budget"
     },
-    "note": "Minified and gzipped, measured on the built ESM output with the React peer dependencies left out. These are the numbers npm run size checks in CI on Dec 20, 2026.",
+    "note": "Minified and gzipped, measured on the built ESM output with the React peer dependencies left out. These are the numbers checked in CI on Dec 20, 2026.",
     "entries": [
       {
         "entry": "@wrenkit/keynav",

@@ -54,9 +54,6 @@ export function TestResultsPanel({ active }: ReportPanelProps) {
             {reportPanelContent.generated} {formatTimestamp(report.generatedAt)}
           </span>
           <span>
-            {reportPanelContent.refresh} <code>{report.command}</code>
-          </span>
-          <span>
             {text.environment} {node}, {platform}, {cpu}
           </span>
         </p>
@@ -122,9 +119,6 @@ export function TestResultsPanel({ active }: ReportPanelProps) {
                   {suite.name}
                   <span className='kn-report__detail'>{suite.runner}</span>
                 </th>
-                <td>
-                  <code>{suite.command}</code>
-                </td>
                 <td className='kn-report__num'>{formatInteger(suite.passed)}</td>
                 <td className='kn-report__num'>{formatInteger(suite.failed)}</td>
                 <td className='kn-report__num'>{formatInteger(suite.skipped)}</td>
