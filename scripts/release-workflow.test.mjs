@@ -220,6 +220,15 @@ test('checkout never keeps git credentials, and no job caches npm', () => {
   }
 });
 
+test('the version job checks out the full git history', () => {
+  // `changeset version` looks up the commit that added each changeset to link it in the
+  // changelog. In a shallow clone it deepens the clone with `git fetch`, which fails because
+  // checkout keeps no credentials, so the job needs the whole history from the start.
+  const checkout = findUse(jobs.version, 'actions/checkout@');
+  assert.ok(checkout, 'the version job checks out the repository');
+  assert.equal(checkout.with['fetch-depth'], 0);
+});
+
 test('a push to main never cancels a release run that is in progress', () => {
   assert.equal(
     workflow.concurrency['cancel-in-progress'],
