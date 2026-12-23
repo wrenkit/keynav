@@ -1,0 +1,32 @@
+import { Controls, Meta, Story } from '@storybook/addon-docs/blocks';
+import { coreDemosContent } from '@content/coreDemos';
+import * as CreateFocusTrapStories from './createFocusTrap.stories';
+import { createFocusTrapExample } from './example';
+import {
+  Callout,
+  CodeBlock,
+  DocHero,
+  DocLink,
+} from '../../../../.storybook/components';
+
+<Meta of={CreateFocusTrapStories} />
+
+<DocHero {...coreDemosContent.docs.createFocusTrap} />
+
+The demo below is built with plain DOM APIs and `createFocusTrap`. React only hosts the empty element it is mounted into; no `useFocusTrap` is involved.
+
+<Story of={CreateFocusTrapStories.VanillaDialogTrap} />
+<Controls of={CreateFocusTrapStories.VanillaDialogTrap} />
+
+## Usage
+
+Create the trap once for the dialog element, call `activate` when the dialog opens and `deactivate` when it closes. The trap never closes the dialog itself: respond to `onDismiss` by deactivating it.
+
+<CodeBlock code={createFocusTrapExample} language='ts' />
+
+<Callout tone='warning' title='You must give keyboard users a way out'>
+  Every trap needs an `onDismiss` that closes the dialog, or another way out that the
+  keyboard can reach (WCAG 2.1.2).
+</Callout>
+
+See the <DocLink href='?path=/docs/react-usefocustrap--docs'>useFocusTrap docs</DocLink> for the same behavior through the React hook.

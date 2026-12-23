@@ -1,24 +1,65 @@
 import { Meta } from '@storybook/addon-docs/blocks';
+import { Callout, DocHero, Fact, FactGrid, StatGrid } from '../components';
+import { docs } from '../content/docs';
 
 <Meta title='Docs/SSR and frameworks' />
 
-# SSR and frameworks
+<DocHero {...docs.pages.ssr} />
 
 Both hooks render on the server, hydrate without a mismatch and survive React Strict Mode. `useKeynav` calls `focus()` only after the user has pressed a key or clicked. `useFocusTrap` moves focus into its container when the trap activates, so a dialog that is open in the server markup takes focus once the page hydrates. The tests behind each statement run on React 18 and React 19.
 
 ## `useKeynav`
 
-- **Server render.** Nothing reads `window`, `document` or `ResizeObserver` during render. The tests render every layout and option with `react-dom/server` in a Node environment that has no DOM, and check that no browser global is read.
-- **Hydration.** The server markup is the same as the first client render. The tests hydrate it and check that React logs nothing, recovers from no error, and keeps the server's elements.
-- **Before measurement.** The spatial layout needs the boxes of the items, and a grid without `columns` needs them to find its column count. Both exist only in the browser. Until the items have boxes the spatial layout moves like a vertical list, or like a grid when you set `columns`. A grid without `columns` reads its boxes after the first commit, and the spatial layout reads them on the first key press, so neither changes the server markup.
-- **Strict Mode.** Mounting, unmounting and mounting again leaves one registration per item and one resize observer, and calls no change callback.
-- **No focus on load.** `useKeynav` never calls `focus()` while rendering, on hydration or on mount. Focus moves on a key press, on a click, or when your code calls `setFocusedId`.
+<FactGrid label='useKeynav on the server'>
+
+<Fact title='Server render'>
+  Nothing reads `window`, `document` or `ResizeObserver` during render. The tests render
+  every layout and option with `react-dom/server` in a Node environment that has no DOM,
+  and check that no browser global is read.
+</Fact>
+<Fact title='Hydration'>
+  The server markup is the same as the first client render. The tests hydrate it and
+  check that React logs nothing, recovers from no error, and keeps the server's
+  elements.
+</Fact>
+<Fact title='Before measurement'>
+  The spatial layout needs the boxes of the items, and a grid without `columns` needs
+  them to find its column count. Both exist only in the browser. Until the items have
+  boxes the spatial layout moves like a vertical list, or like a grid when you set
+  `columns`. A grid without `columns` reads its boxes after the first commit, and the
+  spatial layout reads them on the first key press, so neither changes the server
+  markup.
+</Fact>
+<Fact title='Strict Mode'>
+  Mounting, unmounting and mounting again leaves one registration per item and one
+  resize observer, and calls no change callback.
+</Fact>
+<Fact title='No focus on load'>
+  `useKeynav` never calls `focus()` while rendering, on hydration or on mount. Focus
+  moves on a key press, on a click, or when your code calls `setFocusedId`.
+</Fact>
+
+</FactGrid>
 
 ## `useFocusTrap`
 
-- **Server render and hydration.** The ref is attached and the trap starts in an effect, so nothing runs during render and the markup hydrates cleanly.
-- **Focus on mount.** A trap activates when its element is mounted and `enabled`, and then moves focus into the dialog. A dialog that is open in the server markup takes focus when the page hydrates. A trap that starts with `enabled` off calls `focus()` on nothing.
-- **Strict Mode.** Each activation is paired with a deactivation, so running the effects twice leaves one trap, not two.
+<FactGrid label='useFocusTrap on the server'>
+
+<Fact title='Server render and hydration'>
+  The ref is attached and the trap starts in an effect, so nothing runs during render
+  and the markup hydrates cleanly.
+</Fact>
+<Fact title='Focus on mount'>
+  A trap activates when its element is mounted and `enabled`, and then moves focus into
+  the dialog. A dialog that is open in the server markup takes focus when the page
+  hydrates. A trap that starts with `enabled` off calls `focus()` on nothing.
+</Fact>
+<Fact title='Strict Mode'>
+  Each activation is paired with a deactivation, so running the effects twice leaves one
+  trap, not two.
+</Fact>
+
+</FactGrid>
 
 ## Next.js App Router
 
@@ -37,8 +78,19 @@ export function Toolbar({ ids }: { ids: string[] }) {
 
 A server component can render that client component and pass it serializable props, such as `ids`. Functions such as `onFocusedIdChange` have to be created inside a client component. `@wrenkit/keynav/core`, `/keys` and the other framework-agnostic entries have no directive and can run in a server component too.
 
-These notes describe the package's own behavior. They were not tested inside a running Next.js application.
+<Callout tone='warning' title='Not tested in Next.js'>
+  These notes describe the package's own behavior. They were not tested inside a running
+  Next.js application.
+</Callout>
 
 ## Versions
 
 `react` and `react-dom` are peer dependencies, `^18.0.0 || ^19.0.0`. CI runs the whole unit suite on both.
+
+<StatGrid
+  label='Supported React versions'
+  stats={[
+    { value: '18', label: 'React 18', detail: 'The whole unit suite runs on it in CI' },
+    { value: '19', label: 'React 19', detail: 'The whole unit suite runs on it in CI' },
+  ]}
+/>

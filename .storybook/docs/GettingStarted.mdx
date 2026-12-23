@@ -1,19 +1,19 @@
 import { Meta } from '@storybook/addon-docs/blocks';
+import { Callout, DocHero, EntryCardGrid, LayoutDiagramGrid } from '../components';
+import { docs } from '../content/docs';
 
 <Meta title='Docs/Getting started' />
 
-# Getting started
+<DocHero {...docs.pages.gettingStarted} />
 
 ## Install
 
-The package is not published to npm yet, so there is nothing to install from a registry. Until it is, build it from this repository:
+<Callout tone='warning' title='Not on npm yet'>
+  The package is not published to npm yet, so there is nothing to install from a
+  registry.
+</Callout>
 
-```bash
-npm ci
-npm run build
-```
-
-That writes the package entries to `dist/`. Once the package is published, you will install it with `npm install @wrenkit/keynav`. It needs React 18 or 19 (`react` and `react-dom` are peer dependencies) and nothing else.
+Once the package is published, you will install it with `npm install @wrenkit/keynav`. It needs React 18 or 19 (`react` and `react-dom` are peer dependencies) and nothing else.
 
 ## A keyboard-navigable photo grid
 
@@ -69,11 +69,14 @@ What each part does:
 5. **`onActivate`** is called with the id of the focused item when the user presses Enter.
 6. **`containerProps`** goes on the element that holds the items, and **`getItemProps(id)`** on each item. You write the markup and choose the role: a multi-select wall of options is a `listbox` of `option`s, which is what `aria-multiselectable` is for. See [ARIA](?path=/docs/docs-aria--docs).
 
-The hook renders no DOM, so the look is yours too. Keep a visible `:focus-visible` outline (see [WCAG](?path=/docs/docs-wcag--docs)) and style the focused item with the `data-focused` attribute if you want a different cue from the browser's.
+<LayoutDiagramGrid label={docs.layoutsLabel} diagrams={docs.layouts} />
+
+<Callout tone='tip' title='Styling is yours'>
+  The hook renders no DOM, so the look is yours too. Keep a visible `:focus-visible`
+  outline (see [WCAG](?path=/docs/docs-wcag--docs)) and style the focused item with the
+  `data-focused` attribute if you want a different cue from the browser's.
+</Callout>
 
 ## Where to go next
 
-- [Keyboard](?path=/docs/docs-keyboard--docs) lists every key for each layout.
-- [API](?path=/docs/docs-api--docs) lists every option.
-- The live demos under `React` let you change the layout and selection and watch the key legend follow.
-- For a dialog, use `useFocusTrap` from `@wrenkit/keynav/use-focus-trap`.
+<EntryCardGrid label={docs.sectionsLabel} cards={docs.nextSteps} />

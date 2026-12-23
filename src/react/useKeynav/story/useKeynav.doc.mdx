@@ -1,4 +1,4 @@
-import { Controls, Meta, Source, Story } from '@storybook/addon-docs/blocks';
+import { Controls, Meta, Story } from '@storybook/addon-docs/blocks';
 import * as UseKeynavStories from './useKeynav.stories';
 import {
   useKeynavControlledExample,
@@ -11,12 +11,20 @@ import {
   useKeynavSpatialExample,
   useKeynavTypeaheadCoreExample,
 } from './example';
+import {
+  CodeBlock,
+  Callout,
+  DocHero,
+  Fact,
+  FactGrid,
+  Keycap,
+  LayoutDiagramGrid,
+} from '../../../../.storybook/components';
+import { docs } from '../../../../.storybook/content/docs';
 
 <Meta of={UseKeynavStories} />
 
-# useKeynav
-
-`useKeynav` gives a collection of items arrow-key navigation with a roving tab stop. It returns props for the container and for each item, and keeps one item in the tab order at a time.
+<DocHero {...docs.pages.useKeynav} />
 
 <Story of={UseKeynavStories.Playground} />
 <Controls of={UseKeynavStories.Playground} />
@@ -25,29 +33,33 @@ import {
 
 Pass the ids of your items in document order. Spread `containerProps` on the element that wraps them and `getItemProps(id)` on each item.
 
-<Source code={useKeynavListExample} language='tsx' />
+<CodeBlock code={useKeynavListExample} language='tsx' />
 
 ## Options
 
-- `ids` (required): every item id, in document order.
-- `layout`: `KeynavLayout.Vertical` (the default), `KeynavLayout.Horizontal`, `KeynavLayout.Grid` or `KeynavLayout.Spatial`.
-- `columns`: the number of columns in the grid layout. When it is left out, the columns are measured from the rendered items.
-- `spatialHandler`: for the spatial layout, the neighbor picking from `@wrenkit/keynav/spatial` (pass `getSpatialTargetId`). See below.
-- `rowTolerance`: for the spatial layout, how far apart in pixels two items can sit and still share a row or column. It replaces the default of half the current item's height (Left and Right) or width (Up and Down).
-- `wrap`: whether moving past the last item goes to the first, and the reverse. In the spatial layout it jumps to the farthest item on the opposite edge of the same row or column.
-- `rtl`: whether the collection reads right to left, which swaps the horizontal arrows.
-- `typeahead`: on by default in `useKeynav`. Typing letters moves focus to the next item whose name starts with them. Pass `false` to turn it off, or `{ timeoutMs }` to change the pause that clears the typed prefix. See below.
-- `typeaheadHandler`: the typeahead code, `createTypeahead` from `@wrenkit/keynav/typeahead`. `useKeynav` passes it for you, so you only set it to use your own. `createKeynav` from the core has no typeahead until you pass it.
-- `getItemText`: returns the name typeahead matches for an item. Without it, the trimmed text of the item's element is used.
-- `disabledIds`: ids that keep their place but never receive focus.
-- `focusedId`, `defaultFocusedId` and `onFocusedIdChange`: controlled and uncontrolled focus.
-- `onActivate`, `onRename` and `onMenu`: called with the id of the focused item for the item keys. See below.
-- `selection`: `KeynavSelection.None` (the default), `KeynavSelection.Single` or `KeynavSelection.Multiple`. See below.
-- `selectionModel`: `SelectionModel.Replace` (the default) is the desktop model described below. `SelectionModel.Toggle` is the checkbox model, compared below.
-- `selectionFollowsFocus`, `selectedIds`, `defaultSelectedIds` and `onSelectedIdsChange`: see below.
-- `selectionHandler`: the selection code, `createSelection` from `@wrenkit/keynav/selection`. `useKeynav` passes it for you, so you only set it to use your own. `createKeynav` from the core has no selection until you pass it.
+| Option                                                                              | What it does                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ids` (required)                                                                    | Every item id, in document order.                                                                                                                                                                                   |
+| `layout`                                                                            | `KeynavLayout.Vertical` (the default), `KeynavLayout.Horizontal`, `KeynavLayout.Grid` or `KeynavLayout.Spatial`.                                                                                                    |
+| `columns`                                                                           | The number of columns in the grid layout. When it is left out, the columns are measured from the rendered items.                                                                                                    |
+| `spatialHandler`                                                                    | For the spatial layout, the neighbor picking from `@wrenkit/keynav/spatial` (pass `getSpatialTargetId`). See below.                                                                                                 |
+| `rowTolerance`                                                                      | For the spatial layout, how far apart in pixels two items can sit and still share a row or column. It replaces the default of half the current item's height (Left and Right) or width (Up and Down).               |
+| `wrap`                                                                              | Whether moving past the last item goes to the first, and the reverse. In the spatial layout it jumps to the farthest item on the opposite edge of the same row or column.                                           |
+| `rtl`                                                                               | Whether the collection reads right to left, which swaps the horizontal arrows.                                                                                                                                      |
+| `typeahead`                                                                         | On by default in `useKeynav`. Typing letters moves focus to the next item whose name starts with them. Pass `false` to turn it off, or `{ timeoutMs }` to change the pause that clears the typed prefix. See below. |
+| `typeaheadHandler`                                                                  | The typeahead code, `createTypeahead` from `@wrenkit/keynav/typeahead`. `useKeynav` passes it for you, so you only set it to use your own. `createKeynav` from the core has no typeahead until you pass it.         |
+| `getItemText`                                                                       | Returns the name typeahead matches for an item. Without it, the trimmed text of the item's element is used.                                                                                                         |
+| `disabledIds`                                                                       | Ids that keep their place but never receive focus.                                                                                                                                                                  |
+| `focusedId`, `defaultFocusedId`, `onFocusedIdChange`                                | Controlled and uncontrolled focus.                                                                                                                                                                                  |
+| `onActivate`, `onRename`, `onMenu`                                                  | Called with the id of the focused item for the item keys. See below.                                                                                                                                                |
+| `selection`                                                                         | `KeynavSelection.None` (the default), `KeynavSelection.Single` or `KeynavSelection.Multiple`. See below.                                                                                                            |
+| `selectionModel`                                                                    | `SelectionModel.Replace` (the default) is the desktop model described below. `SelectionModel.Toggle` is the checkbox model, compared below.                                                                         |
+| `selectionFollowsFocus`, `selectedIds`, `defaultSelectedIds`, `onSelectedIdsChange` | See below.                                                                                                                                                                                                          |
+| `selectionHandler`                                                                  | The selection code, `createSelection` from `@wrenkit/keynav/selection`. `useKeynav` passes it for you, so you only set it to use your own. `createKeynav` from the core has no selection until you pass it.         |
 
-<Source code={useKeynavGridExample} language='tsx' />
+<CodeBlock code={useKeynavGridExample} language='tsx' />
+
+<LayoutDiagramGrid label={docs.layoutsLabel} diagrams={docs.layouts} />
 
 ### Spatial layout for uneven items
 
@@ -57,29 +69,55 @@ The neighbor picking ships in its own entry, `@wrenkit/keynav/spatial`, so apps 
 
 <Story of={UseKeynavStories.Masonry} />
 
-- **Arrow keys** move to the nearest item in that direction among the items in the current item's row (or column), judged by the centers of the boxes. When that row has nothing that way, the nearest item in that direction is used, so a short tile can still reach a taller neighbor.
-- **Wrap**: with `wrap`, an arrow with nothing ahead jumps to the farthest item on the opposite edge of the same row or column.
-- **Home and End** go to the first and last enabled item in document order, as in a list.
-- **Disabled items** are skipped.
-- **Before the items have a layout** (first paint, or on the server), the layout behaves as a vertical list, or as a grid when you set `columns`, and switches to the spatial rules once the items have boxes.
+<FactGrid label='Spatial layout rules'>
+
+<Fact title='Arrow keys'>
+  move to the nearest item in that direction among the items in the current item's row
+  (or column), judged by the centers of the boxes. When that row has nothing that way,
+  the nearest item in that direction is used, so a short tile can still reach a taller
+  neighbor.
+</Fact>
+<Fact title='Home and End'>
+  go to the first and last enabled item in document order, as in a list.
+</Fact>
+<Fact title='Disabled items'>are skipped.</Fact>
+<Fact title='Before the items have a layout'>
+  (first paint, or on the server), the layout behaves as a vertical list, or as a grid
+  when you set `columns`, and switches to the spatial rules once the items have boxes.
+</Fact>
+
+</FactGrid>
+
 - Boxes are measured when a key is pressed, never during render, and cached until the container resizes or the items change.
 
-<Source code={useKeynavSpatialExample} language='tsx' />
+<CodeBlock code={useKeynavSpatialExample} language='tsx' />
 
 ### Typeahead
 
 Typing a letter moves focus to the next item whose name starts with it, and typing more letters in quick succession narrows the match to a longer prefix. Matching ignores case.
 
-- **Repeating a letter** (`s`, `s`) cycles through the items that start with it, and the search wraps from the end of the list to the start.
-- **A longer prefix** (`s`, `t`) starts at the focused item, so focus stays when the item still matches.
-- **Disabled items** are skipped, and a prefix with no match moves nothing.
-- **Modifiers**: nothing happens while Ctrl, Meta or Alt is held, so shortcuts keep working. Shift is fine. Space only counts once something has been typed, so it stays free to activate an item.
-- **Names** come from `getItemText(id)` when you pass it, otherwise from the trimmed text of the item's element.
-- **The timeout**: the typed prefix is cleared after 500 ms without a keystroke. That figure is a default this library chose; the WAI-ARIA Authoring Practices do not give one. Change it with `typeahead: { timeoutMs }`.
+<FactGrid label='Typeahead rules'>
+
+<Fact title='Repeating a letter'>
+  (`s`, `s`) cycles through the items that start with it, and the search wraps from the
+  end of the list to the start.
+</Fact>
+<Fact title='A longer prefix'>
+  (`s`, `t`) starts at the focused item, so focus stays when the item still matches.
+</Fact>
+<Fact title='Disabled items'>
+  are skipped, and a prefix with no match moves nothing.
+</Fact>
+<Fact title='Names'>
+  come from `getItemText(id)` when you pass it, otherwise from the trimmed text of the
+  item's element.
+</Fact>
+
+</FactGrid>
 
 **Where the code lives.** Typeahead ships in its own entry, `@wrenkit/keynav/typeahead`, so the core stays small. `useKeynav` from `@wrenkit/keynav` includes it and turns it on by default, so React users do nothing. `typeahead: false` turns it off at run time, but the code is still in the `@wrenkit/keynav` bundle; to leave it out of your bundle, build on `@wrenkit/keynav/core` instead. With `createKeynav` you opt in by passing `createTypeahead` as `typeaheadHandler`; without it no key is treated as typeahead, whatever `typeahead` says.
 
-<Source code={useKeynavTypeaheadCoreExample} language='ts' />
+<CodeBlock code={useKeynavTypeaheadCoreExample} language='ts' />
 
 ### Key predicates
 
@@ -94,23 +132,44 @@ Typing a letter moves focus to the next item whose name starts with it, and typi
 
 `isToggleModifier` and `isSelectAllKey` read the platform from `navigator` when they are called, never when the module loads, so they are safe to import on the server. Pass `isMac` as the second argument to decide the platform yourself.
 
-<Source code={useKeynavKeysExample} language='tsx' />
+<CodeBlock code={useKeynavKeysExample} language='tsx' />
 
 ### Item keys
 
 Three keys report what the user wants to do with the focused item. Each calls its callback with the item's id. The library renders no rename field and no menu: it only tells you, and you decide what happens.
 
-| Key                                   | Calls        | Notes                                                                   |
-| ------------------------------------- | ------------ | ----------------------------------------------------------------------- |
-| Enter, or Enter on the numeric keypad | `onActivate` | Modifiers do not matter. Space is not an activation key                 |
-| F2                                    | `onRename`   | Modifiers do not matter                                                 |
-| ContextMenu, or Shift + F10           | `onMenu`     | Shift + F10 only without Ctrl, Meta or Alt; F10 alone is not a menu key |
+| Key                                                        | Calls        | Notes                                                                   |
+| ---------------------------------------------------------- | ------------ | ----------------------------------------------------------------------- |
+| <Keycap keys='Enter' />, <Keycap keys='Numpad Enter' />    | `onActivate` | Modifiers do not matter. Space is not an activation key                 |
+| <Keycap keys='F2' />                                       | `onRename`   | Modifiers do not matter                                                 |
+| <Keycap keys='ContextMenu' />, <Keycap keys='Shift+F10' /> | `onMenu`     | Shift + F10 only without Ctrl, Meta or Alt; F10 alone is not a menu key |
 
-- **Only with a callback.** A key is handled, and its default action prevented, only when its callback is set. Without `onActivate`, Enter is left to the page (a button still gets its click).
-- **Which item.** The focused item: the one in the tab order, so before focus has moved it is the first enabled item. A disabled item never receives a callback.
-- **Selection is separate.** Enter only activates, in every selection model. In multiple selection with the toggle model Space toggles, so the two never compete. With selection on, a click selects and does not activate.
-- **Controlled focus** works the same: `useKeynav` runs the callbacks on the key press without moving focus. In your own host, call `handleActionKey` on the core controller; `handleKeyDown` does it first.
-- **Latest callback.** Inline callbacks are fine: the controller always calls the one from the latest render.
+<FactGrid label='Item key rules'>
+
+<Fact title='Only with a callback'>
+  A key is handled, and its default action prevented, only when its callback is set.
+  Without `onActivate`, Enter is left to the page (a button still gets its click).
+</Fact>
+<Fact title='Which item'>
+  The focused item: the one in the tab order, so before focus has moved it is the first
+  enabled item. A disabled item never receives a callback.
+</Fact>
+<Fact title='Selection is separate'>
+  Enter only activates, in every selection model. In multiple selection with the toggle
+  model Space toggles, so the two never compete. With selection on, a click selects and
+  does not activate.
+</Fact>
+<Fact title='Controlled focus'>
+  works the same: `useKeynav` runs the callbacks on the key press without moving focus.
+  In your own host, call `handleActionKey` on the core controller; `handleKeyDown` does
+  it first.
+</Fact>
+<Fact title='Latest callback'>
+  Inline callbacks are fine: the controller always calls the one from the latest render.
+</Fact>
+
+</FactGrid>
+
 - The Playground shows the last callback in an actions log under the readouts.
 
 #### Pausing while editing, and renaming
@@ -138,13 +197,13 @@ Set `selection` to let items be selected. `useKeynav` then returns `selectedIds`
 
 In multiple selection with the replace model (the default), these keys change the selection. `Mod` is Cmd on macOS and Ctrl everywhere else.
 
-| Key                              | Result                                                                                                                                         |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Arrow, Home, End (and typeahead) | Moves focus and replaces the selection with the focused item, which becomes the anchor                                                         |
-| Shift + Arrow, Home or End       | Moves focus and selects the range, in id order, from the anchor to the new item. With no anchor, the range starts at the item focus moved from |
-| Mod + Arrow, Home or End         | Moves focus only; the selection and the anchor stay                                                                                            |
-| Mod + Space, or Shift + Space    | Toggles the focused item and makes it the anchor                                                                                               |
-| Mod + A                          | Selects every enabled item                                                                                                                     |
+| Key                                                                                    | Result                                                                                                                                         |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| <Keycap keys='Arrow' />, <Keycap keys='Home' />, <Keycap keys='End' /> (and typeahead) | Moves focus and replaces the selection with the focused item, which becomes the anchor                                                         |
+| <Keycap keys='Shift+Arrow' />, <Keycap keys='Home' /> or <Keycap keys='End' />         | Moves focus and selects the range, in id order, from the anchor to the new item. With no anchor, the range starts at the item focus moved from |
+| <Keycap keys='Mod+Arrow' />, <Keycap keys='Home' /> or <Keycap keys='End' />           | Moves focus only; the selection and the anchor stay                                                                                            |
+| <Keycap keys='Mod+Space' />, <Keycap keys='Shift+Space' />                             | Toggles the focused item and makes it the anchor                                                                                               |
+| <Keycap keys='Mod+A' />                                                                | Selects every enabled item                                                                                                                     |
 
 The range follows the order of `ids`, in every layout: in a grid it is the ids between the anchor and the new cell, not a rectangle. Disabled items are never selected. Plain Space does nothing here. Single selection uses `selectionFollowsFocus` instead. Only the toggle modifier of the platform counts: on macOS, Ctrl+Arrow is a plain move, and on other systems Cmd (Meta) is.
 
@@ -152,15 +211,15 @@ The range follows the order of `ids`, in every layout: in a grid it is the ids b
 
 Focus and selection are separate in both models. The replace model ties them together: moving focus replaces the selection. The toggle model, `selectionModel: SelectionModel.Toggle`, is how a checkbox list works: moving focus never selects, and Space picks the items one by one.
 
-| Key                      | Replace model (default)                          | Toggle model                                          |
-| ------------------------ | ------------------------------------------------ | ----------------------------------------------------- |
-| Arrow, Home, End         | Moves focus and selects only the focused item    | Moves focus only                                      |
-| Shift + Arrow, Home, End | Moves focus and selects the range from anchor    | Moves focus and selects the range from the anchor     |
-| Mod + Arrow, Home, End   | Moves focus only                                 | Moves focus only                                      |
-| Space                    | Nothing                                          | Toggles the focused item and makes it the anchor      |
-| Mod + Space              | Toggles the focused item and makes it the anchor | Toggles the focused item and makes it the anchor      |
-| Shift + Space            | Toggles the focused item and makes it the anchor | Selects the range from the anchor to the focused item |
-| Mod + A                  | Selects every enabled item                       | Nothing                                               |
+| Key                                                                          | Replace model (default)                          | Toggle model                                          |
+| ---------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------- |
+| <Keycap keys='Arrow' />, <Keycap keys='Home' />, <Keycap keys='End' />       | Moves focus and selects only the focused item    | Moves focus only                                      |
+| <Keycap keys='Shift+Arrow' />, <Keycap keys='Home' />, <Keycap keys='End' /> | Moves focus and selects the range from anchor    | Moves focus and selects the range from the anchor     |
+| <Keycap keys='Mod+Arrow' />, <Keycap keys='Home' />, <Keycap keys='End' />   | Moves focus only                                 | Moves focus only                                      |
+| <Keycap keys='Space' />                                                      | Nothing                                          | Toggles the focused item and makes it the anchor      |
+| <Keycap keys='Mod+Space' />                                                  | Toggles the focused item and makes it the anchor | Toggles the focused item and makes it the anchor      |
+| <Keycap keys='Shift+Space' />                                                | Toggles the focused item and makes it the anchor | Selects the range from the anchor to the focused item |
+| <Keycap keys='Mod+A' />                                                      | Selects every enabled item                       | Nothing                                               |
 
 In the toggle model Space always toggles, so typeahead cannot use Space to continue a typed prefix. With `selectionFollowsFocus` on, a focus move still selects in either model. Clicks work the same in both models (see above).
 
@@ -168,35 +227,76 @@ With `selectionFollowsFocus` on, the keys above still decide for key presses, an
 
 With controlled focus, `useKeynav` applies the selection keys on the key press, before the parent decides where focus goes. In your own host, call `handleSelectionKey` on the core controller the same way.
 
-<Source code={useKeynavSelectionExample} language='tsx' />
+<CodeBlock code={useKeynavSelectionExample} language='tsx' />
 
 **Where the code lives.** Selection ships in its own entry, `@wrenkit/keynav/selection`, so the core stays small. `useKeynav` from `@wrenkit/keynav` includes it, so React users do nothing; with `selection` left unset or none it is never used, but its code is still in the `@wrenkit/keynav` bundle. To leave it out, build on `@wrenkit/keynav/core`. With `createKeynav` you opt in by passing `createSelection` as `selectionHandler`; without it nothing can be selected, whatever `selection` says: `selectedIds` stays empty and `select`, `selectAll` and `clearSelection` do nothing. The handler is called once when the controller is created; if you change it later, the current selection moves to the new one, and removing it drops the selection.
 
-<Source code={useKeynavSelectionCoreExample} language='ts' />
+<CodeBlock code={useKeynavSelectionCoreExample} language='ts' />
 
 ### Controlled focus
 
 Pass `focusedId` to own the focused item yourself. A key press then calls `onFocusedIdChange` with the id focus should move to, and focus only moves once you pass that id back.
 
-<Source code={useKeynavControlledExample} language='tsx' />
+<CodeBlock code={useKeynavControlledExample} language='tsx' />
 
 ## Accessibility
 
-- Only one item is in the tab order (`tabIndex` 0). Every other item has `tabIndex` -1, so Tab enters and leaves the collection in one stop.
-- Give the container a role that matches what it is and an accessible name, for example `role='toolbar'` with `aria-label`, or `role='grid'` with rows and gridcells.
-- In the grid layout `getItemProps` also returns `aria-rowindex` and `aria-colindex`.
-- With `selection` on, `getItemProps` returns `aria-selected` for each item. Give the items a role that supports it, such as `option` in a `listbox`, and set `aria-multiselectable` on the container for multiple selection.
-- The focused item has a `data-focused` attribute for styling. Keep a visible `:focus-visible` outline as well.
-- Right to left collections need `dir='rtl'` on the container and the `rtl` option, so the arrows follow the reading direction.
-- Every story on this page is checked with axe-core in CI (`npm run test:a11y`). A serious or critical violation, such as a control or a listbox without an accessible name (WCAG 4.1.2), fails the job; moderate and minor ones are written to the job log. Each story also presses Tab and checks that the first item gets focus, the start of keeping focus reachable and visible (WCAG 2.4.7). axe cannot see an outline, so keep your own `:focus-visible` style.
+<FactGrid label='Accessibility rules'>
+
+<Fact title='One tab stop'>
+  Only one item is in the tab order (`tabIndex` 0). Every other item has `tabIndex` -1,
+  so Tab enters and leaves the collection in one stop.
+</Fact>
+<Fact title='Roles and names'>
+  Give the container a role that matches what it is and an accessible name, for example
+  `role='toolbar'` with `aria-label`, or `role='grid'` with rows and gridcells.
+</Fact>
+<Fact title='Grid indices'>
+  In the grid layout `getItemProps` also returns `aria-rowindex` and `aria-colindex`.
+</Fact>
+<Fact title='Selected state'>
+  With `selection` on, `getItemProps` returns `aria-selected` for each item. Give the
+  items a role that supports it, such as `option` in a `listbox`, and set
+  `aria-multiselectable` on the container for multiple selection.
+</Fact>
+<Fact title='Visible focus'>
+  The focused item has a `data-focused` attribute for styling. Keep a visible
+  `:focus-visible` outline as well.
+</Fact>
+<Fact title='Right to left'>
+  Right to left collections need `dir='rtl'` on the container and the `rtl` option, so
+  the arrows follow the reading direction.
+</Fact>
+
+</FactGrid>
+
+- Every story on this page is checked with axe-core in CI. A serious or critical violation, such as a control or a listbox without an accessible name (WCAG 4.1.2), fails the job; moderate and minor ones are written to the job log. Each story also presses Tab and checks that the first item gets focus, the start of keeping focus reachable and visible (WCAG 2.4.7). axe cannot see an outline, so keep your own `:focus-visible` style.
 
 ## SSR and frameworks
 
 `useKeynav` renders on the server. Nothing reads `window`, `document` or `ResizeObserver` during render, and no item is focused until a key is pressed, so the server markup and the first client render are the same and hydration reports no mismatch. These are tested with `react-dom/server` in a Node environment, then hydrated in React 18 and 19, plain and in `StrictMode`.
 
-- **Before measurement.** The spatial layout needs the boxes of the items, and a grid without `columns` needs them to find the column count; both exist only in the browser. Until the items have boxes the spatial layout moves like a vertical list, or like a grid when you set `columns`. A grid without `columns` reads its boxes after the first commit, and the spatial layout reads them on the first key press, so neither changes the server markup.
-- **Strict Mode.** Mounting, unmounting and mounting again leaves one registration per item and one resize observer, and calls no change callback.
-- **No focus on load.** The hook never calls `focus()` while rendering, on hydration or on mount. Focus moves only on a key press, a click, or your own `setFocusedId` call.
+<FactGrid label='useKeynav on the server'>
+
+<Fact title='Before measurement'>
+  The spatial layout needs the boxes of the items, and a grid without `columns` needs
+  them to find the column count; both exist only in the browser. Until the items have
+  boxes the spatial layout moves like a vertical list, or like a grid when you set
+  `columns`. A grid without `columns` reads its boxes after the first commit, and the
+  spatial layout reads them on the first key press, so neither changes the server
+  markup.
+</Fact>
+<Fact title='Strict Mode'>
+  Mounting, unmounting and mounting again leaves one registration per item and one
+  resize observer, and calls no change callback.
+</Fact>
+<Fact title='No focus on load'>
+  The hook never calls `focus()` while rendering, on hydration or on mount. Focus moves
+  only on a key press, a click, or your own `setFocusedId` call.
+</Fact>
+
+</FactGrid>
+
 - **Next.js App Router.** Hooks run only in client components. The package root and `@wrenkit/keynav/use-focus-trap` start with `"use client"`, but the component that calls the hook still needs its own boundary, because it passes props and handlers:
 
 ```tsx
@@ -216,4 +316,4 @@ A server component can render that client component and pass it serializable pro
 
 The navigation logic lives in `@wrenkit/keynav/core`, which has no React dependency and no `use client` directive. `useKeynav` is a thin adapter over it, so the same behavior works in any framework.
 
-<Source code={useKeynavCoreExample} language='ts' />
+<CodeBlock code={useKeynavCoreExample} language='ts' />

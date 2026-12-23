@@ -1,0 +1,332 @@
+{
+  "badge": "Vanilla DOM + @wrenkit/keynav/core",
+  "focusedReadout": {
+    "label": "Focused id",
+    "empty": "none"
+  },
+  "selectedReadout": {
+    "label": "Selected ids",
+    "empty": "none"
+  },
+  "countReadout": {
+    "label": "Selected count",
+    "empty": "0"
+  },
+  "typeaheadReadout": {
+    "label": "Typed",
+    "empty": "nothing yet"
+  },
+  "wrapToggle": {
+    "label": "Wrap at the ends",
+    "onLabel": "Wrap on",
+    "offLabel": "Wrap off"
+  },
+  "list": {
+    "label": "Vanilla keyboard navigable list",
+    "items": [
+      {
+        "id": "inbox",
+        "label": "Inbox"
+      },
+      {
+        "id": "drafts",
+        "label": "Drafts"
+      },
+      {
+        "id": "sent",
+        "label": "Sent"
+      },
+      {
+        "id": "starred",
+        "label": "Starred"
+      },
+      {
+        "id": "archive",
+        "label": "Archive"
+      },
+      {
+        "id": "spam",
+        "label": "Spam"
+      },
+      {
+        "id": "trash",
+        "label": "Trash"
+      }
+    ]
+  },
+  "grid": {
+    "label": "Vanilla keyboard navigable grid",
+    "columns": 4,
+    "items": [
+      {
+        "id": "jan",
+        "label": "Jan"
+      },
+      {
+        "id": "feb",
+        "label": "Feb"
+      },
+      {
+        "id": "mar",
+        "label": "Mar"
+      },
+      {
+        "id": "apr",
+        "label": "Apr"
+      },
+      {
+        "id": "may",
+        "label": "May"
+      },
+      {
+        "id": "jun",
+        "label": "Jun"
+      },
+      {
+        "id": "jul",
+        "label": "Jul"
+      },
+      {
+        "id": "aug",
+        "label": "Aug"
+      },
+      {
+        "id": "sep",
+        "label": "Sep"
+      },
+      {
+        "id": "oct",
+        "label": "Oct"
+      },
+      {
+        "id": "nov",
+        "label": "Nov"
+      },
+      {
+        "id": "dec",
+        "label": "Dec"
+      },
+      {
+        "id": "q1",
+        "label": "Q1"
+      },
+      {
+        "id": "q2",
+        "label": "Q2"
+      },
+      {
+        "id": "q3",
+        "label": "Q3"
+      },
+      {
+        "id": "q4",
+        "label": "Q4"
+      }
+    ]
+  },
+  "spatial": {
+    "label": "Vanilla keyboard navigable masonry",
+    "tiles": [
+      {
+        "id": "photos",
+        "label": "Photos",
+        "height": 132
+      },
+      {
+        "id": "notes",
+        "label": "Notes",
+        "height": 72
+      },
+      {
+        "id": "maps",
+        "label": "Maps",
+        "height": 104
+      },
+      {
+        "id": "music",
+        "label": "Music",
+        "height": 88
+      },
+      {
+        "id": "files",
+        "label": "Files",
+        "height": 148
+      },
+      {
+        "id": "mail",
+        "label": "Mail",
+        "height": 64
+      },
+      {
+        "id": "calendar",
+        "label": "Calendar",
+        "height": 96
+      },
+      {
+        "id": "tasks",
+        "label": "Tasks",
+        "height": 120
+      },
+      {
+        "id": "weather",
+        "label": "Weather",
+        "height": 80
+      },
+      {
+        "id": "clock",
+        "label": "Clock",
+        "height": 112
+      },
+      {
+        "id": "books",
+        "label": "Books",
+        "height": 68
+      },
+      {
+        "id": "podcasts",
+        "label": "Podcasts",
+        "height": 140
+      }
+    ]
+  },
+  "selection": {
+    "label": "Vanilla selectable list",
+    "items": [
+      {
+        "id": "apple",
+        "label": "Apple"
+      },
+      {
+        "id": "apricot",
+        "label": "Apricot"
+      },
+      {
+        "id": "avocado",
+        "label": "Avocado"
+      },
+      {
+        "id": "banana",
+        "label": "Banana"
+      },
+      {
+        "id": "blueberry",
+        "label": "Blueberry"
+      },
+      {
+        "id": "cherry",
+        "label": "Cherry"
+      },
+      {
+        "id": "coconut",
+        "label": "Coconut"
+      },
+      {
+        "id": "date",
+        "label": "Date"
+      },
+      {
+        "id": "fig",
+        "label": "Fig"
+      },
+      {
+        "id": "grape",
+        "label": "Grape"
+      },
+      {
+        "id": "guava",
+        "label": "Guava"
+      },
+      {
+        "id": "kiwi",
+        "label": "Kiwi"
+      },
+      {
+        "id": "lemon",
+        "label": "Lemon"
+      },
+      {
+        "id": "lime",
+        "label": "Lime"
+      },
+      {
+        "id": "mango",
+        "label": "Mango"
+      },
+      {
+        "id": "melon",
+        "label": "Melon"
+      },
+      {
+        "id": "orange",
+        "label": "Orange"
+      },
+      {
+        "id": "peach",
+        "label": "Peach"
+      },
+      {
+        "id": "pear",
+        "label": "Pear"
+      },
+      {
+        "id": "plum",
+        "label": "Plum"
+      }
+    ]
+  },
+  "trap": {
+    "openLabel": "Open vanilla dialog",
+    "closeLabel": "Close",
+    "title": "Vanilla dialog",
+    "description": "Tab and Shift+Tab stay inside this dialog. Escape closes it and returns focus to the button that opened it.",
+    "fieldLabel": "Dialog name",
+    "saveLabel": "Save",
+    "stateReadout": {
+      "label": "Dialog",
+      "open": "open",
+      "closed": "closed"
+    }
+  },
+  "controls": {
+    "wrap": "Whether moving past the last item goes to the first, and the reverse.",
+    "columns": "Number of columns in the grid.",
+    "initialFocus": "Whether the dialog opens with focus on the text field or on its first tabbable element, the Close button.",
+    "returnFocus": "Whether closing the dialog returns focus to the button that opened it."
+  },
+  "docs": {
+    "createKeynav": {
+      "eyebrow": "@wrenkit/keynav/core · Framework-agnostic",
+      "title": "createKeynav",
+      "lead": "The controller the React hook wraps, for plain DOM, Vue, Svelte or any other host. You create it, register the item elements, and pass it key presses; it owns the focused id and the roving tab index.",
+      "compact": true,
+      "actions": [
+        {
+          "href": "?path=/story/core-createkeynav--vanilla-list",
+          "label": "Open the vanilla list",
+          "primary": true
+        },
+        {
+          "href": "?path=/docs/docs-api--docs",
+          "label": "API reference"
+        }
+      ]
+    },
+    "createFocusTrap": {
+      "eyebrow": "@wrenkit/keynav/trap · Framework-agnostic",
+      "title": "createFocusTrap",
+      "lead": "The focus trap the React hook wraps, for plain DOM or any framework. It keeps Tab and Shift+Tab inside one element and calls your onDismiss on Escape.",
+      "compact": true,
+      "actions": [
+        {
+          "href": "?path=/story/core-createfocustrap--vanilla-dialog-trap",
+          "label": "Open the vanilla dialog",
+          "primary": true
+        },
+        {
+          "href": "?path=/docs/react-usefocustrap--docs",
+          "label": "useFocusTrap docs"
+        }
+      ]
+    }
+  }
+}

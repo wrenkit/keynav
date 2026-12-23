@@ -13,8 +13,5 @@ export const TRAP_STORY_ID = 'react-usefocustrap--playground';
 /** The docs page of the useKeynav stories, which has a Controls panel next to its demos. */
 export const KEYNAV_DOCS_ID = 'react-usekeynav--docs';
 
-/** Where the docs page puts its controls: the id of the layout control ends like this. */
-export const LAYOUT_CONTROL_SUFFIX = '--playground-layout';
-
 /** Storybook's docs page gives each demo's story an element whose id is this prefix plus the story id. */
 export const DOCS_STORY_ELEMENT_PREFIX = 'story--';

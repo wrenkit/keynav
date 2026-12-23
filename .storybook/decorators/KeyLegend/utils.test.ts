@@ -8,6 +8,7 @@ const group = (title: string): KeyLegendGroup => ({ title, rows: [] });
 
 const CONTENT: KeyLegendContent = {
   heading: 'Keys',
+  subtitle: 'Keys and what they do',
   keyColumn: 'Key',
   behaviorColumn: 'What it does',
   alternativeSeparator: 'or',

@@ -18,6 +18,8 @@ export interface KeyLegendGroup {
 export interface KeyLegendLabels {
   /** The name of the legend as a whole. */
   heading: string;
+  /** The line under the heading that says the legend is scoped to the demo. */
+  subtitle: string;
   /** The header of the column that holds the keys. */
   keyColumn: string;
   /** The header of the column that says what the keys do. */

@@ -1,12 +1,20 @@
-import { Controls, Meta, Source, Story } from '@storybook/addon-docs/blocks';
+import { Controls, Meta, Story } from '@storybook/addon-docs/blocks';
 import * as UseFocusTrapStories from './useFocusTrap.stories';
 import { useFocusTrapCoreExample, useFocusTrapExample } from './example';
+import {
+  Callout,
+  CodeBlock,
+  DocHero,
+  Fact,
+  FactGrid,
+} from '../../../../.storybook/components';
+import { docs } from '../../../../.storybook/content/docs';
 
 <Meta of={UseFocusTrapStories} />
 
-# useFocusTrap
+<DocHero {...docs.pages.useFocusTrap} />
 
-`useFocusTrap` keeps keyboard focus inside one element, such as a modal dialog. It returns a ref callback: put it on the element that holds the dialog. While that element is mounted and the trap is enabled, Tab and Shift+Tab cycle through the controls inside it, and Escape calls your `onDismiss`.
+It returns a ref callback: put it on the element that holds the dialog.
 
 <Story of={UseFocusTrapStories.Playground} />
 <Controls of={UseFocusTrapStories.Playground} />
@@ -15,42 +23,83 @@ import { useFocusTrapCoreExample, useFocusTrapExample } from './example';
 
 Turn `enabled` on while the dialog is open and respond to `onDismiss` by closing it.
 
-<Source code={useFocusTrapExample} language='tsx' />
+<CodeBlock code={useFocusTrapExample} language='tsx' />
 
 ## Options
 
 All options are optional.
 
-- `enabled`: whether the trap is on. The default is `true`. Turning it off deactivates the trap.
-- `onDismiss`: called once each time Escape is pressed while this trap is the active one. The latest function is always the one called, and changing it does not activate the trap again.
-- `initialFocusRef`: a ref to the element that gets focus when the trap activates. The ref is read at activation. Without it, or when it is empty, the first tabbable element gets focus. When the element has no tabbable element at all, the element itself gets focus (the trap gives it `tabindex="-1"` while it is active, unless it has a `tabindex`).
-- `returnFocus`: whether deactivating returns focus to the element that was focused before activation, usually the button that opened the dialog. The default is `true`. Changing it while the trap is active activates the trap again.
+| Option            | What it does                                                                                                                                                                                                                                                                                                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`         | Whether the trap is on. The default is `true`. Turning it off deactivates the trap.                                                                                                                                                                                                                                                     |
+| `onDismiss`       | Called once each time Escape is pressed while this trap is the active one. The latest function is always the one called, and changing it does not activate the trap again.                                                                                                                                                              |
+| `initialFocusRef` | A ref to the element that gets focus when the trap activates. The ref is read at activation. Without it, or when it is empty, the first tabbable element gets focus. When the element has no tabbable element at all, the element itself gets focus (the trap gives it `tabindex="-1"` while it is active, unless it has a `tabindex`). |
+| `returnFocus`     | Whether deactivating returns focus to the element that was focused before activation, usually the button that opened the dialog. The default is `true`. Changing it while the trap is active activates the trap again.                                                                                                                  |
 
 ## How it behaves
 
-- **Activation.** The trap activates once the element is mounted and `enabled`. It deactivates when `enabled` turns off, when the ref moves to another element, or when the component unmounts, and then returns focus.
-- **Tab order.** Elements that are disabled, hidden (`hidden`, `display: none`, `visibility: hidden`), inside an `inert` subtree, or `tabindex="-1"` are skipped. Tab from the last tabbable element goes to the first, and Shift+Tab from the first goes to the last. The list is read again on every Tab, so controls added while the dialog is open are included.
-- **Strict Mode.** Each activation is paired with a deactivation, so running the effects twice leaves one trap, not two.
-- **Several traps.** Traps stack: only the one activated last handles the keys, and when it deactivates, the previous one handles them again.
-- **Server rendering.** Nothing reads `window` or `document` during render, so the hook renders on the server.
+<FactGrid label='How the focus trap behaves'>
+
+<Fact title='Activation'>
+  The trap activates once the element is mounted and `enabled`. It deactivates when
+  `enabled` turns off, when the ref moves to another element, or when the component
+  unmounts, and then returns focus.
+</Fact>
+<Fact title='Tab order'>
+  Elements that are disabled, hidden (`hidden`, `display: none`, `visibility: hidden`),
+  inside an `inert` subtree, or `tabindex="-1"` are skipped. Tab from the last tabbable
+  element goes to the first, and Shift+Tab from the first goes to the last. The list is
+  read again on every Tab, so controls added while the dialog is open are included.
+</Fact>
+<Fact title='Strict Mode'>
+  Each activation is paired with a deactivation, so running the effects twice leaves one
+  trap, not two.
+</Fact>
+<Fact title='Several traps'>
+  Traps stack: only the one activated last handles the keys, and when it deactivates,
+  the previous one handles them again.
+</Fact>
+<Fact title='Server rendering'>
+  Nothing reads `window` or `document` during render, so the hook renders on the server.
+</Fact>
+
+</FactGrid>
 
 ### WCAG 2.1.2: No Keyboard Trap
 
-Keeping focus inside a dialog is allowed only when keyboard users can leave it (WCAG 2.1.2). The trap never closes anything itself. Escape calls `onDismiss`, and **you must respond by turning `enabled` off or unmounting the element**; also give the dialog a visible close button. A trap without a way out is an accessibility failure.
+<Callout tone='warning' title='You must give keyboard users a way out'>
+  Keeping focus inside a dialog is allowed only when keyboard users can leave it (WCAG
+  2.1.2). The trap never closes anything itself. Escape calls `onDismiss`, and **you
+  must respond by turning `enabled` off or unmounting the element**; also give the
+  dialog a visible close button. A trap without a way out is an accessibility failure.
+</Callout>
 
 ### Accessibility checks in CI
 
-The story on this page is checked with axe-core in CI (`npm run test:a11y`). A serious or critical violation, such as a dialog or a control without an accessible name (WCAG 4.1.2), fails the job; moderate and minor ones are written to the job log. The story also presses Tab and checks that the first control gets focus (WCAG 2.4.7). axe cannot see an outline, so keep your own `:focus-visible` style.
+The story on this page is checked with axe-core in CI. A serious or critical violation, such as a dialog or a control without an accessible name (WCAG 4.1.2), fails the job; moderate and minor ones are written to the job log. The story also presses Tab and checks that the first control gets focus (WCAG 2.4.7). axe cannot see an outline, so keep your own `:focus-visible` style.
 
 ## SSR and frameworks
 
 `useFocusTrap` renders on the server: the ref is attached and the trap starts in an effect, so nothing runs during render and the markup hydrates without a warning. The server and the first client render are tested in React 18 and 19, plain and in `StrictMode`.
 
-- **Focus on mount.** A trap activates when its element is mounted and `enabled`, and then moves focus into the dialog. A dialog that is open in the server markup therefore takes focus once the page hydrates. A trap that starts with `enabled` off calls `focus()` on nothing.
-- **Next.js App Router.** Hooks run only in client components. Put the dialog and the `useFocusTrap` call in a file that starts with `'use client'`, and pass it serializable props from a server component. `@wrenkit/keynav/trap` has no directive and no React, so it can also run in a server module.
+<FactGrid label='useFocusTrap on the server'>
+
+<Fact title='Focus on mount'>
+  A trap activates when its element is mounted and `enabled`, and then moves focus into
+  the dialog. A dialog that is open in the server markup therefore takes focus once the
+  page hydrates. A trap that starts with `enabled` off calls `focus()` on nothing.
+</Fact>
+<Fact title='Next.js App Router'>
+  Hooks run only in client components. Put the dialog and the `useFocusTrap` call in a
+  file that starts with `'use client'`, and pass it serializable props from a server
+  component. `@wrenkit/keynav/trap` has no directive and no React, so it can also run in
+  a server module.
+</Fact>
+
+</FactGrid>
 
 ## Where the code lives
 
 The trap itself is `createFocusTrap` in its own entry, `@wrenkit/keynav/trap`, and has no React in it. `useFocusTrap` is a thin wrapper over it and is exported from its own entry, `@wrenkit/keynav/use-focus-trap`, so an app that only uses `useKeynav` from the package root does not download it. An app that imports `useKeynav` without `useFocusTrap` does not bundle the trap code, as long as the bundler tree-shakes (the package declares `sideEffects: false`).
 
-<Source code={useFocusTrapCoreExample} language='ts' />
+<CodeBlock code={useFocusTrapCoreExample} language='ts' />

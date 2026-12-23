@@ -1,12 +1,33 @@
 import { Meta } from '@storybook/addon-docs/blocks';
+import {
+  Callout,
+  DocHero,
+  EntryCardGrid,
+  EntryMap,
+  LayoutDiagramGrid,
+  SizeChart,
+  StatGrid,
+} from '../components';
+import { docs } from '../content/docs';
 
 <Meta title='Docs/Introduction' />
 
-# @wrenkit/keynav
+<DocHero {...docs.hero} />
 
-Keyboard navigation for collections: lists, regular grids, and uneven or masonry layouts, with typeahead and desktop-style range selection, in a small package with no runtime dependencies. React and `react-dom` are peer dependencies, and the core also runs without React.
+<StatGrid label={docs.statsLabel} stats={docs.stats} />
 
-The package is not published to npm yet. See [Getting started](?path=/docs/docs-getting-started--docs) for how to use it from this repository.
+<Callout title='Not on npm yet'>
+  The package is not published to npm yet. See [Getting
+  started](?path=/docs/docs-getting-started--docs) for how to install it once it is.
+</Callout>
+
+## Start here
+
+<EntryCardGrid label={docs.sectionsLabel} cards={docs.sections} />
+
+## Four ways to move
+
+<LayoutDiagramGrid label={docs.layoutsLabel} diagrams={docs.layouts} />
 
 ## When to use it
 
@@ -26,18 +47,13 @@ It is not the right tool for these:
 
 ## What is in the package
 
-| Entry                            | What it is                                                                                            |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `@wrenkit/keynav`                | The `useKeynav` hook and the layout and selection enums. It bundles the core, typeahead and selection |
-| `@wrenkit/keynav/use-focus-trap` | The `useFocusTrap` hook, in its own entry so an app that does not use it does not download it         |
-| `@wrenkit/keynav/core`           | `createKeynav`, the framework-agnostic controller that the hook wraps                                 |
-| `@wrenkit/keynav/keys`           | Pure key predicates and the `KeyboardKey` enum                                                        |
-| `@wrenkit/keynav/spatial`        | The neighbor picking for the spatial layout                                                           |
-| `@wrenkit/keynav/typeahead`      | The typeahead code, for use with the core                                                             |
-| `@wrenkit/keynav/selection`      | The selection code, for use with the core                                                             |
-| `@wrenkit/keynav/trap`           | `createFocusTrap`, the framework-agnostic focus trap                                                  |
+<EntryMap label={docs.mapLabel} items={docs.map} kindLabels={docs.mapKindLabels} />
 
-Every entry has a size budget (minified and gzipped) that `npm run size` checks in CI, so a regression fails the build. The pages in this section do not quote sizes: read them from that check, which is where they are measured.
+Every entry has a size budget (minified and gzipped) that is checked in CI, so a regression fails the build.
+
+## Bundle size against budget
+
+<SizeChart {...docs.sizes} />
 
 ## How it compares
 
@@ -53,12 +69,13 @@ What this package combines in one small API: spatial movement for uneven layouts
 
 ## In this documentation
 
-- [Getting started](?path=/docs/docs-getting-started--docs): use it from this repository and build a keyboard-navigable photo grid.
+- [Getting started](?path=/docs/docs-getting-started--docs): install it and build a keyboard-navigable photo grid.
 - [API](?path=/docs/docs-api--docs): every entry, option and return value.
 - [Keyboard](?path=/docs/docs-keyboard--docs): every key, per layout, as the tests exercise them.
 - [ARIA](?path=/docs/docs-aria--docs): the roles to use and what the hook sets.
 - [WCAG](?path=/docs/docs-wcag--docs): how it maps to success criteria 2.1.1, 2.1.2, 2.4.3, 2.4.7 and 4.1.2.
 - [SSR and frameworks](?path=/docs/docs-ssr-and-frameworks--docs): server rendering, hydration and Strict Mode.
-- The `React` section has a live demo of each hook, with its controls and a key legend under it.
+- The `React` section has a live demo of each hook, with its controls and a key legend above it.
+- The `Core` section has the framework-agnostic [createKeynav](?path=/docs/core-createkeynav--docs) and [createFocusTrap](?path=/docs/core-createfocustrap--docs), each with vanilla DOM demos built without React hooks.
 
 All sample data here is generic: invented list items and photo names, nothing from a real product.
