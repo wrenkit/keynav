@@ -1,0 +1,320 @@
+/* Design tokens and docs styling for the Storybook documentation pages. Nothing here ships in the package. */
+
+/* Dark is the default. The preview root gets data-theme="light" when the toolbar switches to light. */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --doc-canvas: #0d1117;
+  --doc-surface: #161b22;
+  --doc-surface-muted: #161b22;
+  --doc-surface-tint: #21262d;
+  --doc-border: #30363d;
+  --doc-border-strong: #6e7681;
+  --doc-ink: #e6edf3;
+  --doc-ink-muted: #8b949e;
+  --doc-accent: #58a6ff;
+  --doc-accent-ink: #58a6ff;
+  --doc-accent-solid: #1f6feb;
+  --doc-accent-contrast: #ffffff;
+  --doc-success: #3fb950;
+  --doc-success-tint: #12261e;
+  --doc-success-border: #238636;
+  --doc-info-tint: #21262d;
+  --doc-info-border: #30363d;
+  --doc-warning: #58a6ff;
+  --doc-warning-tint: #121d2f;
+  --doc-warning-border: #1f6feb;
+  --doc-warning-bar: #58a6ff;
+  --doc-danger: #f85149;
+  --doc-code-bg: #161b22;
+  --doc-terminal-bg: #0d1117;
+  --doc-terminal-bar: #161b22;
+  --doc-terminal-ink: #e6edf3;
+  --doc-terminal-border: #30363d;
+  --doc-terminal-muted: #8b949e;
+  --doc-terminal-button: #21262d;
+  --doc-terminal-button-border: #30363d;
+  --doc-diagram-fill: #161b22;
+  --doc-diagram-start: #1f3a5f;
+  --doc-hover: #21262d;
+  --doc-radius: 10px;
+  --doc-radius-sm: 6px;
+  --doc-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --doc-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --doc-canvas: #ffffff;
+  --doc-surface: #f6f8fa;
+  --doc-surface-muted: #f6f8fa;
+  --doc-surface-tint: #f6f8fa;
+  --doc-border: #d0d7de;
+  --doc-border-strong: #8c959f;
+  --doc-ink: #1f2328;
+  --doc-ink-muted: #57606a;
+  --doc-accent: #0969da;
+  --doc-accent-ink: #0550ae;
+  --doc-accent-solid: #0969da;
+  --doc-accent-contrast: #ffffff;
+  --doc-success: #1a7f37;
+  --doc-success-tint: #dafbe1;
+  --doc-success-border: #4ac26b;
+  --doc-info-tint: #f6f8fa;
+  --doc-info-border: #d0d7de;
+  --doc-warning: #0550ae;
+  --doc-warning-tint: #ddf4ff;
+  --doc-warning-border: #54aeff;
+  --doc-warning-bar: #0969da;
+  --doc-danger: #cf222e;
+  --doc-code-bg: #ffffff;
+  --doc-terminal-bg: #0d1117;
+  --doc-terminal-bar: #161b22;
+  --doc-terminal-ink: #e6edf3;
+  --doc-terminal-border: #30363d;
+  --doc-terminal-muted: #8b949e;
+  --doc-terminal-button: #21262d;
+  --doc-terminal-button-border: #30363d;
+  --doc-diagram-fill: #ffffff;
+  --doc-diagram-start: #ddf4ff;
+  --doc-hover: #eaeef2;
+}
+
+/* The page canvas behind the docs and the stories */
+body,
+.sbdocs-wrapper {
+  background: var(--doc-canvas);
+  color: var(--doc-ink);
+}
+
+/* Typography */
+.sbdocs.sbdocs-content {
+  max-width: 60rem;
+  color: var(--doc-ink);
+  font-family: var(--doc-font);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.sbdocs.sbdocs-content p,
+.sbdocs.sbdocs-content li {
+  color: var(--doc-ink);
+}
+
+.sbdocs.sbdocs-content h1 {
+  margin: 0 0 0.75rem;
+  font-size: 2.4rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.sbdocs.sbdocs-content h2 {
+  margin: 2.75rem 0 0.9rem;
+  padding-block-end: 0.4rem;
+  border-bottom: 1px solid var(--doc-border);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sbdocs.sbdocs-content h3 {
+  margin: 2rem 0 0.6rem;
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.sbdocs.sbdocs-content h4 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.sbdocs.sbdocs-content a {
+  color: var(--doc-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.sbdocs.sbdocs-content a:hover {
+  color: var(--doc-accent-ink);
+  text-decoration-thickness: 2px;
+}
+
+/* Inline code and keycaps */
+.sbdocs.sbdocs-content :not(pre) > code {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius-sm);
+  background: var(--doc-code-bg);
+  color: var(--doc-ink);
+  font-family: var(--doc-mono);
+  font-size: 0.86em;
+  white-space: normal;
+}
+
+.sbdocs.sbdocs-content kbd,
+.doc-keycap {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.45em;
+  border: 1px solid var(--doc-border-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--doc-surface);
+  color: var(--doc-ink);
+  font-family: var(--doc-mono);
+  font-size: 0.82em;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Code blocks: markdown wraps each block in a <pre>, and Storybook puts its own source block
+   inside it. The outer <pre> draws nothing, so each code block is one container. */
+.sbdocs.sbdocs-content pre:has(> .docblock-source),
+.sbdocs.sbdocs-content pre:has(> .doc-code) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Blockquotes become notes */
+.sbdocs.sbdocs-content blockquote {
+  margin: 1.25rem 0;
+  padding: 0.75rem 1rem;
+  border-inline-start: 4px solid var(--doc-accent);
+  border-radius: 0 var(--doc-radius-sm) var(--doc-radius-sm) 0;
+  background: var(--doc-info-tint);
+  color: var(--doc-ink);
+}
+
+.sbdocs.sbdocs-content blockquote p {
+  margin: 0;
+}
+
+/* Tables: every markdown table and the key legend tables */
+.sbdocs.sbdocs-content table {
+  width: 100%;
+  margin: 1.25rem 0 1.75rem;
+  border: 1px solid var(--doc-border);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--doc-radius);
+  overflow: hidden;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.sbdocs.sbdocs-content table th,
+.sbdocs.sbdocs-content table td {
+  padding: 0.6rem 0.85rem;
+  border: 0;
+  border-bottom: 1px solid var(--doc-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.sbdocs.sbdocs-content table thead th {
+  background: var(--doc-surface-tint);
+  color: var(--doc-accent-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.sbdocs.sbdocs-content table tbody tr:nth-child(even) td {
+  background: var(--doc-surface-muted);
+}
+
+.sbdocs.sbdocs-content table tbody tr:hover td {
+  background: var(--doc-hover);
+}
+
+.sbdocs.sbdocs-content table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.sbdocs.sbdocs-content table td:first-child {
+  font-weight: 550;
+}
+
+.sbdocs.sbdocs-content table td:first-child code {
+  white-space: nowrap;
+}
+
+/*
+ * On a narrow screen a markdown table can be wider than the column. It becomes its own
+ * scroll container, so the table scrolls sideways and the page does not. Storybook draws its
+ * Controls table in a wrapper that scrolls on its own (see preview.css).
+ */
+@media (max-width: 48rem) {
+  .sbdocs.sbdocs-content table:not(.docblock-argstable) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+/* The key legend's own table keeps its caption styling */
+.sbdocs.sbdocs-content .key-legend__table caption {
+  padding: 0.5rem 0.85rem 0.25rem;
+}
+
+/* Ordered lists read as numbered steps */
+.sbdocs.sbdocs-content > ol {
+  margin: 1.25rem 0 1.75rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: doc-step;
+}
+
+.sbdocs.sbdocs-content > ol > li {
+  position: relative;
+  margin: 0 0 0.6rem;
+  padding: 0.8rem 1rem 0.8rem 3.6rem;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius);
+  background: var(--doc-surface);
+  counter-increment: doc-step;
+}
+
+.sbdocs.sbdocs-content > ol > li::before {
+  content: counter(doc-step);
+  position: absolute;
+  inset-block-start: 0.8rem;
+  inset-inline-start: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 999px;
+  background: var(--doc-accent-solid);
+  color: var(--doc-accent-contrast);
+  font-weight: 700;
+}
+
+/* Unordered lists get a little more air */
+.sbdocs.sbdocs-content > ul > li {
+  margin-bottom: 0.35rem;
+}
+
+.sbdocs.sbdocs-content > ul > li::marker {
+  color: var(--doc-accent);
+}
+
+/* Key legend tables span the docs column, like the markdown tables, and match their look */
+.sbdocs.sbdocs-content .key-legend__table {
+  width: 100%;
+  max-width: none;
+}
+
+.sbdocs.sbdocs-content .key-legend {
+  width: 100%;
+}

@@ -1,3 +1,34 @@
+/* Demo colors, following the preview's data-theme (dark by default). Nothing here ships. */
+
+:root,
+:root[data-theme='dark'] {
+  --demo-surface: #161b22;
+  --demo-ink: #e6edf3;
+  --demo-ink-muted: #8b949e;
+  --demo-border: #30363d;
+  --demo-border-strong: #6e7681;
+  --demo-accent: #58a6ff;
+  --demo-accent-ink: #0d1117;
+  --demo-focus-bg: #1f3a5f;
+  --demo-selected-bg: #e6edf3;
+  --demo-selected-ink: #0d1117;
+  --demo-header-bg: #21262d;
+}
+
+:root[data-theme='light'] {
+  --demo-surface: #ffffff;
+  --demo-ink: #1f2328;
+  --demo-ink-muted: #57606a;
+  --demo-border: #d0d7de;
+  --demo-border-strong: #8c959f;
+  --demo-accent: #0969da;
+  --demo-accent-ink: #ffffff;
+  --demo-focus-bg: #ddf4ff;
+  --demo-selected-bg: #1f2328;
+  --demo-selected-ink: #ffffff;
+  --demo-header-bg: #f6f8fa;
+}
+
 /* Demo styles for the useKeynav Playground story. Nothing here ships in the package. */
 
 .keynav-playground {
@@ -49,38 +80,40 @@
   box-sizing: border-box;
   min-width: 6rem;
   padding: 0.6rem 1rem;
-  border: 1px solid #5b6472;
+  border: 1px solid var(--demo-border-strong);
   border-radius: 0.5rem;
-  background: #ffffff;
-  color: #14181f;
+  background: var(--demo-surface);
+  color: var(--demo-ink);
   font: inherit;
   text-align: start;
   cursor: pointer;
 }
 
 .keynav-playground__item[data-focused] {
-  border-color: #1d4ed8;
-  background: #dbe7ff;
+  border-color: var(--demo-accent);
+  background: var(--demo-focus-bg);
+  color: var(--demo-ink);
 }
 
 .keynav-playground__item[aria-selected='true'] {
-  border-color: #14181f;
-  background: #14181f;
-  color: #ffffff;
+  border-color: var(--demo-selected-bg);
+  background: var(--demo-selected-bg);
+  color: var(--demo-selected-ink);
 }
 
 .keynav-playground__item[aria-selected='true'][data-focused] {
-  border-color: #1d4ed8;
-  background: #1d4ed8;
+  border-color: var(--demo-accent);
+  background: var(--demo-accent);
+  color: var(--demo-accent-ink);
 }
 
 .keynav-playground__item:focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid var(--demo-accent);
   outline-offset: 2px;
 }
 
 .keynav-playground__readout {
-  color: #14181f;
+  color: var(--demo-ink);
   font-size: 0.9rem;
 }
 
@@ -102,10 +135,10 @@
   box-sizing: border-box;
   max-width: 24rem;
   padding: 1rem 1.25rem;
-  border: 2px solid #14181f;
+  border: 2px solid var(--demo-ink);
   border-radius: 0.5rem;
-  background: #ffffff;
-  color: #14181f;
+  background: var(--demo-surface);
+  color: var(--demo-ink);
 }
 
 .focus-trap-demo__title,
@@ -117,10 +150,10 @@
 .focus-trap-demo__field {
   box-sizing: border-box;
   padding: 0.5rem 0.9rem;
-  border: 1px solid #5b6472;
+  border: 1px solid var(--demo-border-strong);
   border-radius: 0.375rem;
-  background: #ffffff;
-  color: #14181f;
+  background: var(--demo-surface);
+  color: var(--demo-ink);
   font: inherit;
 }
 
@@ -130,65 +163,206 @@
 
 .focus-trap-demo__button:focus-visible,
 .focus-trap-demo__field:focus-visible {
-  outline: 3px solid #1d4ed8;
+  outline: 3px solid var(--demo-accent);
   outline-offset: 2px;
 }
 
-/* The key legend a decorator puts under each demo. Nothing here ships in the package. */
+/* The key legend card a decorator puts above each demo. Nothing here ships in the package. */
 
-.key-legend {
+.story-with-legend {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  margin-block-start: 1.5rem;
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.key-legend {
+  box-sizing: border-box;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--demo-border);
+  border-radius: 0.75rem;
+  background: var(--demo-surface);
   font-family: system-ui, sans-serif;
-  color: #14181f;
+  color: var(--demo-ink);
+}
+
+.key-legend__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--demo-border);
+  background: var(--demo-header-bg);
 }
 
 .key-legend__heading {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
-.key-legend__table {
-  border-collapse: collapse;
-  max-width: 48rem;
-  font-size: 0.875rem;
+.key-legend__subtitle {
+  margin: 0;
+  color: var(--demo-ink-muted);
+  font-size: 0.8125rem;
+}
+
+.key-legend__groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.875rem 1rem 1rem;
+}
+
+.key-legend__group {
+  min-width: 0;
 }
 
 .key-legend__title {
-  padding-block-end: 0.375rem;
+  margin: 0 0 0.375rem;
+  color: var(--demo-accent);
+  font-size: 0.8125rem;
   font-weight: 600;
-  text-align: start;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
-.key-legend__table th,
-.key-legend__table td {
-  padding: 0.375rem 0.75rem;
-  border: 1px solid #c3c9d3;
-  text-align: start;
-  vertical-align: top;
+.key-legend__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.key-legend__table th {
-  background: #eef1f5;
+.key-legend__row {
+  display: grid;
+  grid-template-columns: minmax(7rem, max-content) 1fr;
+  gap: 0.25rem 0.75rem;
+  align-items: start;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--demo-header-bg);
+  font-size: 0.875rem;
 }
 
 .key-legend__keys {
-  white-space: nowrap;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
 }
 
-.key-legend__key {
-  display: inline-block;
-  padding: 0.0625rem 0.375rem;
-  border: 1px solid #5b6472;
-  border-radius: 0.25rem;
-  background: #ffffff;
-  font: inherit;
-  font-family: ui-monospace, monospace;
+/* Keycaps in the legend take the demo's colors; the docs pages give them their own. */
+.key-legend .doc-keycap {
+  border-color: var(--demo-border-strong);
+  background: var(--demo-surface);
+  color: var(--demo-ink);
+}
+
+.key-legend .doc-keycaps__plus,
+.key-legend .doc-keycaps__joiner,
+.key-legend .doc-keycaps__suffix {
+  color: var(--demo-ink-muted);
 }
 
 .key-legend__separator {
-  margin-inline: 0.375rem;
-  color: #3d4552;
+  color: var(--demo-ink-muted);
+  font-size: 0.75rem;
+}
+
+.key-legend__behavior {
+  color: var(--demo-ink);
+}
+
+@media (max-width: 30rem) {
+  .key-legend__row {
+    grid-template-columns: 1fr;
+  }
+
+  /* Four grid cells with a minimum width are wider than a phone; they shrink to fit the row. */
+  .keynav-playground__row > .keynav-playground__item {
+    min-width: 0;
+  }
+}
+
+/* Hidden from sight, still read by screen readers: the story heading and the legend's story name. */
+.sb-story-landmarks__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * On a narrow screen Storybook's Controls table scrolls sideways inside its wrapper. Only there:
+ * the scroll container would keep the table's bottom margin inside it and add space on desktop.
+ */
+@media (max-width: 48rem) {
+  .sbdocs div:has(> table.docblock-argstable) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+/*
+ * Storybook's Controls table. Its boolean switch draws the inactive "True"/"False" word at half
+ * opacity, which is 3.29:1 on the light theme, and its track is a blue-grey. The words keep full
+ * opacity in the muted ink, and the track uses the neutral docs tint.
+ */
+.sbdocs .docblock-argstable label[for^='control-'] {
+  background: var(--doc-surface-tint) !important;
+  border-color: var(--doc-border-strong) !important;
+}
+
+.sbdocs .docblock-argstable label[for^='control-'] > span[aria-hidden='true'] {
+  opacity: 1 !important;
+  color: var(--doc-ink-muted) !important;
+}
+
+/* Demo toolbar buttons and disabled items of the focused playgrounds. Nothing here ships. */
+
+.demo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.demo-toolbar__button {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--demo-border-strong);
+  border-radius: 0.375rem;
+  background: var(--demo-header-bg);
+  color: var(--demo-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.demo-toolbar__button:focus-visible {
+  outline: 3px solid var(--demo-accent);
+  outline-offset: 2px;
+}
+
+.keynav-playground__item[aria-disabled='true'] {
+  border-style: dashed;
+  color: var(--demo-ink-muted);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.vanilla-demo__grid {
+  display: flex;
+  flex-direction: column;
+}
+
+.focus-trap-demo__dialog--nested {
+  border-color: var(--demo-accent);
 }

@@ -155,6 +155,8 @@
     "check:release": "node --test scripts/changesets.test.mjs scripts/lint-workflows.test.mjs scripts/release-gate.test.mjs scripts/release-workflow.test.mjs",
     "changeset": "changeset",
     "storybook": "storybook dev -p 6006",
+    "bench": "node ./scripts/benchmark.mjs",
+    "reports:storybook": "node ./scripts/storybook-reports.mjs && npm run bench",
     "build-storybook": "storybook build"
   },
   "peerDependencies": {
@@ -193,6 +195,7 @@
     "publint": "^0.3.25",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "remark-gfm": "^4.0.1",
     "size-limit": "^14.3.0",
     "storybook": "^11.0.3",
     "tsup": "^9.0.0",

@@ -1,0 +1,52 @@
+import { Meta, Story } from '@storybook/addon-docs/blocks';
+import { coreDemosContent } from '@content/coreDemos';
+import * as CreateKeynavStories from './createKeynav.stories';
+import {
+  createKeynavListExample,
+  createKeynavSelectionExample,
+  createKeynavSpatialExample,
+} from './example';
+import {
+  Callout,
+  CodeBlock,
+  DocHero,
+  DocLink,
+} from '../../../../.storybook/components';
+
+<Meta of={CreateKeynavStories} />
+
+<DocHero {...coreDemosContent.docs.createKeynav} />
+
+The demos in this section are built with plain DOM APIs and `createKeynav`. React only hosts the empty element they are mounted into; no `useKeynav` is involved.
+
+<Story of={CreateKeynavStories.VanillaList} />
+
+## Usage
+
+Create one controller per collection. Register each item element with its id, set the container, and call `handleKeyDown` from the container's `keydown` listener. When an item gets focus by Tab or a click, tell the controller with `setFocusedId`, and write the tab indexes again whenever it reports a change.
+
+<CodeBlock code={createKeynavListExample} language='ts' />
+
+<Callout tone='tip' title='Opt in to typeahead and selection'>
+  The core leaves typeahead and selection out, so apps that do not use them do not ship
+  them. Pass `createTypeahead` from `@wrenkit/keynav/typeahead` as `typeaheadHandler`
+  and `createSelection` from `@wrenkit/keynav/selection` as `selectionHandler`.
+</Callout>
+
+## Spatial layout
+
+<CodeBlock code={createKeynavSpatialExample} language='ts' />
+
+<Story of={CreateKeynavStories.VanillaSpatial} />
+
+## Selection and typeahead
+
+<CodeBlock code={createKeynavSelectionExample} language='ts' />
+
+<Story of={CreateKeynavStories.VanillaSelectionAndTypeahead} />
+
+## Grid
+
+<Story of={CreateKeynavStories.VanillaGrid} />
+
+See the <DocLink href='?path=/docs/react-usekeynav--docs'>useKeynav docs</DocLink> for the same behavior through the React hook.

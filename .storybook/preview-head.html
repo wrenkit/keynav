@@ -1,0 +1,40 @@
+<script>
+  // Dark first: mark the preview root before the page paints, from the stored choice or dark.
+  (function () {
+    var mode = 'dark';
+    try {
+      if (window.localStorage.getItem('keynav-storybook-theme') === 'light')
+        mode = 'light';
+    } catch (error) {
+      mode = 'dark';
+    }
+    document.documentElement.setAttribute('data-theme', mode);
+  })();
+</script>
+<style>
+  /* The canvas colour of each mode, painted before the stylesheets load so the page never flashes. */
+  html,
+  html[data-theme='dark'] {
+    background: #0d1117;
+  }
+
+  html[data-theme='light'] {
+    background: #ffffff;
+  }
+</style>
+<script>
+  // react-json-tree, used by the Controls object editor, puts its <li> straight inside a <div>,
+  // which axe reports as `listitem`. The <li> only groups an expand button and
+  // its region, so it is marked presentational; nothing in how the editor looks or works changes.
+  (function () {
+    var fix = function () {
+      document.querySelectorAll('.rejt-tree > li:not([role])').forEach(function (item) {
+        item.setAttribute('role', 'presentation');
+      });
+    };
+    new MutationObserver(fix).observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+    });
+  })();
+</script>

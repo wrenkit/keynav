@@ -1,0 +1,715 @@
+/* The documentation components. Nothing here ships in the package. */
+
+/* Buttons and hero */
+.doc-hero {
+  margin: 0 0 1.5rem;
+  padding: 2rem 2.25rem;
+  border: 1px solid var(--doc-border);
+  border-radius: 16px;
+  background: var(--doc-surface);
+}
+
+.sbdocs.sbdocs-content .doc-hero__eyebrow {
+  margin: 0 0 0.5rem;
+  color: var(--doc-accent-ink);
+  font-family: var(--doc-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.sbdocs.sbdocs-content .doc-hero__title {
+  margin: 0 0 0.75rem;
+}
+
+.sbdocs.sbdocs-content .doc-hero__lead {
+  max-width: 46rem;
+  margin: 0;
+  color: var(--doc-ink-muted);
+  font-size: 1.1rem;
+}
+
+.sbdocs.sbdocs-content .doc-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.25rem 0 0;
+}
+
+.sbdocs.sbdocs-content a.doc-button {
+  display: inline-block;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--doc-accent);
+  border-radius: 999px;
+  background: var(--doc-surface);
+  color: var(--doc-accent);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sbdocs.sbdocs-content a.doc-button--primary {
+  background: var(--doc-accent-solid);
+  color: var(--doc-accent-contrast);
+}
+
+.sbdocs.sbdocs-content a.doc-button:hover {
+  text-decoration: underline;
+}
+
+/* Stat cards */
+.sbdocs.sbdocs-content ul.doc-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sbdocs.sbdocs-content .doc-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius);
+  background: var(--doc-surface);
+}
+
+.doc-stat__value {
+  color: var(--doc-accent-ink);
+  font-size: 1.6rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.doc-stat__label {
+  font-weight: 600;
+}
+
+.doc-stat__detail {
+  color: var(--doc-ink-muted);
+  font-size: 0.85rem;
+}
+
+/* Entry cards */
+.sbdocs.sbdocs-content ul.doc-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.85rem;
+  margin: 1.25rem 0 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sbdocs.sbdocs-content .doc-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius);
+  background: var(--doc-surface);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.sbdocs.sbdocs-content .doc-card:hover,
+.sbdocs.sbdocs-content .doc-card:focus-within {
+  border-color: var(--doc-accent);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 25%);
+}
+
+.doc-card__tag {
+  align-self: flex-start;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--doc-surface-tint);
+  color: var(--doc-accent-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sbdocs.sbdocs-content a.doc-card__link {
+  color: var(--doc-ink);
+  font-size: 1.02rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* The whole card is clickable through the link's overlay. */
+.sbdocs.sbdocs-content a.doc-card__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.sbdocs.sbdocs-content a.doc-card__link:focus-visible {
+  outline: none;
+}
+
+.sbdocs.sbdocs-content .doc-card:has(a:focus-visible) {
+  outline: 3px solid var(--doc-accent);
+  outline-offset: 2px;
+}
+
+.doc-card__description {
+  color: var(--doc-ink-muted);
+  font-size: 0.9rem;
+}
+
+/* Size chart: on a narrow screen the table keeps its columns and the figure scrolls sideways. */
+.doc-chart {
+  max-width: 100%;
+  margin: 1.25rem 0 1.75rem;
+  overflow-x: auto;
+}
+
+.sbdocs.sbdocs-content table.doc-chart__table {
+  margin: 0;
+}
+
+.sbdocs.sbdocs-content .doc-chart__caption {
+  padding: 0 0 0.5rem;
+  color: var(--doc-ink);
+  font-weight: 650;
+  text-align: start;
+}
+
+.sbdocs.sbdocs-content .doc-chart__table th[scope='row'] {
+  background: transparent;
+  font-weight: 500;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.doc-chart__bar-cell {
+  width: 45%;
+  white-space: nowrap;
+}
+
+.doc-chart__track {
+  display: inline-block;
+  width: calc(100% - 3.5rem);
+  height: 0.7rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--doc-code-bg);
+  vertical-align: middle;
+}
+
+.doc-chart__bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--doc-accent);
+}
+
+.doc-chart__share {
+  display: inline-block;
+  width: 3rem;
+  color: var(--doc-ink-muted);
+  font-size: 0.82rem;
+  text-align: end;
+  vertical-align: middle;
+}
+
+.sbdocs.sbdocs-content .doc-chart__number {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.sbdocs.sbdocs-content .doc-chart__note {
+  margin-top: 0.5rem;
+  color: var(--doc-ink-muted);
+  font-size: 0.85rem;
+  text-align: start;
+}
+
+/* Entry map */
+.sbdocs.sbdocs-content ul.doc-map {
+  margin: 1.25rem 0 1.75rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius);
+  list-style: none;
+}
+
+.sbdocs.sbdocs-content .doc-map__row {
+  display: grid;
+  grid-template-columns:
+    minmax(13rem, 1.3fr) minmax(9rem, 1.2fr) minmax(10rem, 1.6fr)
+    auto;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0;
+  padding: 0.7rem 0.95rem;
+  border-inline-start: 4px solid var(--doc-accent);
+  border-bottom: 1px solid var(--doc-border);
+}
+
+.doc-map__row--plain {
+  border-inline-start-color: var(--doc-success);
+}
+
+.sbdocs.sbdocs-content .doc-map__row:last-child {
+  border-bottom: 0;
+}
+
+.doc-map__exports {
+  font-weight: 600;
+}
+
+.doc-map__use {
+  color: var(--doc-ink-muted);
+  font-size: 0.9rem;
+}
+
+/* Badges */
+.doc-badge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--doc-border);
+  border-radius: 999px;
+  background: var(--doc-surface-muted);
+  color: var(--doc-ink);
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.doc-badge--react,
+.doc-badge--info {
+  border-color: var(--doc-info-border);
+  background: var(--doc-info-tint);
+  color: var(--doc-accent-ink);
+}
+
+.doc-badge--plain,
+.doc-badge--success {
+  border-color: var(--doc-success-border);
+  background: var(--doc-success-tint);
+  color: var(--doc-success);
+}
+
+.doc-badge--warning {
+  border-color: var(--doc-warning-border);
+  background: var(--doc-warning-tint);
+  color: var(--doc-warning);
+}
+
+/* Layout diagrams */
+.sbdocs.sbdocs-content ul.doc-layouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+  gap: 0.85rem;
+  margin: 1.25rem 0 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sbdocs.sbdocs-content .doc-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.9rem;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius);
+  background: var(--doc-surface);
+}
+
+.doc-layout__sketch {
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.3rem;
+  border-radius: var(--doc-radius-sm);
+  background: var(--doc-surface-muted);
+}
+
+.doc-layout__box {
+  fill: var(--doc-diagram-fill);
+  stroke: var(--doc-border-strong);
+  stroke-width: 1.5;
+}
+
+.doc-layout__box--start {
+  fill: var(--doc-diagram-start);
+  stroke: var(--doc-accent);
+  stroke-width: 2;
+}
+
+.doc-layout__arrow {
+  fill: none;
+  stroke: var(--doc-accent-ink);
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.doc-layout__title {
+  font-weight: 700;
+}
+
+.doc-layout__keys {
+  color: var(--doc-accent-ink);
+  font-family: var(--doc-mono);
+  font-size: 0.82rem;
+}
+
+.doc-layout__description {
+  color: var(--doc-ink-muted);
+  font-size: 0.88rem;
+}
+
+/* Callouts */
+.doc-callout {
+  margin: 1.25rem 0;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--doc-info-border);
+  border-inline-start: 4px solid var(--doc-accent);
+  border-radius: var(--doc-radius);
+  background: var(--doc-info-tint);
+}
+
+.doc-callout--tip {
+  border-color: var(--doc-success-border);
+  border-inline-start-color: var(--doc-success);
+  background: var(--doc-success-tint);
+}
+
+.doc-callout--warning {
+  border-color: var(--doc-warning-border);
+  border-inline-start-color: var(--doc-warning-bar);
+  background: var(--doc-warning-tint);
+}
+
+.sbdocs.sbdocs-content .doc-callout__title {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+}
+
+.sbdocs.sbdocs-content .doc-callout__body > :last-child {
+  margin-bottom: 0;
+}
+
+.sbdocs.sbdocs-content .doc-callout__body p {
+  margin: 0;
+}
+
+/* Steps */
+.sbdocs.sbdocs-content ol.doc-steps {
+  margin: 1.25rem 0 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sbdocs.sbdocs-content .doc-steps__item {
+  display: flex;
+  gap: 0.9rem;
+  margin: 0 0 0.6rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius);
+  background: var(--doc-surface);
+}
+
+.doc-steps__number {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 999px;
+  background: var(--doc-accent-solid);
+  color: var(--doc-accent-contrast);
+  font-weight: 700;
+}
+
+.doc-steps__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.doc-steps__title {
+  font-weight: 700;
+}
+
+.doc-steps__text {
+  color: var(--doc-ink-muted);
+}
+
+/* Keycaps */
+.doc-keycaps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.doc-keycap__glyph + .doc-keycap__text {
+  margin-inline-start: 0.3em;
+}
+
+.doc-keycap__glyph {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI Symbol',
+    'Apple Symbols',
+    'Noto Sans Symbols',
+    'Noto Sans Symbols 2',
+    'DejaVu Sans',
+    sans-serif;
+  font-size: 1.05em;
+}
+
+.doc-keycaps__joiner {
+  margin-inline: 0.25rem;
+  color: var(--doc-ink-muted, inherit);
+}
+
+.doc-keycaps__suffix {
+  margin-inline-start: 0.35rem;
+}
+
+.doc-keycaps__plus {
+  margin-inline: 0.2rem;
+  color: var(--doc-ink-muted);
+}
+
+@media (max-width: 40rem) {
+  .sbdocs.sbdocs-content .doc-map__row {
+    grid-template-columns: 1fr;
+  }
+
+  /*
+   * The size chart fits a phone: entry names may break after a slash, cells are closer together,
+   * and the share puts its bar above its percentage.
+   */
+  .sbdocs.sbdocs-content .doc-chart__table th,
+  .sbdocs.sbdocs-content .doc-chart__table td {
+    padding-inline: 0.4rem;
+  }
+
+  .sbdocs.sbdocs-content .doc-chart__table th[scope='row'] {
+    white-space: normal;
+  }
+
+  .doc-chart__bar-cell {
+    width: 25%;
+  }
+
+  .doc-chart__track {
+    width: 100%;
+  }
+
+  .doc-chart__share {
+    display: block;
+    width: auto;
+  }
+
+  /* A long unbroken title, such as the package name, shrinks to fit a narrow phone. */
+  .sbdocs.sbdocs-content .doc-hero__title {
+    font-size: min(2.4rem, 8.5vw);
+  }
+
+  .doc-hero {
+    padding: 1.25rem;
+  }
+}
+
+/* Fact cards */
+.sbdocs.sbdocs-content ul.doc-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sbdocs.sbdocs-content .doc-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius);
+  background: var(--doc-surface);
+}
+
+.doc-fact__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.doc-fact__title {
+  font-weight: 700;
+}
+
+.doc-fact__text {
+  color: var(--doc-ink-muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.doc-fact__text p {
+  margin: 0;
+}
+
+/* Compact hero for the inner guide pages */
+.doc-hero--compact {
+  padding: 1.4rem 1.75rem;
+  border-radius: 14px;
+}
+
+.sbdocs.sbdocs-content .doc-hero--compact .doc-hero__title {
+  font-size: 2rem;
+}
+
+.sbdocs.sbdocs-content .doc-hero--compact .doc-hero__lead {
+  font-size: 1.02rem;
+}
+
+.sbdocs.sbdocs-content .doc-hero--compact .doc-hero__actions {
+  margin-top: 1rem;
+}
+
+.doc-layout__arrowhead {
+  fill: var(--doc-accent-ink);
+}
+
+/* Code blocks: one container, a header bar with the language and the copy button */
+.doc-code {
+  margin: 1.25rem 0 1.75rem;
+  overflow: hidden;
+  border: 1px solid var(--doc-border);
+  border-radius: var(--doc-radius);
+  background: var(--doc-code-bg);
+}
+
+.doc-code__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0.6rem 0.4rem 1rem;
+  border-bottom: 1px solid var(--doc-border);
+  background: var(--doc-surface-muted);
+}
+
+.doc-code__language {
+  color: var(--doc-ink-muted);
+  font-family: var(--doc-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sbdocs.sbdocs-content button.doc-code__copy {
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--doc-border-strong);
+  border-radius: var(--doc-radius-sm);
+  background: var(--doc-surface);
+  color: var(--doc-ink);
+  font-family: var(--doc-font);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sbdocs.sbdocs-content button.doc-code__copy:hover {
+  border-color: var(--doc-accent);
+  color: var(--doc-accent-ink);
+}
+
+.sbdocs.sbdocs-content button.doc-code__copy:focus-visible {
+  outline: 2px solid var(--doc-accent);
+  outline-offset: 2px;
+}
+
+/* Storybook's source block inside: no border, no margin, no shadow, and no copy tab of its own */
+.sbdocs.sbdocs-content .doc-code__body .docblock-source {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--doc-code-bg);
+}
+
+.sbdocs.sbdocs-content .doc-code__body pre.prismjs {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 0;
+  background: transparent;
+}
+
+/* Terminal */
+.doc-code--terminal {
+  border-color: var(--doc-terminal-border);
+  background: var(--doc-terminal-bg);
+}
+
+.doc-code--terminal .doc-code__bar {
+  border-bottom-color: var(--doc-terminal-border);
+  background: var(--doc-terminal-bar);
+}
+
+.doc-code--terminal .doc-code__language {
+  color: var(--doc-terminal-muted);
+}
+
+.sbdocs.sbdocs-content .doc-code--terminal button.doc-code__copy {
+  border-color: var(--doc-terminal-button-border);
+  background: var(--doc-terminal-button);
+  color: var(--doc-terminal-ink);
+}
+
+.sbdocs.sbdocs-content .doc-code--terminal button.doc-code__copy:hover {
+  border-color: #58a6ff;
+  color: #58a6ff;
+}
+
+.sbdocs.sbdocs-content pre.doc-code__terminal {
+  margin: 0;
+  padding: 0.9rem 1.1rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--doc-terminal-bg);
+  color: var(--doc-terminal-ink);
+  font-family: var(--doc-mono);
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.doc-code__line {
+  display: block;
+}
+
+.doc-code__prompt {
+  display: inline-block;
+  width: 1.4em;
+  color: #58a6ff;
+  user-select: none;
+}
+
+/* Storybook still draws its own copy tab inside the source block; the header bar has ours. */
+.sbdocs.sbdocs-content .doc-code__body .docblock-source button {
+  display: none;
+}

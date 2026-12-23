@@ -1,5 +1,7 @@
 import { Meta } from '@storybook/addon-docs/blocks';
 import { KeyLegend } from '../decorators/KeyLegend';
+import { Callout, DocHero, LayoutDiagramGrid } from '../components';
+import { docs } from '../content/docs';
 import { keyLegendContent } from '../content/keyLegend';
 
 <Meta title='Docs/Keyboard' />
@@ -7,13 +9,23 @@ import { keyLegendContent } from '../content/keyLegend';
 export const { layouts, typeahead, selection, item, editing, focusTrap, ...labels } =
   keyLegendContent;
 
-# Keyboard
+<DocHero {...docs.pages.keyboard} />
 
-These are the keys the library handles, per layout. Every table on this page is the same content as the key legend under each demo, so what the legend shows is what is written here. The behavior is the one the integration tests in `src/test/integration` exercise in jsdom, and the Playwright pass in `e2e` checks in Chromium, Firefox and WebKit. A key that would move past an edge with `wrap` off is not handled, so the page can scroll.
+<LayoutDiagramGrid label={docs.layoutsLabel} diagrams={docs.layouts} />
+
+These are the keys the library handles, per layout. Every list on this page is the same content as the key legend above each demo, so what the legend shows is what is written here. The behavior is the one the integration tests exercise in jsdom, and the Playwright end-to-end pass checks in Chromium, Firefox and WebKit. A key that would move past an edge with `wrap` off is not handled, so the page can scroll.
 
 ## Roving tab stop
 
-One item is in the tab order at a time: it has `tabIndex` 0, and every other item has -1. Tab enters the collection on that item and the next Tab leaves it, however many items there are. An arrow key (or Home, End, or a typeahead match) gives the new item `tabIndex` 0, takes it from the old one, and calls `focus()` on it so the browser scrolls it into view. Disabled items keep their place but are skipped, and are never a tab stop. Nothing is focused until the user presses a key or clicks: the hook never calls `focus()` on the server, on hydration or on mount.
+<Callout title='How the tab stop moves'>
+  One item is in the tab order at a time: it has `tabIndex` 0, and every other item has
+  -1. Tab enters the collection on that item and the next Tab leaves it, however many
+  items there are. An arrow key (or Home, End, or a typeahead match) gives the new item
+  `tabIndex` 0, takes it from the old one, and calls `focus()` on it so the browser
+  scrolls it into view. Disabled items keep their place but are skipped, and are never a
+  tab stop. Nothing is focused until the user presses a key or clicks: the hook never
+  calls `focus()` on the server, on hydration or on mount.
+</Callout>
 
 ## Lists
 

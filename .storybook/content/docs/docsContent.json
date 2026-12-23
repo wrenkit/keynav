@@ -1,0 +1,445 @@
+{
+  "pages": {
+    "gettingStarted": {
+      "eyebrow": "@wrenkit/keynav · Guide",
+      "title": "Getting started",
+      "lead": "Build the package from this repository, then turn a wall of photos into a collection you can move through, jump to by name and select with the keyboard.",
+      "compact": true,
+      "actions": [
+        {
+          "href": "?path=/story/react-usekeynav--masonry",
+          "label": "See the masonry demo",
+          "primary": true
+        },
+        {
+          "href": "?path=/docs/docs-api--docs",
+          "label": "API reference"
+        },
+        {
+          "href": "?path=/docs/docs-keyboard--docs",
+          "label": "Keyboard map"
+        }
+      ]
+    },
+    "api": {
+      "eyebrow": "@wrenkit/keynav · Reference",
+      "title": "API",
+      "lead": "Every entry, option, return value and core method, written from the TSDoc on the types in the source.",
+      "compact": true,
+      "actions": [
+        {
+          "href": "?path=/docs/react-usekeynav--docs",
+          "label": "useKeynav docs",
+          "primary": true
+        },
+        {
+          "href": "?path=/docs/react-usefocustrap--docs",
+          "label": "useFocusTrap docs"
+        },
+        {
+          "href": "?path=/docs/docs-introduction--docs",
+          "label": "Entry point map"
+        }
+      ]
+    },
+    "keyboard": {
+      "eyebrow": "@wrenkit/keynav · Reference",
+      "title": "Keyboard",
+      "lead": "Every key the library handles, per layout. Each list is the same content as the key legend above the live demos.",
+      "compact": true,
+      "actions": [
+        {
+          "href": "?path=/story/react-usekeynav--playground",
+          "label": "Try it in the Playground",
+          "primary": true
+        },
+        {
+          "href": "?path=/docs/docs-aria--docs",
+          "label": "ARIA roles"
+        }
+      ]
+    },
+    "aria": {
+      "eyebrow": "@wrenkit/keynav · Accessibility",
+      "title": "ARIA roles",
+      "lead": "What the hook sets on each item, which roles go with which layout, and what stays with your markup.",
+      "compact": true,
+      "actions": [
+        {
+          "href": "?path=/docs/docs-wcag--docs",
+          "label": "WCAG 2.1 mapping",
+          "primary": true
+        },
+        {
+          "href": "?path=/docs/docs-keyboard--docs",
+          "label": "Keyboard map"
+        }
+      ]
+    },
+    "wcag": {
+      "eyebrow": "@wrenkit/keynav · Accessibility",
+      "title": "WCAG 2.1 mapping",
+      "lead": "Five success criteria decide whether a keyboard user can work a collection. See what the library does for each, what stays with you, and where it is checked.",
+      "compact": true,
+      "actions": [
+        {
+          "href": "?path=/docs/docs-aria--docs",
+          "label": "ARIA roles",
+          "primary": true
+        },
+        {
+          "href": "?path=/docs/docs-ssr-and-frameworks--docs",
+          "label": "SSR and frameworks"
+        }
+      ]
+    },
+    "ssr": {
+      "eyebrow": "@wrenkit/keynav · Guide",
+      "title": "SSR and frameworks",
+      "lead": "Both hooks render on the server, hydrate without a mismatch, survive React Strict Mode, and call focus only after the user has pressed a key.",
+      "compact": true,
+      "actions": [
+        {
+          "href": "?path=/docs/docs-getting-started--docs",
+          "label": "Getting started",
+          "primary": true
+        },
+        {
+          "href": "?path=/docs/docs-api--docs",
+          "label": "API reference"
+        }
+      ]
+    },
+    "useKeynav": {
+      "eyebrow": "@wrenkit/keynav · React hook",
+      "title": "useKeynav",
+      "lead": "Arrow-key navigation with a roving tab stop for a collection of items. It returns props for the container and for each item, and keeps one item in the tab order at a time.",
+      "compact": true,
+      "actions": [
+        {
+          "href": "?path=/story/react-usekeynav--playground",
+          "label": "Open the Playground",
+          "primary": true
+        },
+        {
+          "href": "?path=/docs/docs-api--docs",
+          "label": "API reference"
+        },
+        {
+          "href": "?path=/docs/docs-keyboard--docs",
+          "label": "Keyboard map"
+        }
+      ]
+    },
+    "useFocusTrap": {
+      "eyebrow": "@wrenkit/keynav/use-focus-trap · React hook",
+      "title": "useFocusTrap",
+      "lead": "Keeps keyboard focus inside one element, such as a modal dialog. Tab and Shift+Tab cycle through the controls inside it, and Escape calls your onDismiss.",
+      "compact": true,
+      "actions": [
+        {
+          "href": "?path=/story/react-usefocustrap--playground",
+          "label": "Open the Playground",
+          "primary": true
+        },
+        {
+          "href": "?path=/docs/docs-api--docs",
+          "label": "API reference"
+        },
+        {
+          "href": "?path=/docs/docs-wcag--docs",
+          "label": "WCAG 2.1 mapping"
+        }
+      ]
+    }
+  },
+  "hero": {
+    "eyebrow": "Keyboard navigation for collections",
+    "title": "@wrenkit/keynav",
+    "lead": "Arrow keys that follow where items sit on screen, typeahead, and desktop-style range selection, in one small React hook with no runtime dependencies. The core also runs without React.",
+    "actions": [
+      {
+        "href": "?path=/docs/docs-getting-started--docs",
+        "label": "Get started",
+        "primary": true
+      },
+      {
+        "href": "?path=/story/react-usekeynav--playground",
+        "label": "Open the Playground"
+      },
+      {
+        "href": "?path=/docs/docs-api--docs",
+        "label": "API reference"
+      }
+    ]
+  },
+  "statsLabel": "Package facts",
+  "stats": [
+    {
+      "value": "0",
+      "label": "Runtime dependencies",
+      "detail": "React and react-dom are peer dependencies"
+    },
+    {
+      "value": "5.91 kB",
+      "label": "Root entry, gzipped",
+      "detail": "Budget 6 kB, React adapter and core"
+    },
+    {
+      "value": "8",
+      "label": "Entry points",
+      "detail": "Import only what your app uses"
+    },
+    {
+      "value": "4",
+      "label": "Navigation layouts",
+      "detail": "Vertical, horizontal, grid and spatial"
+    },
+    {
+      "value": "18 & 19",
+      "label": "React versions",
+      "detail": "The whole unit suite runs on both in CI"
+    }
+  ],
+  "sectionsLabel": "Documentation sections and live demos",
+  "sections": [
+    {
+      "href": "?path=/docs/docs-getting-started--docs",
+      "title": "Getting started",
+      "description": "Build the package from this repository and make a keyboard-navigable photo grid.",
+      "tag": "Guide"
+    },
+    {
+      "href": "?path=/story/react-usekeynav--playground",
+      "title": "Playground",
+      "description": "Change the layout and selection with the controls and watch the key legend follow.",
+      "tag": "Live demo"
+    },
+    {
+      "href": "?path=/docs/react-usekeynav--docs",
+      "title": "useKeynav",
+      "description": "The hook's docs page, with its live demos, options and every feature.",
+      "tag": "Hook"
+    },
+    {
+      "href": "?path=/docs/docs-api--docs",
+      "title": "API reference",
+      "description": "Every entry, option, return value and core method.",
+      "tag": "Reference"
+    },
+    {
+      "href": "?path=/docs/docs-keyboard--docs",
+      "title": "Keyboard map",
+      "description": "Every key, per layout, as the tests exercise them.",
+      "tag": "Reference"
+    },
+    {
+      "href": "?path=/docs/docs-aria--docs",
+      "title": "ARIA roles",
+      "description": "The roles to use, and what the hook sets on each item.",
+      "tag": "Accessibility"
+    },
+    {
+      "href": "?path=/docs/docs-wcag--docs",
+      "title": "WCAG 2.1 mapping",
+      "description": "How the library maps to five success criteria, and what stays with you.",
+      "tag": "Accessibility"
+    },
+    {
+      "href": "?path=/docs/docs-ssr-and-frameworks--docs",
+      "title": "SSR and frameworks",
+      "description": "Server rendering, hydration, Strict Mode and the Next.js App Router.",
+      "tag": "Guide"
+    },
+    {
+      "href": "?path=/docs/react-usefocustrap--docs",
+      "title": "useFocusTrap",
+      "description": "Keep keyboard focus inside a dialog, with Escape to dismiss.",
+      "tag": "Hook"
+    }
+  ],
+  "layoutsLabel": "The four navigation layouts",
+  "layouts": [
+    {
+      "kind": "vertical",
+      "title": "Vertical list",
+      "keys": "Up / Down",
+      "description": "Moves to the next or previous item in a column."
+    },
+    {
+      "kind": "horizontal",
+      "title": "Horizontal list",
+      "keys": "Left / Right",
+      "description": "Moves along a row. With rtl, Left and Right swap."
+    },
+    {
+      "kind": "grid",
+      "title": "Grid",
+      "keys": "Arrows, Home, End, Page Up / Down",
+      "description": "Moves by row and column in a fixed number of columns."
+    },
+    {
+      "kind": "spatial",
+      "title": "Spatial",
+      "keys": "Arrows",
+      "description": "Moves to the nearest item on screen, for tiles of different sizes."
+    }
+  ],
+  "mapLabel": "Package entry points",
+  "mapKindLabels": {
+    "react": "React",
+    "plain": "No framework"
+  },
+  "map": [
+    {
+      "entry": "@wrenkit/keynav",
+      "exports": "useKeynav and the enums",
+      "use": "The React hook. Bundles the core, typeahead and selection.",
+      "kind": "react"
+    },
+    {
+      "entry": "@wrenkit/keynav/use-focus-trap",
+      "exports": "useFocusTrap",
+      "use": "A focus trap for dialogs, kept out of the root bundle.",
+      "kind": "react"
+    },
+    {
+      "entry": "@wrenkit/keynav/core",
+      "exports": "createKeynav",
+      "use": "The framework-agnostic controller the hook wraps.",
+      "kind": "plain"
+    },
+    {
+      "entry": "@wrenkit/keynav/keys",
+      "exports": "Key predicates, KeyboardKey",
+      "use": "Pure checks of which key was pressed.",
+      "kind": "plain"
+    },
+    {
+      "entry": "@wrenkit/keynav/spatial",
+      "exports": "getSpatialTargetId",
+      "use": "Neighbor picking for the spatial layout.",
+      "kind": "plain"
+    },
+    {
+      "entry": "@wrenkit/keynav/typeahead",
+      "exports": "createTypeahead",
+      "use": "Typeahead for apps built on the core.",
+      "kind": "plain"
+    },
+    {
+      "entry": "@wrenkit/keynav/selection",
+      "exports": "createSelection",
+      "use": "Selection for apps built on the core.",
+      "kind": "plain"
+    },
+    {
+      "entry": "@wrenkit/keynav/trap",
+      "exports": "createFocusTrap",
+      "use": "The framework-agnostic focus trap.",
+      "kind": "plain"
+    }
+  ],
+  "sizes": {
+    "caption": "Gzipped size of each entry point against its budget",
+    "labels": {
+      "entry": "Entry point",
+      "usage": "Share of budget",
+      "size": "Size",
+      "budget": "Budget"
+    },
+    "note": "Minified and gzipped, measured on the built ESM output with the React peer dependencies left out. These are the numbers checked in CI on Dec 20, 2026.",
+    "entries": [
+      {
+        "entry": "@wrenkit/keynav",
+        "size": 5909,
+        "limit": 6000
+      },
+      {
+        "entry": "@wrenkit/keynav/core",
+        "size": 3792,
+        "limit": 3850
+      },
+      {
+        "entry": "@wrenkit/keynav/use-focus-trap",
+        "size": 1213,
+        "limit": 1250
+      },
+      {
+        "entry": "@wrenkit/keynav/spatial",
+        "size": 1135,
+        "limit": 1300
+      },
+      {
+        "entry": "@wrenkit/keynav/trap",
+        "size": 940,
+        "limit": 1000
+      },
+      {
+        "entry": "@wrenkit/keynav/selection",
+        "size": 872,
+        "limit": 1200
+      },
+      {
+        "entry": "@wrenkit/keynav/typeahead",
+        "size": 502,
+        "limit": 550
+      },
+      {
+        "entry": "@wrenkit/keynav/keys",
+        "size": 447,
+        "limit": 1000
+      }
+    ]
+  },
+  "nextSteps": [
+    {
+      "href": "?path=/story/react-usekeynav--playground",
+      "title": "Playground",
+      "description": "Change the layout and selection with the controls and watch the key legend follow.",
+      "tag": "Live demo"
+    },
+    {
+      "href": "?path=/docs/react-usekeynav--docs",
+      "title": "useKeynav",
+      "description": "The hook's docs page, with its live demos, options and every feature.",
+      "tag": "Hook"
+    },
+    {
+      "href": "?path=/docs/docs-api--docs",
+      "title": "API reference",
+      "description": "Every entry, option, return value and core method.",
+      "tag": "Reference"
+    },
+    {
+      "href": "?path=/docs/docs-keyboard--docs",
+      "title": "Keyboard map",
+      "description": "Every key, per layout, as the tests exercise them.",
+      "tag": "Reference"
+    },
+    {
+      "href": "?path=/docs/docs-aria--docs",
+      "title": "ARIA roles",
+      "description": "The roles to use, and what the hook sets on each item.",
+      "tag": "Accessibility"
+    },
+    {
+      "href": "?path=/docs/docs-wcag--docs",
+      "title": "WCAG 2.1 mapping",
+      "description": "How the library maps to five success criteria, and what stays with you.",
+      "tag": "Accessibility"
+    },
+    {
+      "href": "?path=/docs/docs-ssr-and-frameworks--docs",
+      "title": "SSR and frameworks",
+      "description": "Server rendering, hydration, Strict Mode and the Next.js App Router.",
+      "tag": "Guide"
+    },
+    {
+      "href": "?path=/docs/react-usefocustrap--docs",
+      "title": "useFocusTrap",
+      "description": "Keep keyboard focus inside a dialog, with Escape to dismiss.",
+      "tag": "Hook"
+    }
+  ]
+}
