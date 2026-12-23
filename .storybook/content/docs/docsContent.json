@@ -181,9 +181,9 @@
       "detail": "React and react-dom are peer dependencies"
     },
     {
-      "value": "5.91 kB",
+      "value": "6.01 kB",
       "label": "Root entry, gzipped",
-      "detail": "Budget 6 kB, React adapter and core"
+      "detail": "Budget 6.1 kB, React adapter and core"
     },
     {
       "value": "8",
@@ -348,12 +348,12 @@
       "size": "Size",
       "budget": "Budget"
     },
-    "note": "Minified and gzipped, measured on the built ESM output with the React peer dependencies left out. These are the numbers checked in CI on Dec 20, 2026.",
+    "note": "Minified and gzipped, measured on the built ESM output with the React peer dependencies left out. These are the numbers checked in CI on Dec 24, 2026.",
     "entries": [
       {
         "entry": "@wrenkit/keynav",
-        "size": 5909,
-        "limit": 6000
+        "size": 6009,
+        "limit": 6100
       },
       {
         "entry": "@wrenkit/keynav/core",
@@ -362,8 +362,8 @@
       },
       {
         "entry": "@wrenkit/keynav/use-focus-trap",
-        "size": 1213,
-        "limit": 1250
+        "size": 1290,
+        "limit": 1300
       },
       {
         "entry": "@wrenkit/keynav/spatial",
@@ -372,7 +372,7 @@
       },
       {
         "entry": "@wrenkit/keynav/trap",
-        "size": 940,
+        "size": 945,
         "limit": 1000
       },
       {

@@ -29,12 +29,13 @@ Turn `enabled` on while the dialog is open and respond to `onDismiss` by closing
 
 All options are optional.
 
-| Option            | What it does                                                                                                                                                                                                                                                                                                                            |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`         | Whether the trap is on. The default is `true`. Turning it off deactivates the trap.                                                                                                                                                                                                                                                     |
-| `onDismiss`       | Called once each time Escape is pressed while this trap is the active one. The latest function is always the one called, and changing it does not activate the trap again.                                                                                                                                                              |
-| `initialFocusRef` | A ref to the element that gets focus when the trap activates. The ref is read at activation. Without it, or when it is empty, the first tabbable element gets focus. When the element has no tabbable element at all, the element itself gets focus (the trap gives it `tabindex="-1"` while it is active, unless it has a `tabindex`). |
-| `returnFocus`     | Whether deactivating returns focus to the element that was focused before activation, usually the button that opened the dialog. The default is `true`. Changing it while the trap is active activates the trap again.                                                                                                                  |
+| Option                         | What it does                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`                      | Whether the trap is on. The default is `true`. Turning it off deactivates the trap.                                                                                                                                                                                                                                                     |
+| `onDismiss`                    | Called once each time Escape is pressed while this trap is the active one. The latest function is always the one called, and changing it does not activate the trap again.                                                                                                                                                              |
+| `initialFocusRef`              | A ref to the element that gets focus when the trap activates. The ref is read at activation. Without it, or when it is empty, the first tabbable element gets focus. When the element has no tabbable element at all, the element itself gets focus (the trap gives it `tabindex="-1"` while it is active, unless it has a `tabindex`). |
+| `returnFocus`                  | Whether deactivating returns focus to the element that was focused before activation, usually the button that opened the dialog. The default is `true`. Changing it while the trap is active activates the trap again.                                                                                                                  |
+| `deferInitialFocusOnHydration` | Whether a trap that first activates while server-rendered markup hydrates leaves focus where it is, instead of moving it into the dialog. The default is `false`.                                                                                                                                                                       |
 
 ## How it behaves
 
@@ -88,6 +89,23 @@ The story on this page is checked with axe-core in CI. A serious or critical vio
   A trap activates when its element is mounted and `enabled`, and then moves focus into
   the dialog. A dialog that is open in the server markup therefore takes focus once the
   page hydrates. A trap that starts with `enabled` off calls `focus()` on nothing.
+</Fact>
+<Fact title='Keeping focus on hydration'>
+  Set `deferInitialFocusOnHydration` to `true` to leave focus where it is when a dialog
+  that is already open in the server markup hydrates, for example when the page should
+  not move focus away from where the browser or the user put it. The dialog is still
+  trapped: Tab and Shift+Tab cycle inside it, and Escape calls `onDismiss`. A dialog
+  opened later on the client, or a trap turned on later with `enabled`, still moves
+  focus in.
+
+```tsx
+const ref = useFocusTrap({
+  enabled: open,
+  onDismiss: () => setOpen(false),
+  deferInitialFocusOnHydration: true,
+});
+```
+
 </Fact>
 <Fact title='Next.js App Router'>
   Hooks run only in client components. Put the dialog and the `useFocusTrap` call in a

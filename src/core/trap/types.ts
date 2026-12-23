@@ -32,8 +32,12 @@ export interface FocusTrap {
   /**
    * Starts trapping and moves focus into the container. Does nothing when the trap is already
    * active. When several traps are active, only the one activated last handles keys.
+   *
+   * Pass `false` to start trapping without moving focus, for example when a dialog that is
+   * already open in server markup hydrates and the page should keep the focus where it is. Tab,
+   * Shift+Tab and Escape work the same either way. Defaults to `true`.
    */
-  activate(): void;
+  activate(focusOnActivate?: boolean): void;
   /**
    * Stops trapping. The trap activated before this one handles keys again. Returns focus to the
    * element focused before `activate` when `returnFocus` is not `false`. Does nothing when the

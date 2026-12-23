@@ -10,7 +10,7 @@ Keyboard navigation for collections: arrow keys that follow where items sit on s
 <!-- Badges: the npm version and CI badges go live at release, when the package is published and the repository is public. -->
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Root entry: 5.91 kB minified and gzipped](https://img.shields.io/badge/root%20entry-5.91%20kB%20minified%20%2B%20gzipped-blue)
+![Root entry: 6.01 kB minified and gzipped](https://img.shields.io/badge/root%20entry-6.01%20kB%20minified%20%2B%20gzipped-blue)
 
 The size is the root entry (`@wrenkit/keynav`), minified and gzipped, as `npm run size` measures it. It leaves out the `react` and `react-dom` peer dependencies.
 

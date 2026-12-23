@@ -286,6 +286,11 @@ Pass `focusedId` to own the focused item yourself. A key press then calls `onFoc
   spatial layout reads them on the first key press, so neither changes the server
   markup.
 </Fact>
+<Fact title='Server detection'>
+  The hook finds out that it renders on the server without checking whether `document`
+  exists. A server render that has a jsdom or happy-dom `document`, as some Node setups
+  and tests do, therefore logs no React warning about layout effects either.
+</Fact>
 <Fact title='Strict Mode'>
   Mounting, unmounting and mounting again leaves one registration per item and one
   resize observer, and calls no change callback.

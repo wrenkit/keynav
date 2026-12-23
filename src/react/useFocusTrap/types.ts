@@ -29,6 +29,15 @@ export interface UseFocusTrapOptions extends Pick<
    * `true`. Changing it while the trap is active activates the trap again.
    */
   returnFocus?: FocusTrapOptions['returnFocus'];
+  /**
+   * Whether a trap that first activates while server-rendered markup hydrates leaves focus
+   * where it is, instead of moving it into the dialog. Defaults to `false`: an already-open
+   * dialog takes focus once the page hydrates, as a dialog opened on the client does. With
+   * `true`, that dialog is still trapped (Tab and Shift+Tab cycle inside it and Escape calls
+   * `onDismiss`) but nothing inside it is focused. A dialog opened later on the client, or a
+   * trap turned on later with `enabled`, still moves focus in.
+   */
+  deferInitialFocusOnHydration?: boolean;
 }
 
 /**

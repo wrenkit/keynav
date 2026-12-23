@@ -15,7 +15,7 @@ const config: SizeLimitConfig = [
     name: 'root: React adapter + core (@wrenkit/keynav)',
     path: 'dist/index.js',
     gzip: true,
-    limit: '6000 B',
+    limit: '6100 B',
   },
   {
     name: 'keys (@wrenkit/keynav/keys)',
@@ -51,7 +51,7 @@ const config: SizeLimitConfig = [
     name: 'use-focus-trap (@wrenkit/keynav/use-focus-trap)',
     path: 'dist/use-focus-trap.js',
     gzip: true,
-    limit: '1250 B',
+    limit: '1300 B',
   },
 ];
 
