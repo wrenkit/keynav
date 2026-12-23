@@ -87,12 +87,13 @@ export function createFocusTrap(
   };
 
   const trap: FocusTrap = {
-    activate() {
+    activate(focusOnActivate = true) {
       if (ownerDocument) return;
       ownerDocument = container.ownerDocument;
       previouslyFocused = ownerDocument.activeElement as HTMLElement | null;
       activeTraps.push(trap);
       ownerDocument.addEventListener('keydown', handleKeyDown, true);
+      if (!focusOnActivate) return;
       const target =
         (typeof initialFocus === 'function' ? initialFocus() : initialFocus) ??
         getTabbables(container)[0];

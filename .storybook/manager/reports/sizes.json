@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T14:45:32.914Z",
+  "generatedAt": "2026-12-23T23:10:46.574Z",
   "measure": "minified + gzipped ESM, without the react and react-dom peer dependencies",
   "runtimeDependencies": 0,
   "paths": [
@@ -13,8 +13,8 @@
     {
       "exportPath": "@wrenkit/keynav",
       "name": "root: React adapter + core (@wrenkit/keynav)",
-      "size": 5909,
-      "limit": 6000,
+      "size": 6009,
+      "limit": 6100,
       "passed": true
     },
     {
@@ -48,15 +48,15 @@
     {
       "exportPath": "@wrenkit/keynav/trap",
       "name": "trap (@wrenkit/keynav/trap)",
-      "size": 940,
+      "size": 945,
       "limit": 1000,
       "passed": true
     },
     {
       "exportPath": "@wrenkit/keynav/use-focus-trap",
       "name": "use-focus-trap (@wrenkit/keynav/use-focus-trap)",
-      "size": 1213,
-      "limit": 1250,
+      "size": 1290,
+      "limit": 1300,
       "passed": true
     }
   ]

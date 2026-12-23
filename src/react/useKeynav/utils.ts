@@ -1,15 +1,57 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { createSelection } from '@core/selection';
 import { createTypeahead } from '@core/typeahead';
 import type { UseKeynavCoreOptions, UseKeynavOptions } from './types';
 
+/** The snapshot never changes, so the store never notifies. */
+const readSnapshot = () => 0;
+
+/** Whether an effect must run again: always without deps, else when a dep changed. */
+function depsChanged(
+  previous: readonly unknown[] | undefined,
+  next: readonly unknown[] | undefined,
+): boolean {
+  if (previous === undefined || next === undefined) return true;
+  return (
+    previous.length !== next.length ||
+    previous.some((dep, index) => !Object.is(dep, next[index]))
+  );
+}
+
 /**
- * `useLayoutEffect` in the browser and `useEffect` on the server, where layout effects do not
- * run and React 18 warns about them. Chosen once when the module loads; `typeof` never throws,
- * so this reads nothing on the server.
+ * Runs `effect` in the browser where `useLayoutEffect` runs: after the commit, once the refs
+ * are attached, and before paint. React subscribes to an external store right after the layout
+ * effects, so the subscription is the effect: it runs again when the deps change, because the
+ * subscribe function then gets a new identity and React subscribes again, and its cleanup runs
+ * before the next run and on unmount.
+ *
+ * Nothing is subscribed on the server, and `useLayoutEffect` is never called, so React 18 does
+ * not warn about it, even when a server render has a jsdom or happy-dom `document`. Every
+ * render calls the same hooks, so the hook order is the same on the server, during hydration
+ * and on the client.
  */
-export const useIsomorphicLayoutEffect =
-  typeof document === 'undefined' ? useEffect : useLayoutEffect;
+export function useIsomorphicLayoutEffect(
+  effect: () => void | (() => void),
+  deps?: readonly unknown[],
+): void {
+  const ref = useRef<{
+    deps: readonly unknown[] | undefined;
+    subscribe: (() => () => void) | null;
+  }>({ deps: undefined, subscribe: null });
+  const slot = ref.current;
+  let { subscribe } = slot;
+  if (subscribe === null || depsChanged(slot.deps, deps)) {
+    subscribe = () => {
+      slot.deps = deps;
+      slot.subscribe = subscribe;
+      const cleanup = effect();
+      return () => {
+        if (typeof cleanup === 'function') cleanup();
+      };
+    };
+  }
+  useSyncExternalStore(subscribe, readSnapshot, readSnapshot);
+}
 
 /** Whether the parent owns the focused id: `focusedId` is passed, even as `null`. */
 export function isFocusControlled(options: UseKeynavOptions): boolean {

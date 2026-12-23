@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createFocusTrap } from '@trap';
 import type { UseFocusTrapOptions, UseFocusTrapResult } from './types';
 
@@ -36,10 +36,22 @@ export function useFocusTrap({
   onDismiss,
   initialFocusRef,
   returnFocus,
+  deferInitialFocusOnHydration,
 }: UseFocusTrapOptions = {}): UseFocusTrapResult {
   const [element, setElement] = useState<HTMLElement | null>(null);
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
+  const hydrating = useSyncExternalStore(
+    () => () => {},
+    () => false,
+    () => true,
+  );
+  const hydrationActivation = useRef<boolean | null>(null);
+  if (hydrationActivation.current === null) {
+    // The ref callback sets state, so the trap activates in a later commit, after hydration
+    // has finished. Remember whether this first render was the hydration render.
+    hydrationActivation.current = hydrating && enabled;
+  }
 
   useEffect(() => {
     if (!enabled || !element) return;
@@ -48,7 +60,8 @@ export function useFocusTrap({
       initialFocus: initialFocusRef?.current ?? undefined,
       returnFocus,
     });
-    trap.activate();
+    trap.activate(!(deferInitialFocusOnHydration && hydrationActivation.current));
+    hydrationActivation.current = false;
     return () => trap.deactivate();
   }, [enabled, element, returnFocus]);
 
