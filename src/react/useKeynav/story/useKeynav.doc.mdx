@@ -281,9 +281,10 @@ Pass `focusedId` to own the focused item yourself. A key press then calls `onFoc
 <Fact title='Before measurement'>
   The spatial layout needs the boxes of the items, and a grid without `columns` needs
   them to find the column count; both exist only in the browser. Until the items have
-  boxes the spatial layout moves like a vertical list. A grid without `columns` reads
-  its boxes after the first commit, and the spatial layout reads them on the first key
-  press, so neither changes the server markup.
+  boxes the spatial layout moves like a vertical list, or like a grid when you set
+  `columns`. A grid without `columns` reads its boxes after the first commit, and the
+  spatial layout reads them on the first key press, so neither changes the server
+  markup.
 </Fact>
 <Fact title='Strict Mode'>
   Mounting, unmounting and mounting again leaves one registration per item and one

@@ -96,7 +96,7 @@
     "ssr": {
       "eyebrow": "@wrenkit/keynav · Guide",
       "title": "SSR and frameworks",
-      "lead": "Both hooks render on the server, hydrate without a mismatch, survive React Strict Mode, and call focus only after the user has pressed a key.",
+      "lead": "Both hooks render on the server, hydrate without a mismatch and survive React Strict Mode. useKeynav calls focus() only after the user has pressed a key or clicked. useFocusTrap moves focus into its container when the trap activates, so a dialog that is open in the server markup takes focus once the page hydrates.",
       "compact": true,
       "actions": [
         {

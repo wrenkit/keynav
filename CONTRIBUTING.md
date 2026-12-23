@@ -68,7 +68,7 @@ It asks for the bump and a summary, and writes a file such as `.changeset/quiet-
 
 ## Releases (for the repository owner)
 
-Nothing is published yet, and `package.json` has `"private": true`. `.github/workflows/release.yml` is built so that nothing can be published until you decide it should be:
+Nothing is published yet. `.github/workflows/release.yml` is built so that nothing is published until the steps below are done:
 
 - On pull requests it runs a dry run of `npm publish`.
 - On pushes to `main` it opens or updates a "chore(release): version packages" pull request from the waiting changesets. Merging that pull request bumps the version and writes `CHANGELOG.md`.
@@ -81,7 +81,7 @@ Before the first release, in this order:
 3. Create the `npm-release` environment in the repository settings and add yourself as a required reviewer. A job that names an environment that does not exist creates it with no reviewers, so do this before step 6.
 4. Publish the first version of `@wrenkit/keynav` once by hand. npm only lets you add a trusted publisher on the settings page of a package that already exists, so the workflow cannot publish the very first version. That version is published by hand, with your own npm login, and has no provenance. Publishing a minimal placeholder, such as `0.0.1`, leaves `0.1.0` for the workflow.
 5. On npmjs.com, open the package, Settings, Trusted Publisher, and choose GitHub Actions with these values: organization `wrenkit`, repository `keynav`, workflow filename `release.yml`, environment `npm-release`, and allow `npm publish`. Then set Publishing access to "Require two-factor authentication and disallow tokens". A new trusted publisher must complete its first successful publish within two days, or it expires and you add it again.
-6. In a pull request, remove `"private": true` from `package.json`. That is the change that lets the workflow publish. Merge the release pull request, then approve the `npm-release` environment when the publish job waits for you.
+6. `package.json` no longer has `"private": true`, which is what lets the workflow publish. Merge the release pull request, then approve the `npm-release` environment when the publish job waits for you.
 
 The workflow needs npm 11.5.1 or later and Node 22.14 or later for trusted publishing. Node 24 from `.nvmrc` brings a new enough npm, and the publish job checks the version before it publishes.
 
