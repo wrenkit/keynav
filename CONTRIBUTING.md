@@ -70,7 +70,7 @@ It asks for the bump and a summary, and writes a file such as `.changeset/quiet-
 
 `.github/workflows/release.yml` versions and publishes the package:
 
-- On pull requests it runs a dry run of `npm publish`.
+- On pull requests it runs a dry run of `npm pack`, which builds and lists the tarball that a publish would upload. It does not ask the registry, so it also passes when the current version is already on npm.
 - On pushes to `main` it opens or updates a "chore(release): version packages" pull request from the waiting changesets. Merging that pull request bumps the version and writes `CHANGELOG.md`.
 - The publish jobs run only when `package.json` is not private, and the publish job also waits for the `npm-release` environment to be approved. It publishes with npm trusted publishing (OIDC), so there is no npm token anywhere, and npm adds the provenance statement. The workflow creates no git tags and no GitHub releases.
 
