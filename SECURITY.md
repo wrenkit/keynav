@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The package is not published yet. Until the first release, only the latest commit of the default branch is supported.
+Security fixes go to the latest published version on npm (`0.1.x`).
 
 ## Reporting a vulnerability
 
