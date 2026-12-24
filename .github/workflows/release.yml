@@ -3,7 +3,9 @@ name: release
 # Versioning and publishing with Changesets. Nothing is published while package.json has
 # "private": true, and publishing never uses an npm token.
 #
-# - Pull requests: a dry run of `npm publish`, with no secrets and read-only permissions.
+# - Pull requests: a dry run of `npm pack`, which lists the tarball a publish would upload, with no
+#   secrets and read-only permissions. It does not ask the registry, so it passes when the current
+#   version is already published.
 # - Pushes to main: while changesets are waiting, the version job opens or updates the release pull
 #   request. Merging it leaves nothing to version, and then, only if package.json is not private,
 #   the pack job builds the tarballs and the publish job publishes them.
@@ -41,8 +43,11 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm run build
-      - name: Dry run of npm publish
-        run: npm publish --dry-run --access public
+      # `npm pack --dry-run` builds and lists the tarball that `npm publish` would upload, without
+      # asking the registry. `npm publish --dry-run` asks it, and the registry refuses a version
+      # that is already published, so every pull request failed once 0.1.0 was on npm.
+      - name: Dry run of npm pack
+        run: npm pack --dry-run
 
   select-mode:
     name: release mode

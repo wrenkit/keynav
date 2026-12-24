@@ -48,7 +48,7 @@ Every pull request from this repository gets a preview of the static Storybook, 
 - The preview is built by the workflow, not by Vercel's Git integration, which is turned off in `vercel.json`. Nothing reaches Vercel without passing the verify gate.
 - The workflow reads three repository secrets that the repository owner adds: `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. A fourth, `VERCEL_AUTOMATION_BYPASS_SECRET`, is only needed when the Vercel project has Deployment Protection on. Never put any of them in the repository or in a log.
 - The workflow only runs once it is on the default branch, and previews only appear after the secrets are set.
-- There is no production deployment yet. The production job in the workflow is off unless the repository variable `STORYBOOK_PRODUCTION_DEPLOY` is `enabled`, and it then waits for the `storybook-production` environment to be approved.
+- The production job in the workflow is off unless the repository variable `STORYBOOK_PRODUCTION_DEPLOY` is `enabled`, and it then waits for the `storybook-production` environment to be approved.
 - `npm run check:deploy` checks the workflow and `vercel.json` without running them, and runs the smoke check against a local test server. It is part of `ci:verify`.
 
 ## Changesets
@@ -68,13 +68,13 @@ It asks for the bump and a summary, and writes a file such as `.changeset/quiet-
 
 ## Releases (for the repository owner)
 
-Nothing is published yet. `.github/workflows/release.yml` is built so that nothing is published until the steps below are done:
+`.github/workflows/release.yml` versions and publishes the package:
 
-- On pull requests it runs a dry run of `npm publish`.
+- On pull requests it runs a dry run of `npm pack`, which builds and lists the tarball that a publish would upload. It does not ask the registry, so it also passes when the current version is already on npm.
 - On pushes to `main` it opens or updates a "chore(release): version packages" pull request from the waiting changesets. Merging that pull request bumps the version and writes `CHANGELOG.md`.
 - The publish jobs run only when `package.json` is not private, and the publish job also waits for the `npm-release` environment to be approved. It publishes with npm trusted publishing (OIDC), so there is no npm token anywhere, and npm adds the provenance statement. The workflow creates no git tags and no GitHub releases.
 
-Before the first release, in this order:
+The first release was set up once, in this order:
 
 1. In the repository settings, Actions, General, turn on "Allow GitHub Actions to create and approve pull requests". Without it the release pull request cannot be opened.
 2. Make the repository public. Provenance needs a public repository. GitHub plans without environments for private repositories can only add required reviewers once the repository is public.

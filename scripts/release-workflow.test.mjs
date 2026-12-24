@@ -91,9 +91,17 @@ test('the dry-run job only runs on pull requests, never publishes and has no env
   assert.equal(dryRun.if, "github.event_name == 'pull_request'");
   assert.equal(dryRun.environment, undefined);
   assert.ok(findRun(dryRun, 'npm run build'));
-  const publishStep = findRun(dryRun, 'npm publish');
-  assert.ok(publishStep, 'the dry run runs npm publish');
-  assert.match(publishStep.run, /npm publish --dry-run\b/);
+  // `npm publish --dry-run` asks the registry, which refuses a version that is already
+  // published. After a release, every pull request still has that version until the next
+  // changeset bumps it, so the dry run packs the tarball instead.
+  const packStep = findRun(dryRun, 'npm pack');
+  assert.ok(packStep, 'the dry run packs the tarball');
+  assert.match(packStep.run, /^npm pack --dry-run$/);
+  assert.equal(
+    findRun(dryRun, 'npm publish'),
+    undefined,
+    'the dry run does not publish',
+  );
   assert.equal(findUse(dryRun, CHANGESETS_ACTION + 'publish'), undefined);
 });
 
