@@ -64,6 +64,7 @@ It asks for the bump and a summary, and writes a file such as `.changeset/quiet-
 - **Bump:** `patch` for a fix, `minor` for a new feature, `major` for a breaking change.
 - **Summary:** one or two sentences for the people who read the changelog. Say what changed for them, not how you did it.
 - **No changeset needed** for changes the package's users cannot see, such as tests, docs, CI and the example app.
+- **One exception:** the pull request for 0.1.2 set `version` in `package.json` to `0.1.2` and added the `CHANGELOG.md` entry itself, without a changeset, because the owner publishes 0.1.2 locally. Every other version still comes from changesets.
 - `npm run check:release` tests the Changesets setup and the release workflow. It is part of `ci:verify`.
 
 ## Releases (for the repository owner)
@@ -73,6 +74,7 @@ It asks for the bump and a summary, and writes a file such as `.changeset/quiet-
 - On pull requests it runs a dry run of `npm pack`, which builds and lists the tarball that a publish would upload. It does not ask the registry, so it also passes when the current version is already on npm.
 - On pushes to `main` it opens or updates a "chore(release): version packages" pull request from the waiting changesets. Merging that pull request bumps the version and writes `CHANGELOG.md`.
 - The publish jobs run only when `package.json` is not private, and the publish job also waits for the `npm-release` environment to be approved. It publishes with npm trusted publishing (OIDC), so there is no npm token anywhere, and npm adds the provenance statement. The workflow creates no git tags and no GitHub releases.
+- 0.1.2 is the one version the owner publishes locally, so that npm shows that account as its publisher. `scripts/release-gate.mjs` reports `@wrenkit/keynav@0.1.2` as not publishable, so the pack and publish jobs are skipped, and before publishing, the publish job also runs `node scripts/release-gate.mjs --require-ci-publish`, which refuses 0.1.2 and a private package. From 0.1.3 on, publishing through trusted publishing resumes automatically.
 
 The first release was set up once, in this order:
 

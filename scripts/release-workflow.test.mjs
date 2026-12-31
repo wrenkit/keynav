@@ -188,6 +188,30 @@ test('the publish job refuses a private package and an old npm before it publish
   assert.ok(npmIndex > -1 && npmIndex < publishIndex, 'the npm check comes first');
 });
 
+test('the publish job refuses a version reserved for local publishing before it publishes', () => {
+  const steps = jobs.publish.steps;
+  const publishIndex = steps.findIndex((step) =>
+    step.uses?.startsWith(CHANGESETS_ACTION + 'publish'),
+  );
+  const ciPublishIndex = steps.findIndex(
+    (step) => step.run?.trim() === `node ${GATE_SCRIPT} --require-ci-publish`,
+  );
+  assert.ok(publishIndex > -1, 'the job publishes');
+  assert.ok(
+    ciPublishIndex > -1 && ciPublishIndex < publishIndex,
+    'the local-publish check runs before publishing',
+  );
+});
+
+test('the pack and publish jobs still skip when the release gate reports not publishable', () => {
+  for (const name of ['pack', 'publish']) {
+    assert.match(
+      jobs[name].if,
+      /needs\.select-mode\.outputs\.publishable == 'true'/,
+      name,
+    );
+  }
+});
 test('publishing uses provenance, and creates no tags and no GitHub releases', () => {
   const step = findUse(jobs.publish, CHANGESETS_ACTION + 'publish');
   assert.equal(step.env.NPM_CONFIG_PROVENANCE, 'true');

@@ -1,6 +1,26 @@
 {
   "name": "@wrenkit/keynav",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "description": "Keyboard navigation for React with keynav: spatial arrow keys, typeahead, and range selection for lists, grids, and masonry layouts. Zero runtime dependencies.",
+  "keywords": [
+    "keynav",
+    "keyboard-navigation",
+    "keyboard",
+    "navigation",
+    "spatial-navigation",
+    "react",
+    "accessibility",
+    "a11y",
+    "roving-tabindex",
+    "grid",
+    "masonry",
+    "selection",
+    "typeahead",
+    "headless",
+    "typescript",
+    "wrenkit"
+  ],
+  "author": "Gegham Arevshatyan",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -9,9 +29,9 @@
   "bugs": {
     "url": "https://github.com/wrenkit/keynav/issues"
   },
-  "homepage": "https://github.com/wrenkit/keynav#readme",
+  "homepage": "https://keynav-storybook.vercel.app",
   "engines": {
-    "node": ">=24 <25"
+    "node": ">=18"
   },
   "type": "module",
   "main": "./dist/index.cjs",

@@ -5,6 +5,12 @@
 //                                                  Always exits 0, so a private package skips.
 //   node scripts/release-gate.mjs --require-public Exits 1 while package.json has "private": true.
 //   node scripts/release-gate.mjs --require-npm    Exits 1 if npm is too old for trusted publishing.
+//   node scripts/release-gate.mjs --require-ci-publish
+//                                                  Exits 1 while package.json is private, and for
+//                                                  @wrenkit/keynav 0.1.2, which is published locally.
+//
+// @wrenkit/keynav 0.1.2 is published locally by the owner, so the normal check reports it as not
+// publishable and CI skips packing and publishing it. Later versions are publishable again.
 //
 // `--manifest <path>` reads another package.json (the tests use it).
 import { execFile } from 'node:child_process';
@@ -22,6 +28,14 @@ const OUTPUT_NAME = 'publishable';
 
 const PUBLIC_REASON = 'package.json is not private, so the package may be published.';
 
+/** The one release that the owner publishes locally, so CI must not publish it. */
+const LOCAL_PUBLISH_PACKAGE = '@wrenkit/keynav';
+const LOCAL_PUBLISH_VERSION = '0.1.2';
+
+const LOCAL_PUBLISH_REASON =
+  `${LOCAL_PUBLISH_PACKAGE}@${LOCAL_PUBLISH_VERSION} is reserved for local publishing, so CI ` +
+  'does not publish it. Publish it locally, as CONTRIBUTING.md describes.';
+
 /** The reason for a package that is not publishable, naming the value that makes it private. */
 function privateReason(value) {
   return (
@@ -31,15 +45,38 @@ function privateReason(value) {
 }
 
 /**
- * Whether a package.json may be published. It fails closed: only an absent flag or the boolean
- * false is publishable. npm treats any other value, such as the string "false", as private.
+ * Whether package.json is private. It fails closed: only an absent flag or the boolean false is
+ * public. npm treats any other value, such as the string "false", as private.
  */
-export function releaseGate(manifest) {
+function privateGate(manifest) {
   const flag = manifest.private;
   if (flag === undefined || flag === false) {
     return { publishable: true, reason: PUBLIC_REASON };
   }
   return { publishable: false, reason: privateReason(flag) };
+}
+
+/** Whether a package.json is the one release reserved for local publishing. */
+function isReservedForLocalPublishing(manifest) {
+  return (
+    manifest.name === LOCAL_PUBLISH_PACKAGE &&
+    manifest.version === LOCAL_PUBLISH_VERSION
+  );
+}
+
+/**
+ * Whether CI may publish a package.json. The private-package check comes first. Then
+ * @wrenkit/keynav 0.1.2 is not publishable, because it is reserved for local publishing.
+ */
+export function releaseGate(manifest) {
+  const privacy = privateGate(manifest);
+  if (!privacy.publishable) {
+    return privacy;
+  }
+  if (isReservedForLocalPublishing(manifest)) {
+    return { publishable: false, reason: LOCAL_PUBLISH_REASON };
+  }
+  return privacy;
 }
 
 /** Compares dotted version numbers: -1, 0 or 1. */
@@ -68,7 +105,12 @@ async function readManifest(path) {
 }
 
 async function run(args) {
-  const known = new Set(['--require-public', '--require-npm', '--manifest']);
+  const known = new Set([
+    '--require-public',
+    '--require-npm',
+    '--require-ci-publish',
+    '--manifest',
+  ]);
   const unknown = args.find((argument, index) => {
     const isValueOfManifest = args[index - 1] === '--manifest';
     return argument.startsWith('--') ? !known.has(argument) : !isValueOfManifest;
@@ -94,8 +136,9 @@ async function run(args) {
     return 0;
   }
 
-  const { publishable, reason } = releaseGate(await readManifest(manifestPath));
-  if (args.includes('--require-public')) {
+  const manifest = await readManifest(manifestPath);
+  if (args.includes('--require-ci-publish')) {
+    const { publishable, reason } = releaseGate(manifest);
     if (!publishable) {
       console.error(reason);
       return 1;
@@ -104,6 +147,17 @@ async function run(args) {
     return 0;
   }
 
+  if (args.includes('--require-public')) {
+    const { publishable, reason } = privateGate(manifest);
+    if (!publishable) {
+      console.error(reason);
+      return 1;
+    }
+    console.log(reason);
+    return 0;
+  }
+
+  const { publishable, reason } = releaseGate(manifest);
   console.log(reason);
   if (process.env.GITHUB_OUTPUT) {
     await appendFile(process.env.GITHUB_OUTPUT, `${OUTPUT_NAME}=${publishable}\n`);
