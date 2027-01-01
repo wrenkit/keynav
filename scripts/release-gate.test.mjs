@@ -136,3 +136,103 @@ test('the script exits 2 for an unknown option', async () => {
   assert.equal(result.status, 2);
   assert.match(result.stderr, /--nope/);
 });
+
+// P34: @wrenkit/keynav 0.1.2 is published locally by the owner, so CI must not publish it.
+const LOCAL_ONLY = { name: '@wrenkit/keynav', version: '0.1.2' };
+
+test('releaseGate reserves @wrenkit/keynav 0.1.2 for local publishing', () => {
+  const result = releaseGate(LOCAL_ONLY);
+  assert.equal(result.publishable, false);
+  assert.match(result.reason, /0\.1\.2/);
+  assert.match(result.reason, /local publishing/);
+});
+
+test('releaseGate keeps the private-package check ahead of the 0.1.2 exception', () => {
+  const result = releaseGate({ ...LOCAL_ONLY, private: true });
+  assert.equal(result.publishable, false);
+  assert.match(result.reason, /"private": true/);
+  assert.doesNotMatch(result.reason, /local publishing/);
+});
+
+test('releaseGate lets later @wrenkit/keynav versions and other packages publish', () => {
+  for (const manifest of [
+    { name: '@wrenkit/keynav', version: '0.1.1' },
+    { name: '@wrenkit/keynav', version: '0.1.3' },
+    { name: '@wrenkit/keynav', version: '0.2.0' },
+    { name: '@wrenkit/keynav', version: '0.1.2-beta.0' },
+    { name: 'other-package', version: '0.1.2' },
+  ]) {
+    assert.equal(releaseGate(manifest).publishable, true, JSON.stringify(manifest));
+  }
+});
+
+test('the script reports 0.1.2 as not publishable and exits 0, so pack and publish are skipped', async () => {
+  const { directory, path } = await makeManifest({ version: '0.1.2' });
+  const outputPath = join(directory, 'output.txt');
+  try {
+    const result = await runScript(['--manifest', path], { GITHUB_OUTPUT: outputPath });
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /reserved for local publishing/);
+    assert.equal(await readFile(outputPath, 'utf8'), 'publishable=false\n');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('the script reports later versions as publishable', async () => {
+  for (const version of ['0.1.3', '0.2.0']) {
+    const { directory, path } = await makeManifest({ version });
+    const outputPath = join(directory, 'output.txt');
+    try {
+      const result = await runScript(['--manifest', path], {
+        GITHUB_OUTPUT: outputPath,
+      });
+      assert.equal(result.status, 0, version);
+      assert.equal(await readFile(outputPath, 'utf8'), 'publishable=true\n', version);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }
+});
+
+test('--require-ci-publish refuses 0.1.2 and private packages, and accepts other public versions', async () => {
+  const cases = [
+    {
+      fields: { version: '0.1.2' },
+      status: 1,
+      message: /reserved for local publishing/,
+    },
+    { fields: { private: true }, status: 1, message: /"private": true/ },
+    {
+      fields: { version: '0.1.2', private: true },
+      status: 1,
+      message: /"private": true/,
+    },
+    { fields: { version: '0.1.1' }, status: 0 },
+    { fields: { version: '0.1.3' }, status: 0 },
+    { fields: { version: '0.2.0' }, status: 0 },
+  ];
+  for (const { fields, status, message } of cases) {
+    const { directory, path } = await makeManifest(fields);
+    try {
+      const result = await runScript(['--require-ci-publish', '--manifest', path]);
+      const label = JSON.stringify(fields);
+      assert.equal(result.status, status, label);
+      if (message) {
+        assert.match(result.stderr, message, label);
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }
+});
+
+test('--require-public is unchanged: it accepts the public 0.1.2 that CI leaves to the local publish', async () => {
+  const { directory, path } = await makeManifest({ version: '0.1.2' });
+  try {
+    const result = await runScript(['--require-public', '--manifest', path]);
+    assert.equal(result.status, 0);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

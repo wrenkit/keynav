@@ -9,6 +9,9 @@ name: release
 # - Pushes to main: while changesets are waiting, the version job opens or updates the release pull
 #   request. Merging it leaves nothing to version, and then, only if package.json is not private,
 #   the pack job builds the tarballs and the publish job publishes them.
+# - @wrenkit/keynav 0.1.2 is published locally by the owner. For that version the release gate
+#   reports publishable=false, so the pack and publish jobs are skipped, and the publish job also
+#   runs "release-gate.mjs --require-ci-publish", which refuses it. Later versions publish as usual.
 # - The publish job waits for the "npm-release" environment (required reviewers) and is the only
 #   job with `id-token: write`. npm trusted publishing (OIDC) authenticates it and adds the
 #   provenance statement. Configure the trusted publisher on npmjs.com first (see CONTRIBUTING.md).
@@ -156,6 +159,8 @@ jobs:
         run: node scripts/release-gate.mjs --require-public
       - name: Refuse to publish with an npm that cannot use trusted publishing
         run: node scripts/release-gate.mjs --require-npm
+      - name: Refuse to publish a private package or a version reserved for local publishing
+        run: node scripts/release-gate.mjs --require-ci-publish
       - name: Publish with provenance
         uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         env:

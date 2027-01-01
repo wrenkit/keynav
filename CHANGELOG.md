@@ -1,5 +1,11 @@
 # @wrenkit/keynav
 
+## 0.1.2
+
+### Patch Changes
+
+- Added a plain-text npm description, search keywords and author, linked the homepage to the live Storybook, and broadened the declared Node.js support to 18 and later.
+
 ## 0.1.1
 
 ### Patch Changes

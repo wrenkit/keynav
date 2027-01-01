@@ -2,7 +2,9 @@
 // and checks the expected export names and enum values. Run after `npm run build`.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -445,3 +447,209 @@ test('npm pack lists no story files', async () => {
     [],
   );
 });
+
+// P34: the packed package.json carries the npm metadata: a plain-text description, search
+// keywords, the author, the Storybook homepage and the Node.js range.
+const APPROVED_METADATA = {
+  version: '0.1.2',
+  description:
+    'Keyboard navigation for React with keynav: spatial arrow keys, typeahead, and range selection for lists, grids, and masonry layouts. Zero runtime dependencies.',
+  keywords: [
+    'keynav',
+    'keyboard-navigation',
+    'keyboard',
+    'navigation',
+    'spatial-navigation',
+    'react',
+    'accessibility',
+    'a11y',
+    'roving-tabindex',
+    'grid',
+    'masonry',
+    'selection',
+    'typeahead',
+    'headless',
+    'typescript',
+    'wrenkit',
+  ],
+  author: 'Gegham Arevshatyan',
+  homepage: 'https://keynav-storybook.vercel.app',
+  enginesNode: '>=18',
+};
+
+/** The description npm derived from the README while package.json had none. */
+const README_HTML_DESCRIPTION =
+  '<p align="center">   <strong>Keyboard navigation for collections, with arrow keys that follow where items sit on screen.</strong><br />   Uneven and masonry layouts, typeahead and desktop-style range selection, through one React hook with no runtime dependencies.</p>';
+
+const HTML_ENTITY_PATTERN = /&(?:#\d+|#x[\da-f]+|[a-z][a-z\d]+);/i;
+const MARKUP_PATTERN = /[<>]/;
+const LINE_BREAK_PATTERN = /[\r\n\u2028\u2029]/;
+/** A comparator set of an npm engines range, such as ">=18" or ">=24 <25". */
+const NODE_RANGE_PATTERN =
+  /^(?:(?:>=|<=|>|<|=|\^|~)?v?\d+(?:\.\d+){0,2}(?:\.x)?|\*)(?:\s+(?:(?:>=|<=|>|<|=|\^|~)?v?\d+(?:\.\d+){0,2}(?:\.x)?|\*))*$/i;
+
+function isPlainText(value) {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value === value.trim() &&
+    !MARKUP_PATTERN.test(value) &&
+    !HTML_ENTITY_PATTERN.test(value) &&
+    !LINE_BREAK_PATTERN.test(value)
+  );
+}
+
+function isKeywordList(value) {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(isPlainText) &&
+    new Set(value).size === value.length
+  );
+}
+
+function isHttpsUrl(value) {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function isNodeRange(value) {
+  return typeof value === 'string' && NODE_RANGE_PATTERN.test(value);
+}
+
+/** Lists every way a packed package.json differs from the approved npm metadata. */
+function metadataProblems(manifest) {
+  const problems = [];
+  if (!isPlainText(manifest.description)) {
+    problems.push('description is not a non-empty, trimmed plain-text string');
+  } else if (manifest.description !== APPROVED_METADATA.description) {
+    problems.push('description differs from the approved text');
+  }
+  if (!isKeywordList(manifest.keywords)) {
+    problems.push(
+      'keywords is not a non-empty list of distinct, non-empty, trimmed strings',
+    );
+  } else if (
+    JSON.stringify(manifest.keywords) !== JSON.stringify(APPROVED_METADATA.keywords)
+  ) {
+    problems.push('keywords differ from the approved list');
+  }
+  if (manifest.author !== APPROVED_METADATA.author) {
+    problems.push('author is not the approved plain name');
+  }
+  if (!isHttpsUrl(manifest.homepage)) {
+    problems.push('homepage is not a valid HTTPS URL');
+  } else if (manifest.homepage !== APPROVED_METADATA.homepage) {
+    problems.push('homepage differs from the approved URL');
+  }
+  if (!isNodeRange(manifest.engines?.node)) {
+    problems.push('engines.node is not a non-empty valid range');
+  } else if (manifest.engines.node !== APPROVED_METADATA.enginesNode) {
+    problems.push('engines.node differs from the approved range');
+  }
+  if (manifest.version !== APPROVED_METADATA.version) {
+    problems.push('version differs from the approved version');
+  }
+  if (manifest.private !== undefined) {
+    problems.push('package.json has a private flag');
+  }
+  return problems;
+}
+
+/** Packs a real tarball into a temp directory, reads its package.json and removes the directory. */
+async function readPackedManifest() {
+  const directory = await mkdtemp(join(tmpdir(), 'keynav-pack-'));
+  try {
+    const { stdout } = await execFileAsync(
+      'npm',
+      ['pack', '--json', '--pack-destination', directory],
+      { cwd: fileURLToPath(new URL('..', import.meta.url)) },
+    );
+    const [{ filename }] = JSON.parse(stdout);
+    const { stdout: packed } = await execFileAsync('tar', [
+      '-xOf',
+      join(directory, filename),
+      'package/package.json',
+    ]);
+    return JSON.parse(packed);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+test('the packed package.json has exactly the approved npm metadata', async () => {
+  const manifest = await readPackedManifest();
+  assert.equal(manifest.name, '@wrenkit/keynav');
+  assert.deepEqual(metadataProblems(manifest), []);
+});
+
+test('the packed package still has no runtime dependencies', async () => {
+  const manifest = await readPackedManifest();
+  assert.deepEqual(manifest.dependencies ?? {}, {});
+});
+
+const APPROVED_MANIFEST = {
+  version: APPROVED_METADATA.version,
+  description: APPROVED_METADATA.description,
+  keywords: APPROVED_METADATA.keywords,
+  author: APPROVED_METADATA.author,
+  homepage: APPROVED_METADATA.homepage,
+  engines: { node: APPROVED_METADATA.enginesNode },
+};
+
+test('the metadata check accepts the approved values', () => {
+  assert.deepEqual(metadataProblems(APPROVED_MANIFEST), []);
+});
+
+const INVALID_METADATA = [
+  [
+    'the HTML description npm took from the README',
+    { description: README_HTML_DESCRIPTION },
+  ],
+  ['a missing description', { description: undefined }],
+  ['an empty description', { description: '' }],
+  [
+    'a description with surrounding spaces',
+    { description: ` ${APPROVED_METADATA.description} ` },
+  ],
+  [
+    'a description with a line break',
+    { description: 'Keyboard navigation\nfor React' },
+  ],
+  ['a description with an HTML entity', { description: 'Lists &amp; grids' }],
+  ['a description with a numeric HTML entity', { description: 'Lists &#38; grids' }],
+  ['missing keywords', { keywords: undefined }],
+  ['empty keywords', { keywords: [] }],
+  ['keywords that are not a list', { keywords: 'keynav react' }],
+  ['duplicate keywords', { keywords: ['keynav', 'react', 'keynav'] }],
+  ['an empty keyword', { keywords: ['keynav', ''] }],
+  ['a keyword with markup', { keywords: ['keynav', '<b>react</b>'] }],
+  ['a missing author', { author: undefined }],
+  ['an author object', { author: { name: 'Gegham Arevshatyan' } }],
+  ['an author with an email', { author: 'Gegham Arevshatyan <me@example.com>' }],
+  ['a missing homepage', { homepage: undefined }],
+  ['an HTTP homepage', { homepage: 'http://keynav-storybook.vercel.app' }],
+  ['a homepage that is not a URL', { homepage: 'keynav-storybook' }],
+  ['the old GitHub homepage', { homepage: 'https://github.com/wrenkit/keynav#readme' }],
+  ['missing engines', { engines: undefined }],
+  ['an empty Node.js range', { engines: { node: '' } }],
+  ['an invalid Node.js range', { engines: { node: 'nonsense' } }],
+  ['the old Node.js range', { engines: { node: '>=24 <25' } }],
+  ['a private flag', { private: true }],
+];
+
+for (const [label, change] of INVALID_METADATA) {
+  test(`the metadata check rejects ${label}`, () => {
+    assert.notDeepEqual(
+      metadataProblems({ ...APPROVED_MANIFEST, ...change }),
+      [],
+      label,
+    );
+  });
+}
