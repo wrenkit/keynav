@@ -1,5 +1,11 @@
 # @wrenkit/keynav
 
+## 0.1.3
+
+### Patch Changes
+
+- Restored the built library files to the npm package and added automatic build and package checks before packing and publishing.
+
 ## 0.1.2
 
 ### Patch Changes

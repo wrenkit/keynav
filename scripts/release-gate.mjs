@@ -7,10 +7,12 @@
 //   node scripts/release-gate.mjs --require-npm    Exits 1 if npm is too old for trusted publishing.
 //   node scripts/release-gate.mjs --require-ci-publish
 //                                                  Exits 1 while package.json is private, and for
-//                                                  @wrenkit/keynav 0.1.2, which is published locally.
+//                                                  @wrenkit/keynav 0.1.2 or 0.1.3, which are
+//                                                  published locally.
 //
-// @wrenkit/keynav 0.1.2 is published locally by the owner, so the normal check reports it as not
-// publishable and CI skips packing and publishing it. Later versions are publishable again.
+// @wrenkit/keynav 0.1.2 and 0.1.3 are published locally by the owner, so the normal check reports
+// them as not publishable and CI skips packing and publishing them. Later versions are publishable
+// again.
 //
 // `--manifest <path>` reads another package.json (the tests use it).
 import { execFile } from 'node:child_process';
@@ -28,13 +30,16 @@ const OUTPUT_NAME = 'publishable';
 
 const PUBLIC_REASON = 'package.json is not private, so the package may be published.';
 
-/** The one release that the owner publishes locally, so CI must not publish it. */
+/** The releases that the owner publishes locally, so CI must not publish them. */
 const LOCAL_PUBLISH_PACKAGE = '@wrenkit/keynav';
-const LOCAL_PUBLISH_VERSION = '0.1.2';
+const LOCAL_PUBLISH_VERSIONS = ['0.1.2', '0.1.3'];
 
-const LOCAL_PUBLISH_REASON =
-  `${LOCAL_PUBLISH_PACKAGE}@${LOCAL_PUBLISH_VERSION} is reserved for local publishing, so CI ` +
-  'does not publish it. Publish it locally, as CONTRIBUTING.md describes.';
+function localPublishReason(version) {
+  return (
+    `${LOCAL_PUBLISH_PACKAGE}@${version} is reserved for local publishing, so CI ` +
+    'does not publish it. Publish it locally, as CONTRIBUTING.md describes.'
+  );
+}
 
 /** The reason for a package that is not publishable, naming the value that makes it private. */
 function privateReason(value) {
@@ -56,17 +61,18 @@ function privateGate(manifest) {
   return { publishable: false, reason: privateReason(flag) };
 }
 
-/** Whether a package.json is the one release reserved for local publishing. */
+/** Whether a package.json is one of the releases reserved for local publishing. */
 function isReservedForLocalPublishing(manifest) {
   return (
     manifest.name === LOCAL_PUBLISH_PACKAGE &&
-    manifest.version === LOCAL_PUBLISH_VERSION
+    LOCAL_PUBLISH_VERSIONS.includes(manifest.version)
   );
 }
 
 /**
  * Whether CI may publish a package.json. The private-package check comes first. Then
- * @wrenkit/keynav 0.1.2 is not publishable, because it is reserved for local publishing.
+ * @wrenkit/keynav 0.1.2 and 0.1.3 are not publishable, because they are reserved for local
+ * publishing.
  */
 export function releaseGate(manifest) {
   const privacy = privateGate(manifest);
@@ -74,7 +80,7 @@ export function releaseGate(manifest) {
     return privacy;
   }
   if (isReservedForLocalPublishing(manifest)) {
-    return { publishable: false, reason: LOCAL_PUBLISH_REASON };
+    return { publishable: false, reason: localPublishReason(manifest.version) };
   }
   return privacy;
 }

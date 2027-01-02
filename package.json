@@ -1,6 +1,6 @@
 {
   "name": "@wrenkit/keynav",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Keyboard navigation for React with keynav: spatial arrow keys, typeahead, and range selection for lists, grids, and masonry layouts. Zero runtime dependencies.",
   "keywords": [
     "keynav",
@@ -164,6 +164,7 @@
     "lint:units": "node ./scripts/check-unit-structure.mjs",
     "lint:workflows": "node ./scripts/lint-workflows.mjs",
     "new:unit": "node ./scripts/new-unit.mjs",
+    "prepack": "node scripts/check-packed-package.mjs --build",
     "prepare": "husky",
     "commit": "cz",
     "check:exports": "publint --strict --pack npm && attw --pack .",
@@ -171,7 +172,7 @@
     "smoke:dist": "node --test scripts/dist-smoke.mjs",
     "check:example": "node ./scripts/check-example.mjs",
     "check:deploy": "node --test scripts/smoke-deployment.test.mjs scripts/deploy-workflow.test.mjs",
-    "check:release": "node --test scripts/changesets.test.mjs scripts/lint-workflows.test.mjs scripts/release-gate.test.mjs scripts/release-workflow.test.mjs",
+    "check:release": "node --test scripts/changesets.test.mjs scripts/lint-workflows.test.mjs scripts/release-gate.test.mjs scripts/release-workflow.test.mjs scripts/check-packed-package.test.mjs",
     "changeset": "changeset",
     "storybook": "storybook dev -p 6006",
     "bench": "node ./scripts/benchmark.mjs",
