@@ -64,7 +64,7 @@ It asks for the bump and a summary, and writes a file such as `.changeset/quiet-
 - **Bump:** `patch` for a fix, `minor` for a new feature, `major` for a breaking change.
 - **Summary:** one or two sentences for the people who read the changelog. Say what changed for them, not how you did it.
 - **No changeset needed** for changes the package's users cannot see, such as tests, docs, CI and the example app.
-- **One exception:** the pull request for 0.1.2 set `version` in `package.json` to `0.1.2` and added the `CHANGELOG.md` entry itself, without a changeset, because the owner publishes 0.1.2 locally. Every other version still comes from changesets.
+- **Exceptions:** the pull requests for 0.1.2 and 0.1.3 each set `version` in `package.json` and added the `CHANGELOG.md` entry themselves, without a changeset, because the owner publishes those two versions locally. Every other version still comes from changesets.
 - `npm run check:release` tests the Changesets setup and the release workflow. It is part of `ci:verify`.
 
 ## Releases (for the repository owner)
@@ -74,7 +74,52 @@ It asks for the bump and a summary, and writes a file such as `.changeset/quiet-
 - On pull requests it runs a dry run of `npm pack`, which builds and lists the tarball that a publish would upload. It does not ask the registry, so it also passes when the current version is already on npm.
 - On pushes to `main` it opens or updates a "chore(release): version packages" pull request from the waiting changesets. Merging that pull request bumps the version and writes `CHANGELOG.md`.
 - The publish jobs run only when `package.json` is not private, and the publish job also waits for the `npm-release` environment to be approved. It publishes with npm trusted publishing (OIDC), so there is no npm token anywhere, and npm adds the provenance statement. The workflow creates no git tags and no GitHub releases.
-- 0.1.2 is the one version the owner publishes locally, so that npm shows that account as its publisher. `scripts/release-gate.mjs` reports `@wrenkit/keynav@0.1.2` as not publishable, so the pack and publish jobs are skipped, and before publishing, the publish job also runs `node scripts/release-gate.mjs --require-ci-publish`, which refuses 0.1.2 and a private package. From 0.1.3 on, publishing through trusted publishing resumes automatically.
+- 0.1.2 and 0.1.3 are the versions the owner publishes locally, so that npm shows that account as their publisher. `scripts/release-gate.mjs` reports `@wrenkit/keynav@0.1.2` and `@wrenkit/keynav@0.1.3` as not publishable, so the pack and publish jobs are skipped, and before publishing, the publish job also runs `node scripts/release-gate.mjs --require-ci-publish`, which refuses 0.1.2, 0.1.3 and a private package. From 0.1.4 on, publishing through trusted publishing resumes automatically.
+- Every `npm pack` and `npm publish` runs the `prepack` hook, `node scripts/check-packed-package.mjs --build`. It builds the library and checks the tarball: every file that `main`, `module`, `types`, `exports` and `typesVersions` name is present and not empty, every relative import in the packed JavaScript and declaration files resolves inside the tarball, and all eight entry points load as ES modules and as CommonJS. `node scripts/check-packed-package.mjs <tarball>` checks an existing tarball without rebuilding. In the pack job, the same check runs on the tarball that the Changesets pack step wrote.
+
+To publish 0.1.3 locally, after the pull request that sets 0.1.3 is merged, and only with the owner's approval:
+
+1. Use Node 24 and get a clean copy. Confirm that the latest commit is the merge commit of that pull request.
+
+   ```sh
+   git clone https://github.com/wrenkit/keynav.git keynav-0.1.3
+   cd keynav-0.1.3
+   git status --short
+   git log -1 --oneline
+   ```
+
+2. Verify and create the exact tarball to publish.
+
+   ```sh
+   npm ci && npm run ci:verify
+   mkdir -p ../keynav-0.1.3-pack && npm pack --pack-destination ../keynav-0.1.3-pack && node scripts/check-packed-package.mjs ../keynav-0.1.3-pack/wrenkit-keynav-0.1.3.tgz
+   tar -xOf ../keynav-0.1.3-pack/wrenkit-keynav-0.1.3.tgz package/package.json
+   node scripts/release-gate.mjs
+   ```
+
+   The tarball manifest must say `@wrenkit/keynav` and `0.1.3`. The release gate must say that the version is reserved for local publishing.
+
+3. Confirm that the account is exactly `geghamares`, and that 0.1.3 does not already exist.
+
+   ```sh
+   npm whoami --registry https://registry.npmjs.org/
+   npm view @wrenkit/keynav versions --json --registry https://registry.npmjs.org/
+   ```
+
+4. Only when ready to publish, check and publish that same tarball.
+
+   ```sh
+   node scripts/check-packed-package.mjs ../keynav-0.1.3-pack/wrenkit-keynav-0.1.3.tgz && npm publish ../keynav-0.1.3-pack/wrenkit-keynav-0.1.3.tgz --access public --tag latest --registry https://registry.npmjs.org/ --provenance=false
+   ```
+
+5. Download the published package again and verify it.
+
+   ```sh
+   mkdir -p ../keynav-0.1.3-downloaded && npm pack @wrenkit/keynav@0.1.3 --pack-destination ../keynav-0.1.3-downloaded --registry https://registry.npmjs.org/ && node scripts/check-packed-package.mjs ../keynav-0.1.3-downloaded/wrenkit-keynav-0.1.3.tgz
+   npm view @wrenkit/keynav dist-tags version _npmUser --registry https://registry.npmjs.org/
+   ```
+
+   Confirm that `latest` is 0.1.3 and that the publisher is `geghamares`.
 
 The first release was set up once, in this order:
 

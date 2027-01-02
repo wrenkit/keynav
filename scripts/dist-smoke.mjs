@@ -451,7 +451,7 @@ test('npm pack lists no story files', async () => {
 // P34: the packed package.json carries the npm metadata: a plain-text description, search
 // keywords, the author, the Storybook homepage and the Node.js range.
 const APPROVED_METADATA = {
-  version: '0.1.2',
+  version: '0.1.3',
   description:
     'Keyboard navigation for React with keynav: spatial arrow keys, typeahead, and range selection for lists, grids, and masonry layouts. Zero runtime dependencies.',
   keywords: [

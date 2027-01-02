@@ -212,6 +212,35 @@ test('the pack and publish jobs still skip when the release gate reports not pub
     );
   }
 });
+test('the pack job checks the tarball that Changesets packed before it uploads it', () => {
+  const steps = jobs.pack.steps;
+  const packIndex = steps.findIndex((step) =>
+    step.uses?.startsWith(CHANGESETS_ACTION + 'pack'),
+  );
+  const checkIndex = steps.findIndex(
+    (step) =>
+      step.run?.trim() ===
+      'node scripts/check-packed-package.mjs --changeset-pack-dir "$RUNNER_TEMP"',
+  );
+  assert.ok(packIndex > -1, 'the pack job packs with Changesets');
+  assert.ok(
+    checkIndex > packIndex,
+    'the packed tarball is checked after the pack step',
+  );
+});
+
+test('the dry run packs through the prepack check', () => {
+  const manifest = JSON.parse(readFileSync(`${ROOT}package.json`, 'utf8'));
+  assert.equal(
+    manifest.scripts.prepack,
+    'node scripts/check-packed-package.mjs --build',
+  );
+  assert.match(
+    manifest.scripts['check:release'],
+    /scripts\/check-packed-package\.test\.mjs/,
+  );
+});
+
 test('publishing uses provenance, and creates no tags and no GitHub releases', () => {
   const step = findUse(jobs.publish, CHANGESETS_ACTION + 'publish');
   assert.equal(step.env.NPM_CONFIG_PROVENANCE, 'true');
